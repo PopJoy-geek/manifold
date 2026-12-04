@@ -16,14 +16,23 @@ export function createGestureController(store) {
       dragId = null;
       const distance = Math.hypot((pinches[0].x - pinches[1].x) * aspect, pinches[0].y - pinches[1].y);
       const ids = pinches.map((p) => p.id).sort().join(':');
+      const state = store.getState();
+      const currentRadius = state.geometry.radius ?? state.geometry.parameters?.radius;
       if (scale && scale.ids !== ids) { scale = null; awaitRelease = true; }
-      if (!scale && !awaitRelease && distance > 0.15) scale = { distance, radius: store.getState().geometry.radius, ids };
+      if (!Number.isFinite(currentRadius) || currentRadius <= 0) {
+        scale = null;
+        gesture = 'Two-hand radius unavailable';
+      } else if (!scale && !awaitRelease && distance > 0.15) {
+        scale = { distance, radius: currentRadius, ids };
+      }
       if (scale && scale.ids === ids) {
         const raw = scale.radius * distance / scale.distance;
         const radius = Math.min(MAX_RADIUS, Math.max(MIN_RADIUS, raw));
         store.dispatch({ type: 'geometry/radius', radius, source: 'hand' });
         gesture = raw !== radius ? 'Scaling · radius limit' : 'Two-hand scaling';
-      } else gesture = 'Release both pinches';
+      } else if (Number.isFinite(currentRadius) && currentRadius > 0) {
+        gesture = 'Release both pinches';
+      }
     } else {
       if (scale) { scale = null; awaitRelease = true; }
       if (!pinches.length) awaitRelease = false;

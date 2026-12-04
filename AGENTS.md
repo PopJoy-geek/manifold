@@ -27,6 +27,9 @@
 - One registry and one set of Metric, Christoffel, curvature, geodesic and parallel-transport engines must serve Sphere, Plane and Cylinder. Sphere remains registered through an adapter and retains its v1.2 solver behavior.
 - The generic geodesic solver uses `[x^1,...,x^n, v^1,...,v^n]` RK4, preserves unwrapped coordinates, reports domain failures, and tracks metric-speed drift.
 - Plane and Cylinder definitions own their metric, derivatives, embedding, inverse embedding, periodicity and rendering domain. Mathematical engines must not branch on manifold-specific formulas.
+- Application commands such as Zero vector and Transport angle editing must work through manifold-independent Store commands rather than sphere-only handlers.
+- Two-hand scaling must read the active manifold's actual radius representation and must not dispatch geometry when no mathematical radius exists.
+- Registry validation must reject duplicate/incomplete definitions and invalid parameter metadata. The generic Christoffel derivative contract accepts raw arrays or an explicit `at(coordinates)` provider.
 - The finite Plane render window and Cylinder display height are visualization bounds unless a manifold definition explicitly declares a mathematical boundary.
 - Switching manifolds must release active grabs and clear incompatible P, vector, trajectory, transport and drawn-path state.
 - Do not introduce another MediaPipe instance or a second UI application.

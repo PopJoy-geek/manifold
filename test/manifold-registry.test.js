@@ -2,12 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createManifoldRuntime,
+  defineManifold,
   listManifoldDefinitions,
 } from '../src/math/manifolds/index.js';
+import { planeManifold } from '../src/math/manifolds/planeManifold.js';
 import { computeRiemannCurvature } from '../src/math/curvatureEngine.js';
-import { solveGenericGeodesic } from '../src/math/geodesicEngine.js';
+import { genericGeodesicPhaseDerivative, solveGenericGeodesic } from '../src/math/geodesicEngine.js';
 import { solveParallelTransport } from '../src/math/parallelTransport.js';
-import { unwrapManifoldCoordinates } from '../src/scene/genericSurfaceScene.js';
+import { embeddedTransportAngle, unwrapManifoldCoordinates } from '../src/scene/genericSurfaceScene.js';
+import { createStore } from '../src/app/store.js';
+import { createModelSelector } from '../src/app/model.js';
 
 const near = (actual, expected, tolerance = 1e-8) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} should be near ${expected}`);
@@ -103,4 +107,68 @@ test('shared curvature engine recovers unit sphere Gaussian curvature and sign c
       }
     }
   }
+});
+
+test('generic Transport dragging angle uses embedded tangent and oriented normal', () => {
+  for (const id of ['plane', 'cylinder']) {
+    const store = createStore();
+    store.dispatch({ type: 'manifold/select', id });
+    store.dispatch({ type: 'point/coordinates', coordinates: [0.4, 0.2] });
+    store.dispatch({ type: 'vector/components', components: [1, 0.3] });
+    store.dispatch({ type: 'geodesic/set', duration: 0.1 });
+    const model = createModelSelector()(store.getState());
+    near(embeddedTransportAngle(model, model.parallelTransport.initialPathTangent), 0, 1e-12);
+    const angle = embeddedTransportAngle(model, model.parallelTransport.samples[0].vector);
+    assert.ok(Number.isFinite(angle));
+  }
+});
+
+test('registry rejects duplicate ids, incomplete definitions, invalid dimensions and parameter ranges', () => {
+  assert.throws(() => defineManifold({ ...planeManifold }), /already registered/);
+  assert.throws(() => defineManifold({ ...planeManifold, id: 'missing-metric', metric: undefined }), /metric must be a function/);
+  assert.throws(() => defineManifold({ ...planeManifold, id: 'bad-dimension', dimension: 0 }), /positive integer/);
+  assert.throws(() => defineManifold({
+    ...planeManifold,
+    id: 'bad-parameters',
+    parameterDefinitions: [{ id: 'radius', min: 2, max: 1 }],
+    defaultParameters: { radius: 3 },
+  }), /min < max/);
+  assert.throws(() => createManifoldRuntime('cylinder', { radius: 0.1 }), /must be in/);
+  assert.throws(() => createManifoldRuntime('cylinder', { unknown: 1 }), /Unknown parameter/);
+});
+
+test('geodesic Christoffel input contract accepts raw arrays and at(coordinates) providers identically', () => {
+  const gamma = [[[0, 1], [1, 0]], [[2, 0], [0, 2]]];
+  const state = [0.3, -0.2, 0.7, -0.4];
+  const provider = { at: (coordinates) => {
+    near(coordinates[0], state[0], 1e-15);
+    near(coordinates[1], state[1], 1e-15);
+    return gamma;
+  } };
+  assert.deepEqual(genericGeodesicPhaseDerivative(gamma, state), genericGeodesicPhaseDerivative(provider, state));
+  assert.throws(() => genericGeodesicPhaseDerivative([[[0, 1]]], state), /shape \[2\]\[2\]\[2\]/);
+  assert.throws(() => genericGeodesicPhaseDerivative({}, state), /raw.*array.*at\(coordinates\)/);
+  assert.throws(() => genericGeodesicPhaseDerivative([[[0, NaN], [0, 0]], [[0, 0], [0, 0]]], state), /finite/);
+});
+
+test('generic geodesic exposes maxStepSize and reports an explicit rejected step configuration', () => {
+  const manifold = createManifoldRuntime('plane');
+  assert.throws(() => solveGenericGeodesic({
+    manifold,
+    initialCoordinates: [0, 0],
+    initialVelocity: [1, 0],
+    duration: 1,
+    stepSize: 0.2,
+    maxStepSize: 0.1,
+  }), /exceeds maxStepSize/);
+  const result = solveGenericGeodesic({
+    manifold,
+    initialCoordinates: [0, 0],
+    initialVelocity: [1, 0],
+    duration: 0.4,
+    stepSize: 0.1,
+    maxStepSize: 0.1,
+  });
+  assert.equal(result.status, 'completed');
+  assert.equal(result.diagnostics.stepSize, 0.1);
 });

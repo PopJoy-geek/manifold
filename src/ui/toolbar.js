@@ -86,7 +86,7 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
   on('[data-reset]', 'click', () => store.dispatch({ type: 'view/reset' }));
   on('[data-lab-reset]', 'click', () => store.dispatch({ type: 'lab/reset' }));
   on('[data-clear]', 'click', () => store.dispatch({ type: 'point/clear' }));
-  on('[data-zero-vector]', 'click', () => store.dispatch({ type: 'vector/set', thetaDot: 0, phiDot: 0 }));
+  on('[data-zero-vector]', 'click', () => store.dispatch({ type: 'vector/zero' }));
   on('[data-preset]', 'click', (button) => store.dispatch({ type: 'camera/preset', preset: button.dataset.preset }));
   on('[data-mode]', 'click', (button) => store.dispatch({ type: 'interaction/mode', mode: button.dataset.mode }));
   const form = root.querySelector('[data-point-form]');

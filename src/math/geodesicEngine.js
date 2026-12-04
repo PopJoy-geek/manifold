@@ -1,5 +1,26 @@
 import { assertFinite, assertFiniteArray } from './validation.js';
 
+function validateChristoffelSymbols(symbols, dimension) {
+  if (!Array.isArray(symbols) || symbols.length !== dimension
+    || symbols.some((upper) => !Array.isArray(upper) || upper.length !== dimension
+      || upper.some((row) => !Array.isArray(row) || row.length !== dimension))) {
+    throw new TypeError(`Christoffel symbols must have shape [${dimension}][${dimension}][${dimension}].`);
+  }
+  symbols.forEach((upper, k) => upper.forEach((row, i) => row.forEach((value, j) =>
+    assertFinite(value, `Christoffel[${k}][${i}][${j}]`))));
+  return symbols;
+}
+
+/**
+ * Evaluate the geodesic phase derivative.
+ *
+ * Accepted Christoffel contracts:
+ * - a raw finite array with shape [n][n][n];
+ * - a provider object with at(coordinates) returning that raw array.
+ *
+ * State is [x^1,...,x^n,v^1,...,v^n]. Arrays are always treated as raw
+ * symbols, never as providers, to avoid Array.prototype.at ambiguity.
+ */
 export function genericGeodesicPhaseDerivative(christoffel, state) {
   if (!Array.isArray(state) || state.length === 0 || state.length % 2 !== 0) {
     throw new TypeError('geodesic state must contain an even number of values.');
@@ -8,7 +29,15 @@ export function genericGeodesicPhaseDerivative(christoffel, state) {
   assertFiniteArray(state, dimension * 2, 'geodesic state');
   const coordinates = state.slice(0, dimension);
   const velocity = state.slice(dimension);
-  const symbols = typeof christoffel?.at === 'function' ? christoffel.at(coordinates) : christoffel;
+  let symbols;
+  if (Array.isArray(christoffel)) {
+    symbols = christoffel;
+  } else if (christoffel && typeof christoffel.at === 'function') {
+    symbols = christoffel.at(coordinates);
+  } else {
+    throw new TypeError('christoffel must be a raw [n][n][n] array or provide at(coordinates).');
+  }
+  validateChristoffelSymbols(symbols, dimension);
   const acceleration = symbols.map((upper) => {
     let value = 0;
     for (let i = 0; i < dimension; i += 1) {
@@ -52,12 +81,22 @@ function rk4Step(christoffel, runtime, state, h) {
   return next;
 }
 
+/**
+ * Dimension-independent fixed-step RK4 geodesic integration.
+ *
+ * Every RK4 intermediate coordinate is validated against the manifold domain.
+ * For nonconvex domains this stage sampling is not a general continuous
+ * collision detector: an interval can still geometrically cross an excluded
+ * region without a sampled stage landing there. Callers should choose a
+ * `maxStepSize` compatible with their domain geometry.
+ */
 export function solveGenericGeodesic({
   manifold,
   initialCoordinates,
   initialVelocity,
   duration,
   stepSize = 0.01,
+  maxStepSize = Infinity,
   maxSteps = 100000,
 }) {
   const dimension = manifold.definition.dimension;
@@ -65,7 +104,11 @@ export function solveGenericGeodesic({
   assertFiniteArray(initialVelocity, dimension, 'initial velocity');
   assertFinite(duration, 'duration');
   assertFinite(stepSize, 'stepSize');
+  if (!(maxStepSize === Infinity || (Number.isFinite(maxStepSize) && maxStepSize > 0))) {
+    throw new RangeError('maxStepSize must be positive or Infinity.');
+  }
   if (duration < 0 || stepSize <= 0) throw new RangeError('duration must be nonnegative and stepSize positive.');
+  if (stepSize > maxStepSize) throw new RangeError('stepSize exceeds maxStepSize.');
   if (!Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 100000) {
     throw new RangeError('maxSteps must be an integer in [1, 100000].');
   }
@@ -103,6 +146,7 @@ export function solveGenericGeodesic({
       steps: Math.max(0, samples.length - 1),
       requestedDuration: duration,
       integratedDuration: time,
+      stepSize,
       initialSpeedSquared,
       maxAbsoluteSpeedSquaredDrift: samples.length ? maxSpeedDrift : null,
       maxRelativeSpeedSquaredDrift: samples.length ? maxRelativeDrift : null,

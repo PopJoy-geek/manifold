@@ -244,3 +244,36 @@ test('palm rotation is single-hand Orbit-only and yields to pinch, scaling and l
   controller.update([palm]); assert.equal(store.getState().hand.action.phase, 'begin');
   controller.reset(); controller.update([palm]); assert.equal(store.getState().hand.action.phase, 'begin');
 });
+
+test('first valid two-hand gesture scales Cylinder from parameter radius and updates model consistently', () => {
+  const { store, controller } = controllerHarness();
+  store.dispatch({ type: 'manifold/select', id: 'cylinder' });
+  store.dispatch({ type: 'point/coordinates', coordinates: [0.4, 0.2] });
+  const pair = (distance) => [
+    { id: 1, x: 0.5 - distance / 2, y: 0.5, pinching: true },
+    { id: 2, x: 0.5 + distance / 2, y: 0.5, pinching: true },
+  ];
+  controller.update(pair(0.3));
+  assert.equal(store.getState().geometry.parameters.radius, 1.2);
+  controller.update(pair(0.6));
+  assert.equal(store.getState().geometry.parameters.radius, 2.4);
+  assert.equal(store.getState().interaction.gesture, 'Two-hand scaling');
+  const model = createModelSelector()(store.getState());
+  assert.ok(Math.abs(Math.hypot(model.point.position[0], model.point.position[1]) - 2.4) < 1e-10);
+  assert.ok(Math.abs(model.point.metric[0][0] - 2.4 ** 2) < 1e-10);
+  assert.ok(Number.isFinite(model.point.inverseMetric[0][0]));
+});
+
+test('two-hand gesture on Plane reports radius unavailable without dispatching invalid geometry', () => {
+  const { store, controller } = controllerHarness();
+  store.dispatch({ type: 'manifold/select', id: 'plane' });
+  const before = store.getState().geometry;
+  const pair = [
+    { id: 1, x: 0.3, y: 0.5, pinching: true },
+    { id: 2, x: 0.7, y: 0.5, pinching: true },
+  ];
+  controller.update(pair);
+  controller.update(pair.map((pointer, index) => ({ ...pointer, x: index ? 0.9 : 0.1 })));
+  assert.equal(store.getState().geometry, before);
+  assert.equal(store.getState().interaction.gesture, 'Two-hand radius unavailable');
+});

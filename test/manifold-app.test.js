@@ -66,3 +66,24 @@ test('drawn plane path uses actual coordinates and the shared Christoffel transp
   assert.equal(transport.sourcePathStatus, 'completed');
   assert.ok(transport.samples.length > 10);
 });
+
+test('manifold-independent Zero vector clears spherical and generic tangent components', () => {
+  for (const manifoldId of ['sphere', 'plane', 'cylinder']) {
+    const store = createStore();
+    if (manifoldId !== 'sphere') store.dispatch({ type: 'manifold/select', id: manifoldId });
+    if (manifoldId === 'sphere') {
+      store.dispatch({ type: 'point/set', theta: 1.1, phi: 0.2 });
+    } else {
+      store.dispatch({ type: 'point/coordinates', coordinates: [0.4, 0.3] });
+    }
+    store.dispatch({ type: 'vector/zero' });
+    const model = createModelSelector()(store.getState());
+    assert.equal(model.speed, 0);
+    assert.equal(model.parallelTransport, null);
+    if (manifoldId === 'sphere') {
+      assert.deepEqual(store.getState().vector, { thetaDot: 0, phiDot: 0 });
+    } else {
+      assert.deepEqual(store.getState().vector.components, [0, 0]);
+    }
+  }
+});

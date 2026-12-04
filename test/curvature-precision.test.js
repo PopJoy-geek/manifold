@@ -20,7 +20,8 @@ test('curvature warns about near-pole tensor disagreement even when scalar K loo
 
 test('well-conditioned reference metrics give expected curvature without a warning', () => {
   for (const [id, radius, expected] of [['plane', 1, 0], ['cylinder', 2, 0], ['sphere', 2, 0.25]]) {
-    const result = computeRiemannCurvature({ ...createManifoldRuntime(id, {radius}), coordinates: [1.1, 0.4] });
+    const parameters = id === 'plane' ? {} : { radius };
+    const result = computeRiemannCurvature({ ...createManifoldRuntime(id, parameters), coordinates: [1.1, 0.4] });
     assert.deepEqual(result.warnings, []);
     assert.ok(Math.abs(result.gaussianCurvature - expected) < 1e-8);
   }

@@ -589,6 +589,17 @@ R^ρ_{σμν} = ∂_μΓ^ρ_{νσ} − ∂_νΓ^ρ_{μσ}
 - `npm run build` 成功，版本 `1.3.0`，71 个模块转换；主 JS 约 `1,049.21 kB`（gzip `289.04 kB`），CSS 约 `50.80 kB`。Vite 500 kB 主包提示仍存在。
 - Headless Chrome 实际选择 Plane/Cylinder：选择器、动态场景、坐标表单、Inspector 与画布切换成功；开发页控制台无未处理异常。
 
+### v1.3.0 审计稳定化（2026-12-05）
+
+- 新增流形无关 `vector/zero` 命令；Sphere、Plane、Cylinder 的 Zero vector 都更新同一数学模型、Inspector 和渲染场。
+- 修复 Cylinder 首次双手缩放：缩放基线从 `geometry.radius ?? geometry.parameters.radius` 读取；Plane 没有半径时明确返回 `Two-hand radius unavailable`，不再发送 NaN。
+- Plane/Cylinder Transport 模式现已支持鼠标、触摸和现有捏合手势拖动，使用嵌入切平面与有向正交方向计算角度；模式切换会取消活动抓取。
+- Registry 现在拒绝重复 ID、缺失函数、无效维度、重复/越界参数和未知参数。
+- `genericGeodesicPhaseDerivative` 明确接受原始 `[n][n][n]` Christoffel 数组或提供 `at(coordinates)` 的对象；数组不会再被误当作 `Array.prototype.at` provider。
+- Generic Geodesic API 新增 `maxStepSize`，超限配置明确拒绝；RK4 所有中间阶段检查有限值和域。非凸域仍只做阶段采样，不声称具备通用连续碰撞保证。
+- 当前 Node 22.16 与 Node 24 均为 **177 项通过，0 失败**。
+- 最终生产构建成功，72 个模块；主 JS 约 `1,056.54 kB`（gzip `290.81 kB`），MediaPipe 分包约 `153.67 kB`，CSS 约 `50.80 kB`。
+
 ### 限制
 
 - 本里程碑只实现 Sphere、Euclidean Plane、Cylinder；Saddle、Torus、Hyperbolic Plane 和 Comparison Lab 按路线图留到后续版本。

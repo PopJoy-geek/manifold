@@ -161,8 +161,16 @@ function reduce(state, command) {
         throw new RangeError(`Vector components must be between -${VECTOR_LIMIT} and ${VECTOR_LIMIT}.`);
       }
       return { ...state, vector: Object.freeze({ components: Object.freeze([...command.components]) }),
-        interaction: interaction(state, { selectedObject: 'Tangent vector', message: 'Vector updated in the manifold coordinate basis.' }) };
+        interaction: interaction(state, state.interaction.mode === 'transport'
+          && command.components[0] === 0 && command.components[1] === 0
+          ? { mode: 'orbit', selectedObject: 'Tangent vector', message: 'Zero velocity selected; returned to Orbit mode.' }
+          : { selectedObject: 'Tangent vector', message: 'Vector updated in the manifold coordinate basis.' }) };
     }
+    case 'vector/zero':
+      if (!state.point) throw new RangeError('Select a point before zeroing its tangent vector.');
+      return sphereState(state)
+        ? reduce(state, { type: 'vector/set', thetaDot: 0, phiDot: 0, source: command.source })
+        : reduce(state, { type: 'vector/components', components: [0, 0], source: command.source });
     case 'parallel/set':
       assertFinite(command.angle, 'parallel transport angle');
       return { ...state, parallel: Object.freeze({ ...state.parallel, angle: wrapPhi(command.angle) }),

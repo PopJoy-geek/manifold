@@ -11,6 +11,28 @@ import { VECTOR_DISPLAY_SCALE } from './tangentView.js';
 import { unwrapManifoldCoordinates } from '../math/manifolds/periodicity.js';
 export { unwrapManifoldCoordinates };
 
+export function embeddedTransportAngle(model, ambientVector) {
+  if (!model?.parallelTransport) return null;
+  const cross = (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+  const unit = (vector) => {
+    const length = Math.hypot(...vector);
+    return length > 0 ? vector.map((value) => value / length) : null;
+  };
+  const normal = unit(cross(model.point.basis[0], model.point.basis[1]));
+  const tangent = unit(model.parallelTransport.initialPathTangent);
+  if (!normal || !tangent) return null;
+  const binormal = unit(cross(normal, tangent));
+  if (!binormal) return null;
+  return Math.atan2(
+    ambientVector.reduce((sum, value, i) => sum + value * binormal[i], 0),
+    ambientVector.reduce((sum, value, i) => sum + value * tangent[i], 0),
+  );
+}
+
 function samplingDomain(state) {
   if (state.manifoldId === 'plane') {
     return { u0: -5, u1: 5, v0: -5, v1: 5, nu: 48, nv: 48 };
@@ -213,6 +235,17 @@ export function createGenericSurfaceScene(container, store, getModel) {
     if (!hit) return null;
     return runtime.tangentComponents(model.point.coordinates, hit.sub(p).divideScalar(VECTOR_DISPLAY_SCALE).toArray());
   }
+  function transportAngle(screenX, screenY, model) {
+    setRay(screenX, screenY);
+    const p = new THREE.Vector3(...model.point.position);
+    const e0 = new THREE.Vector3(...model.point.basis[0]).normalize();
+    const e1 = new THREE.Vector3(...model.point.basis[1]).normalize();
+    const normal = new THREE.Vector3().crossVectors(e0, e1).normalize();
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, p);
+    const hit = raycaster.ray.intersectPlane(plane, new THREE.Vector3());
+    if (!hit) return null;
+    return embeddedTransportAngle(model, hit.sub(p).toArray());
+  }
   function selectPoint(screenX, screenY) {
     try {
       const point = surfaceCoordinates(screenX, screenY);
@@ -241,6 +274,15 @@ export function createGenericSurfaceScene(container, store, getModel) {
       if (components) store.dispatch({ type: 'vector/components', components, source: active?.source ?? 'pointer' });
       return;
     }
+    if (kind === 'transport') {
+      const model = getModel(store.getState());
+      if (!model?.parallelTransport) return;
+      const angle = transportAngle(screenX, screenY, model);
+      if (angle !== null) {
+        store.dispatch({ type: 'parallel/set', angle, source: active?.source ?? 'pointer' });
+      }
+      return;
+    }
     selectPoint(screenX, screenY);
   }
   function begin(event) {
@@ -248,7 +290,8 @@ export function createGenericSurfaceScene(container, store, getModel) {
     const current = store.getState();
     const model = getModel(current);
     let kind = 'orbit';
-    if (model && current.interaction.mode === 'vector') kind = 'vector';
+    if (model && current.interaction.mode === 'transport' && model.parallelTransport) kind = 'transport';
+    else if (model && current.interaction.mode === 'vector') kind = 'vector';
     else if (current.interaction.mode === 'draw') {
       if (surfaceCoordinates(event.clientX, event.clientY)) kind = 'draw';
     } else if (current.interaction.mode === 'point') {
@@ -316,6 +359,7 @@ export function createGenericSurfaceScene(container, store, getModel) {
         handKind = 'orbit';
         orbitLast = { x: action.x, y: action.y };
       } else if (handState.interaction.mode === 'draw' && surfaceCoordinates(x, y)) handKind = 'draw';
+      else if (handState.interaction.mode === 'transport' && getModel(handState)?.parallelTransport) handKind = 'transport';
       else if (handState.interaction.mode === 'vector' && getModel(handState)) handKind = 'vector';
       else if (surfaceCoordinates(x, y)) handKind = 'point';
       if (handKind) controls.enabled = false;
@@ -330,9 +374,25 @@ export function createGenericSurfaceScene(container, store, getModel) {
     }
   }
 
+  function releaseInteractions() {
+    cancelAnimationFrame(pointerFrame);
+    pointerFrame = 0;
+    pending = null;
+    if (active?.kind === 'draw') store.dispatch({ type: 'path/end', source: active.source });
+    if (active?.id != null && renderer.domElement.hasPointerCapture(active.id)) {
+      renderer.domElement.releasePointerCapture(active.id);
+    }
+    active = null;
+    releaseHand();
+    controls.enabled = true;
+  }
+
   let renderedParameters = JSON.stringify(state.geometry.parameters);
   const update = (current, command = {}) => {
     if (current.manifoldId !== sceneManifoldId) return;
+    if (['interaction/mode', 'view/reset', 'lab/reset'].includes(command.type)) {
+      releaseInteractions();
+    }
     state = current;
     runtime = createManifoldRuntime(state.manifoldId, state.geometry.parameters);
     const parameterKey = JSON.stringify(state.geometry.parameters);
