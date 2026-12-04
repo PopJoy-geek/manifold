@@ -33,7 +33,7 @@ function harness(t) {
   const store=createStore(), model=createModelSelector(), coordinates=createCoordinateSelector(model);
   store.dispatch({type:'coordinates/view',view:'chart'});
   store.dispatch({type:'hand/status',status:'tracking',message:'Synthetic commands; no camera'});
-  const dispose=bindChartView(root,store,coordinates);
+  const dispose=bindChartView(root,store,coordinates,model);
   t.after(dispose);
   const controller=createGestureController(store);
   const hand=(phase,x=.625,y=.4,kind)=>store.dispatch({type:'hand/frame',pointers:[],action:{phase,x,y,kind},gesture:'Synthetic',detectedHands:1});
@@ -98,4 +98,17 @@ test('2D mouse priority, frame coalescing, release and invalid-pole feedback', t
   h.store.dispatch({type:'geometry/radius',radius:1.5});
   const scaled=h.model(h.store.getState());h.hand('move',.8,.2);assert.equal(h.model(h.store.getState()),scaled);
   h.store.dispatch({type:'lab/reset'});assert.equal(h.model(h.store.getState()),null);
+});
+
+test('2D Transport mode edits the shared initial parallel direction without changing P or the path tangent', t => {
+  const h=harness(t);h.hand('begin');h.hand('end');
+  h.store.dispatch({type:'interaction/mode',mode:'transport'});
+  const point=h.store.getState().point,vector=h.store.getState().vector,path=h.model(h.store.getState());
+  h.hand('begin',.66,.46);h.hand('move',.68,.44);h.hand('end');
+  assert.equal(h.store.getState().point,point);
+  assert.equal(h.store.getState().vector,vector);
+  assert.notEqual(h.store.getState().parallel.angle,Math.PI/2);
+  const changed=h.model(h.store.getState());
+  assert.equal(changed.trajectory,path.trajectory);
+  assert.deepEqual(changed.trajectory.samples.at(-1).position,path.trajectory.samples.at(-1).position);
 });

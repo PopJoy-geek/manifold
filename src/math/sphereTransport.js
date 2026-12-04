@@ -225,6 +225,7 @@ export function parallelTransportSpherePath({
     transitions,
     samples: transported,
     initialVector: [...initialAmbientVector],
+    initialPathTangent: [...path.path[0].velocity],
     finalVector: transported.length ? [...transported.at(-1).vector] : [...initialAmbientVector],
     endpointPosition: transported.length ? [...transported.at(-1).position] : [...start],
     pathLength: pathLength(path.path),

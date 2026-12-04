@@ -31,6 +31,13 @@ export const FORMULA_SECTIONS = [
     tex`\ddot{\theta}=\sin\theta\cos\theta\,\dot{\phi}^{2}`,
     tex`\ddot{\phi}=-2\cot\theta\,\dot{\theta}\dot{\phi}`,
   ], fields: ['velocity', 'speed', 'acceleration'], note: 'Initial velocity and coordinate acceleration at t = 0. Affine time is not necessarily arc length.' },
+  { id: 'parallel', title: 'Parallel Transport', symbol: '∇', reference: [
+    tex`\nabla_{\dot\gamma}V=0`,
+    tex`\frac{dV^k}{dt}+\Gamma^k_{ij}\dot\gamma^iV^j=0`,
+  ], fields: ['parallelAngle', 'parallelStatus'], note: 'The production field is integrated through chart changes using Christoffel symbols. Rodrigues rotation is used only as an independent sphere validation oracle.' },
+  { id: 'holonomy', title: 'Path Holonomy', symbol: 'Ω', reference: [
+    tex`\Omega=\operatorname{angle}(V(0),V(T))\quad\text{for }\gamma(0)=\gamma(T)`,
+  ], fields: ['holonomy'], note: 'Holonomy is reported only for a closed path within numerical closure tolerance. Open and partial paths show no fabricated angle.' },
 ];
 
 // Five significant figures; retain small nonzero values. Display rounding
@@ -53,6 +60,18 @@ export function inspectorValues(model, radius) {
   if (!model) return values;
   const p = model.point;
   const initial = model.trajectory.samples[0];
+  const transport = model.parallelTransport;
+  const transportFields = transport ? {
+    parallelAngle: tex`\theta_P\approx ${formatNumber(model.parallelAngle)}\ \mathrm{rad}\quad({${formatNumber(model.parallelAngle * 180 / Math.PI)}}^\circ)`,
+    parallelStatus: tex`\operatorname{${transport.status}}\quad ${transport.closed ? '\mathrm{closed}' : '\mathrm{open}'}`,
+    holonomy: transport.closed
+      ? tex`\Omega\approx {${formatNumber(transport.holonomyDegrees)}}^\circ\quad(${formatNumber(transport.holonomyAngle)}\ \mathrm{rad})`
+      : tex`\text{Not defined for an open path}`,
+  } : {
+    parallelAngle: tex`\text{Select a nonzero path tangent}`,
+    parallelStatus: tex`\text{Unavailable}`,
+    holonomy: tex`\text{Requires a closed path}`,
+  };
   return {
     ...values,
     angles: tex`\begin{aligned}\theta&\approx ${formatNumber(p.theta)}\\\phi&\approx ${formatNumber(p.phi)}\end{aligned}`,
@@ -64,6 +83,7 @@ export function inspectorValues(model, radius) {
     velocity: tex`\begin{pmatrix}\dot{\theta}_0\\\dot{\phi}_0\end{pmatrix}\approx ${column([initial.thetaDot, initial.phiDot])}`,
     speed: tex`\lVert v_0\rVert_g\approx ${formatNumber(model.speed)}`,
     acceleration: tex`\begin{pmatrix}\ddot{\theta}_0\\\ddot{\phi}_0\end{pmatrix}\approx ${column(model.initialAcceleration)}`,
+    ...transportFields,
   };
 }
 

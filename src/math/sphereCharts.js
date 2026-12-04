@@ -62,6 +62,23 @@ function stereographicMetric(radius, u, v) {
   return [[factor, 0], [0, factor]];
 }
 
+function stereographicMetricDerivative(radius, coordinates) {
+  const [u, v] = finiteCoordinates(coordinates);
+  const scale = Math.max(radius, Math.abs(u), Math.abs(v));
+  const a = radius / scale;
+  const b = u / scale;
+  const c = v / scale;
+  const d = a * a + b * b + c * c;
+  const metric = stereographicMetric(radius, u, v);
+  // g = lambda^2 I and d_i log(lambda) = -2 q_i / D.
+  const logarithmic = [
+    -2 * b / (scale * d),
+    -2 * c / (scale * d),
+  ];
+  return logarithmic.map((coordinateDerivative) =>
+    metric.map((row) => row.map((value) => 2 * coordinateDerivative * value)));
+}
+
 function makeStereographicChart(radius, id, projectionPole) {
   const north = projectionPole === 'north';
   function fromSpherical(theta, phi) {
@@ -134,7 +151,9 @@ function makeStereographicChart(radius, id, projectionPole) {
       frame[0][i] * components[0] + frame[1][i] * components[1]);
   }
   const metric = (coordinates) => stereographicMetric(radius, ...coordinates);
-  const christoffel = createChristoffelEngine(metric);
+  const christoffel = createChristoffelEngine(metric, {
+    derivativeAt: (coordinates) => stereographicMetricDerivative(radius, coordinates),
+  });
   return Object.freeze({
     id,
     projectionPole,

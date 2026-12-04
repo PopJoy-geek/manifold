@@ -140,6 +140,7 @@ button:disabled { opacity: 0.45; }
 .interaction-modes button { padding: 7px 10px; border: 0; border-radius: 3px; background: transparent; color: #b5c6d6; font-size: 13px; }
 .interaction-modes button[aria-pressed="true"] { background: #274b60; color: #e0f9ff; }
 .vector-dot, .vector-line { background: #ffa75b; }
+.parallel-dot, .parallel-line { background: #d3a6ff; }
 .path-dot, .path-line { background: #a3f2b9; }
 .legend-dot { width: 7px; height: 7px; border-radius: 50%; background: #ffce80; }
 .scene-legend > span { display: flex; align-items: center; gap: 6px; }

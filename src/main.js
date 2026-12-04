@@ -21,7 +21,7 @@ const unbindMathHelp = bindMathHelp(root, store);
 const unbind = bindToolbar(root, store, getModel, getCoordinates);
 const unbindInspector = bindInspector(root, store, getModel, getCoordinates);
 const unbindTransformation = bindTransformationPanel(root, store, getModel, getCoordinates);
-const unbindChart = bindChartView(root, store, getCoordinates);
+const unbindChart = bindChartView(root, store, getCoordinates, getModel);
 let scene;
 let unbindCamera;
 

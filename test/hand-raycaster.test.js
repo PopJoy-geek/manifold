@@ -71,6 +71,22 @@ test('hand vector dragging projects the visible tangent plane back to coordinate
   h.hand('end'); assert.equal(h.controls.enabled, true);
 });
 
+test('hand Transport mode changes only the initial parallel-vector angle', t => {
+  const h=harness(t);
+  h.store.dispatch({type:'point/set',theta:Math.PI/2,phi:3*Math.PI/2});
+  h.store.dispatch({type:'interaction/mode',mode:'transport'});
+  const point=h.store.getState().point;
+  const model=h.getModel(h.store.getState());
+  const p=new THREE.Vector3(...model.point.position);
+  const candidate=new THREE.Vector3(0.35,0,0).add(p).project(h.camera);
+  h.hand('begin',(candidate.x+1)/2,(1-candidate.y)/2);
+  assert.equal(h.store.getState().point,point);
+  assert.notEqual(h.store.getState().parallel.angle,Math.PI/2);
+  assert.equal(h.controls.enabled,false);
+  h.hand('end');
+  assert.equal(h.controls.enabled,true);
+});
+
 test('pointer ownership interrupts a hand drag and prevents hand movement during orbit', t => {
   const h = harness(t);
   h.hand('begin');

@@ -13,7 +13,7 @@ function metricFunction(metric) {
  */
 export function createMetricKernel(metric, { dimension = null, tolerance = 1e-10 } = {}) {
   const evaluate = metricFunction(metric);
-  let inferredDimension = dimension;
+  let inferredDimension = dimension ?? (Array.isArray(metric) ? metric.length : null);
   function at(coordinates) {
     if (!Array.isArray(coordinates) || coordinates.length === 0) {
       throw new TypeError('coordinates must be a non-empty array.');

@@ -61,10 +61,30 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
     const [thetaDot, phiDot] = tangentComponents(radius, state.point.theta, state.point.phi, vector.toArray());
     store.dispatch({ type: 'vector/set', thetaDot, phiDot, source });
   }
+  function moveTransport(event) {
+    setRay(event);
+    const state = store.getState();
+    const model = getModel(state);
+    if (!model || model.speed < 1e-12) return;
+    const hit = planeHit(model);
+    if (!hit) { message('Tangent plane is edge-on or occluded. Orbit the camera or use the angle input.'); return; }
+    const displacement = hit.sub(new THREE.Vector3(...model.point.position));
+    const normal = new THREE.Vector3(...model.point.position).normalize();
+    displacement.addScaledVector(normal, -displacement.dot(normal));
+    if (displacement.lengthSq() < 1e-16) {
+      message('Move farther from P to define a parallel-vector direction.');
+      return;
+    }
+    const tangent = new THREE.Vector3(...model.parallelTransport.initialPathTangent).normalize();
+    const binormal = new THREE.Vector3().crossVectors(normal, tangent).normalize();
+    const angle = Math.atan2(displacement.dot(binormal), displacement.dot(tangent));
+    store.dispatch({ type: 'parallel/set', angle, source });
+  }
   function flush() {
     frame = 0;
     if (pending && gesture?.kind === 'point') movePoint(pending);
     if (pending && gesture?.kind === 'vector') moveVector(pending);
+    if (pending && gesture?.kind === 'transport') moveTransport(pending);
     pending = null;
   }
   function down(event) {
@@ -77,7 +97,8 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
     const state = store.getState();
     const model = getModel(state);
     let kind = 'orbit';
-    if (model && state.interaction.mode === 'vector' && planeHit(model)) kind = 'vector';
+    if (model && state.interaction.mode === 'transport' && planeHit(model)) kind = 'transport';
+    else if (model && state.interaction.mode === 'vector' && planeHit(model)) kind = 'vector';
     else if (visibleHit(tangent.point)) kind = 'point';
     else if (visibleHit(tangent.handle)) kind = 'vector';
     else if (state.interaction.mode === 'point' && sphereHit()) kind = 'point';
@@ -93,6 +114,7 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
     controls.enabled = false;
     canvas.setPointerCapture(event.pointerId);
     if (kind === 'point') movePoint(event);
+    else if (kind === 'transport') moveTransport(event);
     else moveVector(event);
   }
   function move(event) {
@@ -144,6 +166,7 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
         orbitLast = { x: action.x, y: action.y };
         store.dispatch({ type: 'camera/status', status: 'Hand rotating' });
       }
+      else if (model && state.interaction.mode === 'transport' && planeHit(model)) handKind = 'transport';
       else if (model && state.interaction.mode === 'vector' && planeHit(model)) handKind = 'vector';
       else if (visibleHit(tangent.handle)) handKind = 'vector';
       else if (sphereHit()) handKind = 'point';
@@ -159,10 +182,11 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
     }
     if (handKind === 'point') movePoint(event);
     if (handKind === 'vector') moveVector(event);
+    if (handKind === 'transport') moveTransport(event);
   }
   const unsubscribeHand = store.subscribe((state, command) => {
     if (command.type === 'hand/frame' || command.type === 'hand/status') handleHand(state.hand.action);
-    if (['view/reset', 'lab/reset', 'point/clear', 'camera/preset', 'interaction/mode', 'coordinates/chart', 'coordinates/view'].includes(command.type)) releaseHand();
+    if (['view/reset', 'lab/reset', 'point/clear', 'camera/preset', 'interaction/mode', 'coordinates/chart', 'coordinates/view', 'parallel/path'].includes(command.type)) releaseHand();
   });
   // Capture precedes OrbitControls' bubbling listeners, avoiding camera drag
   // when a mathematical object is being manipulated.

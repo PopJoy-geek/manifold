@@ -7,6 +7,7 @@ import { createTangentView } from './tangentView.js';
 import { createGeodesicView } from './geodesicView.js';
 import { bindRaycaster } from './raycaster.js';
 import { createStereographicGrid } from './stereographicGrid.js';
+import { createParallelView } from './parallelView.js';
 
 export function createScene(container, store, getModel) {
   const scene = new THREE.Scene();
@@ -38,7 +39,8 @@ export function createScene(container, store, getModel) {
   scene.add(stereoGrid);
   const tangent = createTangentView(radius);
   const geodesic = createGeodesicView();
-  scene.add(tangent.group, geodesic.line);
+  const parallel = createParallelView();
+  scene.add(tangent.group, geodesic.line, parallel.group);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.075;
@@ -120,6 +122,7 @@ export function createScene(container, store, getModel) {
     const model = getModel(state);
     tangent.update(model, state.display);
     geodesic.update(model, state.display.geodesic);
+    parallel.update(model, state.display);
     if (['camera/preset', 'view/reset', 'lab/reset'].includes(command.type)) {
       setPreset(state.camera.preset);
       store.dispatch({ type: 'camera/status', status: contextLost ? 'WebGL context lost' : 'Ready' });

@@ -43,6 +43,11 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     store.dispatch({ type: 'geodesic/set', duration: input.valueAsNumber });
     input.value = store.getState().geodesic.duration;
   });
+  on('[data-parallel-angle]', 'change', (input) => {
+    store.dispatch({ type: 'parallel/set', angle: input.valueAsNumber * Math.PI / 180 });
+    input.value = Number((store.getState().parallel.angle * 180 / Math.PI).toPrecision(5));
+  });
+  on('[data-parallel-path]', 'change', (input) => store.dispatch({ type: 'parallel/path', path: input.value }));
   const setText = (selector, text) => {
     const element = root.querySelector(selector);
     if (element.textContent !== text) element.textContent = text;
@@ -70,7 +75,9 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     root.querySelectorAll('[data-display]').forEach((input) => { input.checked = state.display[input.dataset.display]; });
     root.querySelectorAll('[data-mode]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.mode === state.interaction.mode));
-      button.disabled = button.dataset.mode === 'vector' && !state.point;
+      button.disabled = button.dataset.mode === 'vector'
+        ? !state.point
+        : button.dataset.mode === 'transport' && (!model || model.speed < 1e-12);
     });
     root.querySelectorAll('[data-component]').forEach((input) => {
       input.disabled = !state.point;
@@ -108,12 +115,37 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     setText('[data-solver-status]', status);
     setText('[data-solver-detail]', detail);
     root.querySelector('[data-solver-status]').dataset.warning = String(Boolean(model && model.trajectory.status !== 'completed'));
+    const parallelAngle = root.querySelector('[data-parallel-angle]');
+    parallelAngle.disabled = !model || model.speed < 1e-12;
+    if (document.activeElement !== parallelAngle) parallelAngle.value = Number((state.parallel.angle * 180 / Math.PI).toPrecision(5));
+    root.querySelector('[data-parallel-path]').value = state.parallel.path;
+    let transportStatus = 'Select P and a nonzero tangent to transport.';
+    let transportDetail = '';
+    if (model?.parallelTransport) {
+      const transport = model.parallelTransport;
+      transportStatus = transport.status === 'completed'
+        ? (transport.closed ? `Closed path · holonomy ${transport.holonomyDegrees.toFixed(3)}°` : 'Path completed · open endpoint')
+        : `Stopped · ${transport.status}`;
+      const charts = [...new Set(transport.chartIds)].map((id) => id === 'north' ? 'N₁' : 'N₂').join(' → ');
+      transportDetail = `${state.parallel.path === 'latitude' ? 'Latitude loop' : 'Geodesic path'} · charts: ${charts} · ${transport.samples.length} accepted samples · length ${transport.pathLength.toFixed(4)}.`;
+      if (transport.closed) {
+        transportDetail += ` Closure error ${transport.closureDistance.toExponential(1)}.`;
+      } else {
+        transportDetail += ` Endpoint mismatch ${transport.closureDistance.toFixed(4)}; holonomy is defined only for closed paths.`;
+      }
+    }
+    setText('[data-transport-status]', transportStatus);
+    setText('[data-transport-detail]', transportDetail);
+    root.querySelector('[data-transport-status]').dataset.warning = String(Boolean(
+      model?.parallelTransport && model.parallelTransport.status !== 'completed',
+    ));
     const radiusInput = root.querySelector('#radius');
     if (document.activeElement !== radiusInput || command.source === 'hand' || command.type === 'lab/reset') radiusInput.value = Number(state.geometry.radius.toPrecision(5));
     setText('[data-radius-legend]', `R = ${Number(state.geometry.radius.toPrecision(5))}`);
     root.querySelector('[data-grid-legend]').hidden = !state.display.grid;
     root.querySelector('[data-point-legend]').hidden = !model;
     root.querySelector('[data-vector-legend]').hidden = !model || !state.display.tangentVector;
+    root.querySelector('[data-parallel-legend]').hidden = !model?.parallelTransport || !state.display.parallel;
     root.querySelector('[data-path-legend]').hidden = !model || !state.display.geodesic || model.speed === 0 || model.trajectory.samples.length < 2;
   };
   update(store.getState());

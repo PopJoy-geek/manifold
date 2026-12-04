@@ -6,7 +6,7 @@ export function createCoordinateSelector(getModel) {
   let previous, comparison;
   return state => {
     const model=getModel(state);
-    if(model!==previous){ previous=model; comparison=compareCoordinates(model); }
+    if(model?.trajectory!==previous?.trajectory||model?.point!==previous?.point){ previous=model; comparison=compareCoordinates(model); }
     return comparison ?? null;
   };
 }

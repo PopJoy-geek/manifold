@@ -93,6 +93,24 @@ export const MATH_HELP_EN = {
     plain: 'Keep heading as straight as possible while staying on the sphere. That gives a geodesic. It can look curved on a map, and a long trip around the sphere need not be the shortest route between its endpoints.',
     lab: 'P and the initial vector determine the green curve. The sphere and chart display the same accepted RK4 samples. Zero velocity stays stationary. If integration stops at a chart boundary, only the accepted part is shown.',
   },
+  parallelTransport: {
+    title: 'Parallel transport · Christoffel ODE',
+    definition: 'A tangent vector V is parallel transported along a curve γ when ∇_γ̇ V = 0. In local coordinates this becomes dVᵏ/dt + Γᵏᵢⱼ γ̇ⁱVʲ = 0, so the vector away from the start is determined by this differential equation.',
+    plain: 'Carry an arrow along a surface route while preventing it from turning as much as the geometry allows. Local coordinate bases change, so the components must evolve according to the connection.',
+    lab: 'The purple field is computed by the universal Christoffel ODE, not by rotating a three-dimensional arrow about a chosen axis. The initial direction is specified in the tangent plane at P relative to the geodesic tangent; changing the angle recomputes the whole field.',
+  },
+  holonomy: {
+    title: 'Path holonomy',
+    definition: 'Parallel transport a tangent vector once around a closed path. The angle between the initial and final vectors in the same tangent space is the path holonomy. For an open path the vectors lie in different tangent spaces and cannot be compared directly.',
+    plain: 'Walk once around a loop and bring an arrow back to the starting point. The arrow may no longer point in its original direction. That difference is a consequence of curvature, not numerical error.',
+    lab: 'A holonomy angle is shown only when the endpoints coincide within numerical closure tolerance. Ordinary geodesics are usually open, so they show an endpoint mismatch. Open or partial paths never receive a fabricated angle.',
+  },
+  charts: {
+    title: 'Overlapping coordinate charts',
+    definition: 'One smooth chart cannot cover the whole sphere without a coordinate singularity. Two stereographic projections from opposite poles cover the sphere and overlap near the equator, where vectors transfer through the chart-transition Jacobian.',
+    plain: 'Think of two maps of the world. Each has a bad point, but together they describe an entire route. In the overlap, the same physical arrow can be written in both address systems.',
+    lab: 'The v1.2 sphere transport selects the north or south stereographic chart by hemisphere and switches in the overlap at z = 0. Coordinates stay finite near the poles. The existing v1.1 spherical RK4 solver still keeps its documented pole exclusion.',
+  },
   acceleration: {
     title: 'Coordinate acceleration · q̈',
     definition: 'Coordinate acceleration is the second derivative of coordinates with respect to t. On a geodesic it cancels the connection term, giving zero covariant acceleration. Coordinate acceleration itself does not transform as an ordinary vector.',

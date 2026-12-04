@@ -57,15 +57,26 @@ function reduce(state, command) {
         if (Math.abs(command[key]) > VECTOR_LIMIT) throw new RangeError(`Vector components must be between -${VECTOR_LIMIT} and ${VECTOR_LIMIT} rad/t.`);
       }
       return { ...state, vector: Object.freeze({ thetaDot: command.thetaDot, phiDot: command.phiDot }),
-        interaction: interaction(state, { selectedObject: 'Tangent vector', message: 'Vector updated in the coordinate basis at P.' }) };
+        interaction: interaction(state, state.interaction.mode === 'transport' && command.thetaDot === 0 && command.phiDot === 0
+          ? { mode: 'orbit', selectedObject: 'Tangent vector', message: 'Zero velocity selected; parallel transport needs a nonzero path tangent. Returned to Orbit mode.' }
+          : { selectedObject: 'Tangent vector', message: 'Vector updated in the coordinate basis at P.' }) };
+    case 'parallel/set':
+      assertFinite(command.angle, 'parallel transport angle');
+      return { ...state, parallel: Object.freeze({ ...state.parallel, angle: wrapPhi(command.angle) }),
+        interaction: interaction(state, { selectedObject: 'Parallel vector', message: 'Initial parallel vector angle updated relative to the current path tangent.' }) };
+    case 'parallel/path':
+      if (!['geodesic', 'latitude'].includes(command.path)) return state;
+      return { ...state, parallel: Object.freeze({ ...state.parallel, path: command.path }),
+        interaction: interaction(state, { selectedObject: 'Parallel path', message: command.path === 'latitude' ? 'Closed latitude loop selected for holonomy.' : 'Geodesic path selected for parallel transport.' }) };
     case 'geodesic/set':
       assertFinite(command.duration, 'duration');
       if (command.duration < 0 || command.duration > MAX_DURATION) throw new RangeError(`Duration must be in [0, ${MAX_DURATION}].`);
       return { ...state, geodesic: Object.freeze({ ...state.geodesic, duration: command.duration }) };
     case 'interaction/mode':
-      if (!['orbit', 'point', 'vector'].includes(command.mode)) return state;
+      if (!['orbit', 'point', 'vector', 'transport'].includes(command.mode)) return state;
       if (command.mode === 'vector' && !state.point) throw new RangeError('Select P before editing a vector.');
-      return { ...state, interaction: interaction(state, { mode: command.mode, message: command.mode === 'orbit' ? 'Drag empty space or move one open palm to orbit. Click or pinch the sphere to select P.' : command.mode === 'point' ? 'Drag on the sphere to move P. Outside the sphere, drag to orbit.' : 'Drag on the tangent plane to edit v. The orange handle is draggable in every mode.' }) };
+      if (command.mode === 'transport' && !state.point) throw new RangeError('Select P before editing parallel transport.');
+      return { ...state, interaction: interaction(state, { mode: command.mode, message: command.mode === 'orbit' ? 'Drag empty space or move one open palm to orbit. Click or pinch the sphere to select P.' : command.mode === 'point' ? 'Drag on the sphere to move P. Outside the sphere, drag to orbit.' : command.mode === 'vector' ? 'Drag on the tangent plane to edit v. The orange handle is draggable in every mode.' : 'Drag in the tangent plane to set the initial parallel vector direction; the geodesic path remains fixed.' }) };
     case 'interaction/message':
       return { ...state, interaction: interaction(state, { message: String(command.message) }) };
     case 'display/set':

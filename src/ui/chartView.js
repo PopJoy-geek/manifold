@@ -1,8 +1,11 @@
 import { VECTOR_DISPLAY_SCALE } from '../scene/tangentView.js';
+import { forwardJacobian, inverseJacobian, sphericalToStereographic } from '../math/coordinates.js';
+import { tangentComponents, tangentVelocity } from '../math/sphere.js';
+import { transformVector } from '../math/tensor.js';
 
 // Canvas is only a view of the shared mathematical samples. Edits return to
 // central state through inverse coordinates/Jacobians in the store.
-export function bindChartView(root,store,getCoordinates) {
+export function bindChartView(root,store,getCoordinates,getModel=null) {
   const panel=root.querySelector('[data-chart-panel]'),canvas=panel.querySelector('canvas'),ctx=canvas.getContext('2d');
   const note=panel.querySelector('[data-chart-note]');
   let width=0,height=0,frame=0,halfSpan=3*store.getState().geometry.radius,center=[0,0],drag=null,handDrag=null;
@@ -16,7 +19,7 @@ export function bindChartView(root,store,getCoordinates) {
   function invalidate(){if(!frame)frame=requestAnimationFrame(draw);}
   function draw(){
     frame=0;if(panel.hidden||!width||!height||!ctx)return;
-    const state=store.getState(),c=getCoordinates(state);
+    const state=store.getState(),c=getCoordinates(state),model=getModel?.(state);
     ctx.clearRect(0,0,width,height);ctx.fillStyle='#0c1825';ctx.fillRect(0,0,width,height);
     const raw=halfSpan/3, power=10**Math.floor(Math.log10(raw)), step=[1,2,5,10].find(x=>x*power>=raw)*power;
     const xmin=world(0,0)[0],xmax=world(width,0)[0],ymin=world(0,height)[1],ymax=world(0,0)[1];
@@ -44,6 +47,30 @@ export function bindChartView(root,store,getCoordinates) {
         if(Math.hypot(...end.map((x,i)=>x-p[i]))>1){const a=Math.atan2(end[1]-p[1],end[0]-p[0]);ctx.beginPath();ctx.moveTo(...end);ctx.lineTo(end[0]-10*Math.cos(a-.4),end[1]-10*Math.sin(a-.4));ctx.lineTo(end[0]-10*Math.cos(a+.4),end[1]-10*Math.sin(a+.4));ctx.fill();}
         ctx.beginPath();ctx.arc(...end,5,0,2*Math.PI);ctx.fill();
       }
+      if(model?.parallelTransport&&state.display.parallel){
+        const field=model.parallelTransport.samples,stride=Math.max(1,Math.ceil(field.length/36));
+        const transportPath=[];
+        ctx.strokeStyle='#d3a6ff';ctx.fillStyle='#f0c8ff';ctx.lineWidth=1.5;
+        field.forEach((sample,index)=>{
+          if(index!==0&&index!==field.length-1&&index%stride!==0)return;
+          const theta=Math.acos(Math.max(-1,Math.min(1,sample.position[2]/state.geometry.radius)));
+          if(theta<=1e-6||theta>=Math.PI-1e-6)return;
+          const phi=Math.atan2(sample.position[1],sample.position[0]);
+          const coordinates=sphericalToStereographic(state.geometry.radius,theta,phi);
+          transportPath.push(screen(coordinates));
+          const sphericalVector=tangentComponents(state.geometry.radius,theta,phi,sample.vector);
+          const local=transformVector(forwardJacobian(state.geometry.radius,theta,phi),sphericalVector);
+          const origin=screen(coordinates);
+          const end=screen(coordinates.map((value,i)=>value+VECTOR_DISPLAY_SCALE*local[i]));
+          ctx.beginPath();ctx.moveTo(...origin);ctx.lineTo(...end);ctx.stroke();
+          ctx.beginPath();ctx.arc(...end,2.5,0,2*Math.PI);ctx.fill();
+        });
+        if(transportPath.length>1){
+          ctx.strokeStyle='#b88be7';ctx.globalAlpha=.48;ctx.lineWidth=1.5;ctx.beginPath();
+          transportPath.forEach((point,index)=>{if(index)ctx.lineTo(...point);else ctx.moveTo(...point);});
+          ctx.stroke();ctx.globalAlpha=1;
+        }
+      }
       ctx.fillStyle='#ffce80';ctx.beginPath();ctx.arc(...p,6,0,2*Math.PI);ctx.fill();ctx.fillText('P',p[0]+10,p[1]-10);
       const outside=p[0]<0||p[0]>width||p[1]<0||p[1]>height;
       note.textContent=`${outside?'P is outside this window — use Fit chart. ':''}Same accepted curve · u,v units · arrow = 0.6 V′. Wheel: zoom; drag background: pan.`;
@@ -52,8 +79,20 @@ export function bindChartView(root,store,getCoordinates) {
   function fit(){const c=getCoordinates(store.getState()),r=store.getState().geometry.radius;center=[0,0];halfSpan=c?Math.max(r*1.5,...c.samples.map(p=>Math.max(...p.coordinates.map(Math.abs))*1.15)):3*r;invalidate();}
   function apply(kind,x,y,source='pointer'){const uv=world(x,y),state=store.getState();if(kind==='vector'){
     const c=getCoordinates(state);if(c)store.dispatch({type:'vector/stereographic',source,uDot:(uv[0]-c.uv[0])/VECTOR_DISPLAY_SCALE,vDot:(uv[1]-c.uv[1])/VECTOR_DISPLAY_SCALE});
+  }else if(kind==='transport'){
+    const c=getCoordinates(state),model=getModel?.(state);if(!c||!model||model.speed<1e-12)return;
+    const chartVector=[(uv[0]-c.uv[0])/VECTOR_DISPLAY_SCALE,(uv[1]-c.uv[1])/VECTOR_DISPLAY_SCALE];
+    if(Math.hypot(...chartVector)<1e-10)return;
+    const sphericalComponents=transformVector(inverseJacobian(state.geometry.radius,...c.uv),chartVector);
+    const candidate=tangentVelocity(state.geometry.radius,state.point.theta,state.point.phi,...sphericalComponents);
+    const normal=model.point.position.map(value=>value/state.geometry.radius);
+    const pathSpeed=Math.hypot(...model.parallelTransport.initialPathTangent);
+    const tangent=model.parallelTransport.initialPathTangent.map(value=>value/pathSpeed);
+    const binormal=[normal[1]*tangent[2]-normal[2]*tangent[1],normal[2]*tangent[0]-normal[0]*tangent[2],normal[0]*tangent[1]-normal[1]*tangent[0]];
+    const angle=Math.atan2(candidate.reduce((s,v,i)=>s+v*binormal[i],0),candidate.reduce((s,v,i)=>s+v*tangent[i],0));
+    store.dispatch({type:'parallel/set',source,angle});
   }else store.dispatch({type:'point/stereographic',source,u:uv[0],v:uv[1]});}
-  function pick(x,y){const state=store.getState(),c=getCoordinates(state);if(c&&state.interaction.mode==='vector')return 'vector';
+  function pick(x,y){const state=store.getState(),c=getCoordinates(state);if(c&&state.interaction.mode==='transport')return 'transport';if(c&&state.interaction.mode==='vector')return 'vector';
     if(c){const p=screen(c.uv),end=screen(c.uv.map((a,i)=>a+VECTOR_DISPLAY_SCALE*c.vector[i]));if(Math.hypot(x-p[0],y-p[1])<14)return 'point';if(state.display.tangentVector&&Math.hypot(x-end[0],y-end[1])<14)return 'vector';}
     return state.interaction.mode==='point'?'point':'pan';}
   const eventPoint=e=>{const rect=canvas.getBoundingClientRect();return [e.clientX-rect.left,e.clientY-rect.top];};
@@ -67,17 +106,20 @@ export function bindChartView(root,store,getCoordinates) {
   root.querySelector('[data-chart-fit]').addEventListener('click',fit,options);
   function release(){handDrag=null;cancelPointer();const id=drag?.id;drag=null;if(id!==undefined&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}
   function update(state,command={}){
-    if(['coordinates/chart','coordinates/view','interaction/mode','view/reset','lab/reset','point/clear','hand/status','camera/preset'].includes(command.type)||(command.type==='geometry/radius'&&command.source!=='hand'))release();
+    if(['coordinates/chart','coordinates/view','interaction/mode','view/reset','lab/reset','point/clear','hand/status','camera/preset','parallel/path'].includes(command.type)||(command.type==='geometry/radius'&&command.source!=='hand'))release();
     if(['view/reset','lab/reset'].includes(command.type)){center=[0,0];halfSpan=3*state.geometry.radius;}
     if(command.type==='hand/frame'&&state.coordinates.view==='chart'){
       const action=state.hand.action;if(!action||action.phase==='end'||(action.kind==='orbit'&&state.interaction.mode!=='orbit')){handDrag=null;}else if(!drag&&width&&height){
         const x=action.x*width,y=action.y*height;
-        if(action.phase==='begin')handDrag={x,y,source:'hand',kind:action.kind==='orbit'?'pan':pick(x,y)==='vector'?'vector':'point'};
+        if(action.phase==='begin'){
+          const picked=pick(x,y);
+          handDrag={x,y,source:'hand',kind:action.kind==='orbit'?'pan':picked==='vector'||picked==='transport'?picked:'point'};
+        }
         if(handDrag)move(handDrag,x,y);
       }
     }
     const c=getCoordinates(state);
-    if(c!==lastCoordinates||state.display!==lastDisplay||state.coordinates!==lastView||state.geometry.radius!==lastRadius||['view/reset','lab/reset'].includes(command.type))invalidate();
+    if(c!==lastCoordinates||state.display!==lastDisplay||state.coordinates!==lastView||state.geometry.radius!==lastRadius||['view/reset','lab/reset','parallel/set','parallel/path'].includes(command.type))invalidate();
     lastCoordinates=c;lastDisplay=state.display;lastView=state.coordinates;lastRadius=state.geometry.radius;
   }
   const observer=new ResizeObserver(()=>{const rect=canvas.getBoundingClientRect();width=rect.width;height=rect.height;const dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx?.setTransform(dpr,0,0,dpr,0,0);invalidate();});observer.observe(canvas);
