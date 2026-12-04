@@ -2,11 +2,22 @@
 
 ## Scope and delivery
 
-- Current authorized scope: MANIFOLD v1.1 Coordinate Transformation Laboratory, incrementally extending Stage 0–4 and hand orbit. Preserve the existing scene, solver, recognition system and stack. Do not advance unrelated roadmap items implicitly.
+- Current authorized scope: MANIFOLD v1.2.0 Universal Christoffel-based Parallel Transport, incrementally extending the accepted v1.1.2 Coordinate Transformation Laboratory. Preserve the existing scene, geodesic solver, recognition system and stack. Do not advance unrelated roadmap items implicitly.
 - Preserve existing files and naming. This app lives in `manifold/`; the parent directory contains unrelated study materials.
 - Use Vite, vanilla JavaScript ES modules, Three.js, and npm. No React, backend, TypeScript, or UI framework without an explicit reason and user authorization.
 - KaTeX and MediaPipe Hand Landmarker are installed. Webcam access starts only after the user presses Start camera and grants browser permission; never auto-start on page load.
 - Do not create empty placeholder modules, mock mathematical values, fake gesture statuses, or image substitutes for geometry.
+
+## v1.2.0 authorization
+
+- v1.1.2 functionality must remain intact throughout v1.2.0 development and pass the existing regression suite.
+- Universal Christoffel-based Parallel Transport is the primary objective. Generalise the mathematical kernel without making a large-scale rewrite of the application.
+- No large-scale rewrite is permitted without explicit justification tied to a demonstrated requirement; preserve file ownership boundaries, central state, shared model and existing interaction routing where possible.
+- Keep Rodrigues rotation only as an independent sphere-specific validation method. It is not the production parallel-transport solver.
+- The mathematical metric and Christoffel engine must be dimension-independent and must accept non-degenerate Riemannian or Lorentzian metrics. Signature validation belongs at the metric/kernel boundary.
+- Implement the sphere experiment first, using overlapping coordinate charts to handle its coordinate singularities. Do not implement another manifold or General Relativity visualisation in v1.2.0.
+- Do not refactor the existing Geodesic Solver unless a demonstrated requirement makes it absolutely necessary.
+- Do not update the application version number to 1.2.0 until the v1.2.0 acceptance tests pass.
 
 ## Architecture
 
