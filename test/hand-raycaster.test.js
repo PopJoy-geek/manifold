@@ -179,3 +179,16 @@ for (const chart of ['spherical', 'stereographic']) test(`3D hand point/vector/o
   assert.equal(h.getModel(h.store.getState()),physical,'hidden sphere must not consume 2D hand commands');
   assert.deepEqual(h.camera.position,stopped);
 });
+
+test('switching away from Sphere releases a latched pinch before further hand movement', t => {
+  const h = harness(t);
+  h.hand('begin');
+  assert.ok(h.store.getState().point);
+  assert.equal(h.controls.enabled, false);
+  h.store.dispatch({ type: 'manifold/select', id: 'cylinder' });
+  assert.equal(h.controls.enabled, true);
+  const message = h.store.getState().interaction.message;
+  h.hand('move', 0.52, 0.5);
+  assert.equal(h.store.getState().point, null);
+  assert.equal(h.store.getState().interaction.message, message);
+});

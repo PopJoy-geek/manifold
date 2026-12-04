@@ -171,7 +171,7 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
   }
   function handleHand(action) {
     if (store.getState().coordinates.view === 'chart') { releaseHand(); return; }
-    if (!action || action.phase === 'end') { releaseHand(); return; }
+    if (!action || action.phase === 'end' || action.kind === 'zoom') { releaseHand(); return; }
     if (action.kind === 'orbit' && store.getState().interaction.mode !== 'orbit') { releaseHand(); return; }
     if (gesture || activePointers.size) return; // Mouse/touch has priority.
     const rect = canvas.getBoundingClientRect();
@@ -213,7 +213,7 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
   }
   const unsubscribeHand = store.subscribe((state, command) => {
     if (command.type === 'hand/frame' || command.type === 'hand/status') handleHand(state.hand.action);
-    if (['view/reset', 'lab/reset', 'point/clear', 'camera/preset', 'interaction/mode', 'coordinates/chart', 'coordinates/view', 'parallel/path'].includes(command.type)) releaseHand();
+    if (['view/reset', 'lab/reset', 'point/clear', 'camera/preset', 'interaction/mode', 'coordinates/chart', 'coordinates/view', 'parallel/path', 'manifold/select'].includes(command.type)) releaseHand();
   });
   // Capture precedes OrbitControls' bubbling listeners, avoiding camera drag
   // when a mathematical object is being manipulated.
@@ -224,6 +224,8 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
     cancelAnimationFrame(frame);
     listeners.forEach(([name, listener]) => canvas.removeEventListener(name, listener, true));
     if (gesture && canvas.hasPointerCapture(gesture.pointerId)) canvas.releasePointerCapture(gesture.pointerId);
+    pending = null;
+    gesture = null;
     controls.enabled = true;
     activePointers.clear();
   };

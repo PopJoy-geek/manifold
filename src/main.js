@@ -2,7 +2,7 @@ import 'katex/dist/katex.min.css';
 import './styles/main.css';
 import { createStore } from './app/store.js';
 import { createModelSelector } from './app/model.js';
-import { createScene } from './scene/createScene.js';
+import { bindExplorerScene, createExplorerScene } from './scene/createExplorerScene.js';
 import { mountLayout } from './ui/layout.js';
 import { bindToolbar } from './ui/toolbar.js';
 import { bindInspector } from './ui/inspector.js';
@@ -22,11 +22,11 @@ const unbind = bindToolbar(root, store, getModel, getCoordinates);
 const unbindInspector = bindInspector(root, store, getModel, getCoordinates);
 const unbindTransformation = bindTransformationPanel(root, store, getModel, getCoordinates);
 const unbindChart = bindChartView(root, store, getCoordinates, getModel);
-let scene;
+let unbindScene;
 let unbindCamera;
 
 try {
-  scene = createScene(root.querySelector('#viewport'), store, getModel);
+  unbindScene = bindExplorerScene(store, () => createExplorerScene(root.querySelector('#viewport'), store, getModel));
   unbindCamera = bindCameraPanel(root, store);
 } catch (error) {
   console.error('MANIFOLD could not initialize its 3D scene:', error);
@@ -37,7 +37,7 @@ try {
 
 function dispose() {
   unbindCamera?.();
-  scene?.dispose();
+  unbindScene?.();
   unbind();
   unbindInspector();
   unbindTransformation();

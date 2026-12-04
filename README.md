@@ -4,7 +4,7 @@
 
 > Don't just observe geometry. Interact with it.
 
-当前实现：**MANIFOLD v1.2.0 — Universal Christoffel Parallel Transport**。在完整的 v1.1.2 坐标实验基础上新增任意维非退化 Riemannian / Lorentzian 度量内核、通用 Christoffel 联络、Christoffel ODE 平行移动、球面重叠坐标图与和乐计算。生产求解器不使用 Rodrigues 旋转；后者仅作为球面独立数值校验。项目位于独立 `manifold/` 目录，不修改上层学习资料。
+当前实现：**MANIFOLD v1.3.1 — Unified Gesture Interaction**。Sphere、Euclidean Plane 和 Cylinder 现在共享一致的单手移动 P、单手张掌 Orbit 与双手相机 zoom 词汇；双手不再修改任何几何参数。此前 v1.3.0 的注册表、Metric、Christoffel、测地线、曲率、平行移动、绘制路径与数学面板完整保留。项目位于独立 `manifold/` 目录。
 
 ## 安装与运行
 
@@ -36,7 +36,7 @@ npm run math:demo
 
 ## 当前功能
 
-- 初始半径 `R = 1` 的真实三维球面，可手动或双手缩放至 [0.5, 2.5]。
+- 初始半径 `R = 1` 的真实三维球面，可通过输入框在 [0.5, 2.5] 内调整；双手手势只缩放相机。
 - 15° 间隔经纬网：11 条纬线（含突出显示的赤道）与 24 条从北极到南极的经线。
 - 带 x/y/z 标签的笛卡尔坐标轴；使用 z 轴向上约定。
 - OrbitControls：鼠标拖动旋转，滚轮缩放；触摸拖动旋转、双指缩放。禁止平移以保持球面居中。
@@ -80,9 +80,9 @@ npm run math:demo
 
 1. 将左侧栏滚动到 **Hand Interaction**。点击 **Start camera**，等待本地模型加载后，在浏览器中允许摄像头。需要 HTTPS 或 localhost，以及可用的摄像头；默认不申请权限，不采集音频，不录制或上传视频。
 2. 预览为镜像，显示最多两只手的 21 个关键点。伸出食指，青色圆环对应视口光标；先分开拇指和食指，再捏合，圆环变橙色。将光标对准球面即可选中/拖动 P；对准橙色手柄，或先选择 **Edit v**，即可编辑切向量。
-3. 两手均先张开，再同时捏合；改变两指针间距可按相对比例调整 R，范围 [0.5, 2.5]。从缩放返回单手拖动前，需要松开两只手。手丢失或双手重叠时会释放操作，重新张开后再抓取。
+3. 显示两只手后进行相机 zoom：双手距离增加时相机靠近，减少时相机远离。该手势不修改 R、Metric、P 或任何流形参数。松开任意一只手会结束 zoom；下一次双手出现建立新基线。
 4. 半径也可直接输入。修改 R 保留 θ、φ 和两个坐标速度分量；物理速率按 R 改变，度量按 R² 改变，曲率按 1/R² 改变，路径、平面与手柄从同一数学模型更新。
-5. **旋转球体视角**：选择 **Orbit**，画面中只保留一只手。掌心朝镜头，四指伸直、拇指分开，保持约 0.2 秒；圆环变绿、底栏显示 **Open palm · rotating** 后，左右移动手掌做水平旋转，上下移动做俯仰。收起中指、无名指和小指，仅留食指伸出（拇指仍分开），或把手移出画面即可停止。旋转按掌心位移控制，不必对准球面；再次张掌会重新记录起点，防止跳转。只在 Orbit 模式、仅检测到一只手时启用；捏合和双手缩放优先。
+5. **旋转球体视角**：选择 **Orbit**，画面中只保留一只手。掌心朝镜头，四指伸直、拇指分开，保持约 0.2 秒；圆环变绿、底栏显示 **Open palm · rotating** 后，左右移动手掌做水平旋转，上下移动做俯仰。收起中指、无名指和小指，仅留食指伸出（拇指仍分开），或把手移出画面即可停止。旋转按掌心位移控制，不必对准球面；再次张掌会重新记录起点，防止跳转。只在 Orbit 模式、仅检测到一只手时启用；捏合和双手 camera zoom 优先。
 6. 鼠标/触摸操作优先；摄像头手势期间可继续使用鼠标旋转/缩放。**Stop、Reset lab、切换到后台、离开页面**都会关闭摄像头并释放模型；相机断开或推理失败显示明确提示，可重新启动。**Reset view** 保留 R/P/v，但释放当前抓取。
 
 当前捏合距离按掌宽归一化，进入阈值 0.28、释放阈值 0.45，需持续 70 ms；光标采用 60 ms 时间常数的指数平滑。身份按腕部邻近匹配，手交叉时保守释放。CPU 推理同步运行在主线程，低性能设备可能卡顿；这不是已经完成的帧率或识别准确率保证。
@@ -161,7 +161,7 @@ manifold/
     hand/
       handTracker.js        本地模型加载、视频推理、摄像头生命周期
       gestureRecognizer.js  关键点识别、身份匹配、捏合滞回与光标平滑
-      gestureController.js  拖动及双手缩放命令
+      gestureController.js  拖动、相机 zoom 与手势优先级
     ui/
       layout.js             三栏界面、状态栏与明确的未实现状态
       toolbar.js            UI 命令与中央状态同步
@@ -366,7 +366,7 @@ Safari 浏览器已通过 `/examples/hand-orbit.html` 验证：连续 30 帧合�
 2. 选择 **Split View**：左边仍为原来的 Three.js 球面，右边为立体投影平面。**2D Coordinate Chart** 单独显示该平面；它始终使用 u/v，即使左侧选择了球坐标。
 3. 二维图中点击选 P，拖动金色点移动 P；**Move P** 可从任意位置开始拖动，**Edit v** 编辑二维坐标基下的向量。橙色箭头表示 `0.6 × (Vᵘ,Vᵛ)`，不是把三维箭头末端作非线性投影。滚轮缩放，Orbit 模式拖背景平移；**Fit chart** 将已接受路径纳入视窗。
 4. 右侧展开 **Coordinate transformation**：Mappings & Jacobians 展示双向变换、J、B、变换度量与其逆；Components vs. invariants 并排比较真实数值；Geodesic coordinate paths 显示至多 9 个匹配时间的实际样本；Numerical invariance checks 显示实际误差和容差。宽表格/公式可横向滚动。
-5. 手势姿势沿用 MVP。先伸开手再捏合；**3D / 分屏** 中食指光标和捏合作用于球面，张掌在 Orbit 模式旋转球面视角；**2D** 中作用于平面，张掌平移视窗。双手捏合拉开/靠近仍调整 R。切换坐标、视图或模式会释放当前抓取，重新张手再开始；分屏右侧也可用鼠标编辑同一个 P/V。
+5. 手势姿势沿用 MVP。先伸开手再捏合；**3D / 分屏** 中食指光标和捏合作用于球面，张掌在 Orbit 模式旋转球面视角；**2D** 中作用于平面，张掌平移视窗。双手在 3D / 分屏调整相机距离，在纯 2D 视图缩放坐标图。切换坐标、视图或模式会释放当前抓取，重新张手再开始；分屏右侧也可用鼠标编辑同一个 P/V。
 6. **Reset view** 恢复 3D 相机、二维视窗和显示层，保留 R/P/V/积分时长及坐标/视图选择；**Reset lab** 还会清空实验、停止摄像头并恢复球坐标和 3D 默认视图。
 
 ### 公式与数值约定
@@ -530,3 +530,152 @@ A=R² Σ Ω△,   Δ₂π=wrap[-π,π)(holonomy−A/R²)
 4. 切换 2D Coordinate Chart，沿跨北极为路线的测试路径观察折线是否在奇点两侧断开，说明文字应出现 singular split 提示。
 5. 在 Orbit / Draw Path / Transport 模式分别验证鼠标、触摸与单次捏合手势；切换模式、隐藏页面或按 Reset lab 时活动路径捕获必须结束并释放抓取。
 6. 打开浏览器控制台，确认无未处理异常；最后运行 `npm test` 与 `npm run build`。
+
+## v1.3.0 Multi-Manifold Geometry Explorer — Milestone A
+
+### 已实现
+
+- 新增统一 Manifold Definition / Registry。当前注册：
+  - Sphere `S²`
+  - Euclidean Plane `E²`
+  - Cylinder `S¹ × ℝ`
+- Sphere 通过适配器注册，继续使用经过验收的原球面场景与球坐标求解器，不重写 Sphere。
+- Plane 与 Cylinder 使用同一个 Metric Kernel、Christoffel Engine、Generic Geodesic Solver 和 Parallel Transport Solver。
+- 新增通用 Riemann 张量引擎，采用：
+
+```text
+R^ρ_{σμν} = ∂_μΓ^ρ_{νσ} − ∂_νΓ^ρ_{μσ}
+          + Γ^ρ_{μλ}Γ^λ_{νσ}
+          − Γ^ρ_{νλ}Γ^λ_{μσ}
+```
+
+二维 Riemannian 曲率由 `K=R₁₂₁₂/det(g)` 计算。
+
+- Plane：无限数学域、有限显示窗口、笛卡尔网格、点击/坐标选点、切向量、测地线、绘制路径与平行移动。
+- Cylinder：可调半径与显示高度、圆柱网格、角坐标周期性与连续展开、测地线、绘制路径与平行移动。
+- 切换流形会释放抓取，并清除不兼容的 P、向量、轨迹、绘制路径与平行移动状态。
+- UI 增加 Manifold Selector，并动态更新坐标表单、参数、场景标题、Math Inspector 和路径选项。
+- 复用现有单一 MediaPipe tracking 实例；Plane/Cylinder 使用各自表面 Raycaster，不套用球面拾取器。
+
+### 文件
+
+新增：
+
+- `src/math/manifolds/registry.js`
+- `src/math/manifolds/sphereManifold.js`
+- `src/math/manifolds/planeManifold.js`
+- `src/math/manifolds/cylinderManifold.js`
+- `src/math/manifolds/index.js`
+- `src/math/geodesicEngine.js`
+- `src/math/curvatureEngine.js`
+- `src/scene/genericSurfaceScene.js`
+- `src/scene/createExplorerScene.js`
+- `test/manifold-registry.test.js`
+- `test/manifold-app.test.js`
+
+修改中央状态、Store、共享模型、Main、Toolbar、Layout、Inspector、Formula Panel、Camera Panel 和 Sphere Raycaster。原 Three.js / Vite / MediaPipe 技术栈未改变。
+
+### 数学验证
+
+- Plane：`g=I`、全部 `Γ=0`、`K=0`；数值测地线为直线；平行移动保持 Cartesian 分量。
+- Cylinder：`g=diag(R²,1)`、`Γ=0`、内在 `K=0`；展开坐标测地线为直线，角坐标跨 `2π` 后物理位置连续。
+- Sphere：共享曲率引擎恢复 `K=1`；v1.2 的 RK4 收敛、守恒量、坐标图、平行移动、Holonomy、Octant Area 和绘制路径测试全部继续通过。
+- 周期圆柱路径跨接缝不 mod 截断内部坐标；显示和逆嵌入才使用周期等价语义。
+
+### 验证记录（2026-12-04）
+
+- Node.js 24：**135 项通过，0 失败**。
+- Node.js 22.16：**135 项通过，0 失败**。
+- `npm run build` 成功，版本 `1.3.0`，71 个模块转换；主 JS 约 `1,049.21 kB`（gzip `289.04 kB`），CSS 约 `50.80 kB`。Vite 500 kB 主包提示仍存在。
+- Headless Chrome 实际选择 Plane/Cylinder：选择器、动态场景、坐标表单、Inspector 与画布切换成功；开发页控制台无未处理异常。
+
+### v1.3.0 审计稳定化（2026-12-05）
+
+- 新增流形无关 `vector/zero` 命令；Sphere、Plane、Cylinder 的 Zero vector 都更新同一数学模型、Inspector 和渲染场。
+- 修复 Cylinder 首次双手缩放：缩放基线从 `geometry.radius ?? geometry.parameters.radius` 读取；Plane 没有半径时明确返回 `Two-hand radius unavailable`，不再发送 NaN。
+- Plane/Cylinder Transport 模式现已支持鼠标、触摸和现有捏合手势拖动，使用嵌入切平面与有向正交方向计算角度；模式切换会取消活动抓取。
+- Registry 现在拒绝重复 ID、缺失函数、无效维度、重复/越界参数和未知参数。
+- `genericGeodesicPhaseDerivative` 明确接受原始 `[n][n][n]` Christoffel 数组或提供 `at(coordinates)` 的对象；数组不会再被误当作 `Array.prototype.at` provider。
+- Generic Geodesic API 新增 `maxStepSize`，超限配置明确拒绝；RK4 所有中间阶段检查有限值和域。非凸域仍只做阶段采样，不声称具备通用连续碰撞保证。
+- 当前 Node 22.16 与 Node 24 均为 **177 项通过，0 失败**。
+- 最终生产构建成功，72 个模块；主 JS 约 `1,056.54 kB`（gzip `290.81 kB`），MediaPipe 分包约 `153.67 kB`，CSS 约 `50.80 kB`。
+
+### 限制
+
+- 本里程碑只实现 Sphere、Euclidean Plane、Cylinder；Saddle、Torus、Hyperbolic Plane 和 Comparison Lab 按路线图留到后续版本。
+- Plane 的有限网格不是数学边界；Cylinder 的显示高度也不是轴向数学边界。
+- 通用曲率使用 Christoffel 数值导数；尚未提供自适应曲率误差控制。
+- 未执行真人摄像头、移动实机、低光/遮挡或长时间性能验收。Plane/Cylinder 手势只完成合成命令和代码路径验证。
+
+### 手动验收建议
+
+1. 启动 `npm run dev`，在 Manifold 中选择 Euclidean Plane，点击 Apply coordinates，确认 P、绿色测地线、橙色切向量和紫色平行场。
+2. 选择 Draw Path，绘制开放和闭合平面路径，验证 Finish path / Close path。
+3. 切换到 Cylinder，调整 Radius 和 Display height；确认圆柱、网格与相机更新。
+4. 输入跨 `2π` 的初始 θ 与角速度，确认内部 θ 连续展开且 3D 位置跨接缝连续。
+5. 在 Sphere、Plane、Cylinder 之间反复切换，确认 P、路径和模式被清理且不存在旧 Canvas。
+6. 最后运行 `npm test`、Node 22 测试和 `npm run build`。
+
+## v1.3.1 Unified Gesture Interaction
+
+### 统一手势
+
+Sphere、Euclidean Plane 与 Cylinder 共享同一套手势优先级：
+
+1. 双手：相机 zoom
+2. 单手捏合：移动 P
+3. 单手张掌：相机 Orbit
+
+双手在三维和分屏视图调整相机到目标的距离，在纯二维视图调整坐标图的显示范围。三种视图均保留当前数学模型和选点。
+
+### 相机控制
+
+- Camera dolly 由 `src/scene/cameraGestures.js` 统一实现。
+- 双手首次出现建立相机距离和手势距离基线，不会在第一帧跳变。
+- 双手分开时相机靠近，双手靠近时相机远离。
+- 使用 3.5% 距离死区、平滑过渡和 OrbitControls min/max distance clamp。
+- 任一只手丢失会结束 zoom、清除基线；下一次双手出现必须建立新基线。
+- 相机 FOV 不变，camera target 不变。
+- 双手出现时立即释放单手 P 或 Orbit 抓取。
+
+### Plane / Cylinder Move P
+
+- Plane 使用解析射线与 z=0 平面交点，选点不受有限渲染网格限制。
+- Cylinder 使用解析射线与无限圆柱交点；显示高度不是轴向数学边界。
+- Cylinder 的 inverse embedding 得到 `(θ,z)`；θ 相对当前点连续展开，跨 `2π` 不产生坐标跳变。
+- P 始终由 Embedding 重新放回圆柱表面。
+- 松开捏合或切换模式/流形会结束移动。
+
+### Orbit
+
+- 继续复用 `handOrbit.js` 与 OrbitControls。
+- Plane 和 Cylinder 共用已有掌心位移方向、单帧旋转上限和俯仰限制。
+- Orbit 只改变相机位置，不修改数学状态；Cylinder 可从两端和曲面侧观察。
+
+### 初版验证记录（2026-12-05）
+
+- Node.js 24：**183 项通过，0 失败**。
+- Node.js 22.16：**183 项通过，0 失败**。
+- 新增测试覆盖 Camera zoom 基线、死区、clamp、重新基线、无几何变化、Plane 无限平面拾取、Cylinder 无限圆柱拾取、跨接缝展开、Plane/Cylinder Orbit target/距离保持及手势冲突。
+- `npm run build` 成功，Version `1.3.1`，73 个模块；主 JS 约 `1,058.64 kB`（gzip `291.64 kB`），MediaPipe 分包约 `153.67 kB`，CSS 约 `50.80 kB`。
+- 所有验证均为自动化或合成手势；未进行真实摄像头验收。
+
+### 审计修复后的验证
+
+- Node.js 22.16.0 和 24.14.0 各通过 195 项测试，生产构建成功。
+- 浏览器中使用合成手部输入验证了二维 Transport 缩放和圆柱跨缝拖点，并检查了高圆柱的相机距离、静止后滚轮重绘及切换流形后的画布清理。真实摄像头下的遮挡恢复仍需现场验收。
+
+### 限制
+
+- 双手 zoom 使用手部二维屏幕距离，而不是三维深度；真实手部遮挡或尺度误判仍需人工测试。
+- Plane/Cylinder 手部选点通过解析射线完成，但手势识别本身仍受 MediaPipe 置信度、光照和遮挡影响。
+- 纯二维球面坐标图中，单手张掌平移图表，双手分开或靠近缩放图表；切回 3D 时保留原相机视角。
+
+### 手动摄像头验收
+
+1. 三个流形分别测试单手捏合移动 P，确认 P 跟随、松开停止。
+2. Cylinder 将 P 拖过 `θ=0/2π` 接缝，确认无跳变且 P 仍在圆柱表面。
+3. 双手出现后缓慢分开/靠近，确认相机 zoom；Cylinder Radius 和 Metric 数值保持不变。
+4. 任一手中断，确认 zoom 停止；下次双手出现无跳变。
+5. 三个流形选择 Orbit，单手张掌后移动，确认相机绕 target 旋转且数学面板不变。
+6. 停止张掌、切换模式、切换流形、Reset view 和 Reset lab，确认抓取立即释放。

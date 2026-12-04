@@ -60,8 +60,9 @@ export function bindCameraPanel(root, store) {
   window.addEventListener('pagehide', () => tracker.stop(), options);
   root.querySelector('#viewport').addEventListener('webglcontextlost', () => tracker.stop('Camera stopped because 3D rendering was interrupted.'), { ...options, capture: true });
   function update(state, command = {}) {
+    if (command.type === 'manifold/select' || command.type === 'lab/reset') activePointers.clear();
     if (command.type === 'lab/reset') { tracker.stop('Camera stopped and laboratory reset.'); return; }
-    if (['view/reset', 'camera/preset', 'point/clear', 'interaction/mode', 'coordinates/chart', 'coordinates/view', 'parallel/path'].includes(command.type) || (command.type === 'geometry/radius' && command.source !== 'hand')) {
+    if (['view/reset', 'camera/preset', 'point/clear', 'interaction/mode', 'coordinates/chart', 'coordinates/view', 'parallel/path', 'manifold/select'].includes(command.type) || (command.type === 'geometry/radius' && command.source !== 'hand')) {
       recognizer.reset(); controller.reset();
       store.dispatch({ type: 'hand/frame', pointers: [], action: { phase: 'end' }, gesture: 'None', detectedHands: 0 });
     }

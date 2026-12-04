@@ -77,16 +77,23 @@ test('single pinch emits begin/move/end; reacquired identity starts a new drag',
   assert.equal(store.getState().hand.action.phase, 'begin');
 });
 
-test('two-hand scale uses a baseline, clamps R, ignores ordering, and requires release before dragging', () => {
+test('two-hand gesture emits a fresh camera-zoom baseline, ignores ordering, and never changes geometry', () => {
   const { store, controller } = controllerHarness();
+  const geometry = store.getState().geometry;
   controller.update([pointer(1, 0.3), pointer(2, 0.7)]);
-  near(store.getState().geometry.radius, 1);
+  assert.deepEqual(store.getState().hand.action, { kind: 'zoom', phase: 'begin', ratio: 1 });
+  assert.equal(store.getState().geometry, geometry);
   controller.update([pointer(2, 0.9), pointer(1, 0.1)]);
-  near(store.getState().geometry.radius, 2);
+  assert.equal(store.getState().hand.action.kind, 'zoom');
+  assert.equal(store.getState().hand.action.phase, 'move');
+  near(store.getState().hand.action.ratio, 2);
+  assert.equal(store.getState().geometry, geometry);
   controller.update([pointer(1, 0), pointer(2, 1)], 2);
-  near(store.getState().geometry.radius, 2.5);
+  assert.equal(store.getState().hand.action.kind, 'zoom');
+  assert.equal(store.getState().geometry, geometry);
   controller.update([pointer(1, 0.49), pointer(2, 0.51)]);
-  near(store.getState().geometry.radius, 0.5);
+  assert.equal(store.getState().hand.action.phase, 'move');
+  assert.equal(store.getState().geometry, geometry);
   controller.update([pointer(1, 0.4)]);
   assert.equal(store.getState().hand.action.phase, 'end');
   controller.update([pointer(1, 0.4, false)]);
@@ -94,16 +101,33 @@ test('two-hand scale uses a baseline, clamps R, ignores ordering, and requires r
   assert.equal(store.getState().hand.action.phase, 'begin');
 });
 
-test('changed pair cannot resume scaling until both pinches release', () => {
+test('changed two-hand pair resets zoom and waits for a clean baseline', () => {
   const { store, controller } = controllerHarness();
   controller.update([pointer(1, 0.3), pointer(2, 0.7)]);
   controller.update([pointer(1, 0.1), pointer(3, 0.9)]);
   controller.update([pointer(1, 0.1), pointer(2, 0.9)]);
-  assert.equal(store.getState().geometry.radius, 1);
+  assert.equal(store.getState().hand.action.phase, 'end');
   controller.update([]);
   controller.update([pointer(1, 0.1), pointer(2, 0.9)]);
-  controller.update([pointer(1, 0.3), pointer(2, 0.7)]);
-  near(store.getState().geometry.radius, 0.5);
+  assert.equal(store.getState().hand.action.phase, 'begin');
+  assert.equal(store.getState().hand.action.kind, 'zoom');
+});
+
+test('two-hand zoom priority releases one-hand drag and does not resume stale pinch', () => {
+  const { store, controller } = controllerHarness();
+  controller.update([pointer(1, 0.4)]);
+  assert.equal(store.getState().hand.action.phase, 'begin');
+  controller.update([pointer(1, 0.4), pointer(2, 0.8)]);
+  assert.equal(store.getState().hand.action.kind, 'zoom');
+  assert.equal(store.getState().hand.action.phase, 'begin');
+  controller.update([pointer(1, 0.45)]);
+  assert.equal(store.getState().hand.action.phase, 'end');
+  controller.update([pointer(1, 0.5)]);
+  assert.equal(store.getState().hand.action.phase, 'end');
+  controller.update([]);
+  controller.update([pointer(1, 0.5)]);
+  assert.equal(store.getState().hand.action.phase, 'begin');
+  assert.equal(store.getState().hand.action.kind, undefined);
 });
 
 test('radius changes synchronize metric, curvature, speed, plane and path; unrelated hand frames reuse the model', () => {
@@ -235,7 +259,7 @@ test('palm rotation is single-hand Orbit-only and yields to pinch, scaling and l
   assert.equal(store.getState().hand.action.kind, undefined);
   assert.equal(store.getState().hand.action.phase, 'begin');
   controller.update([pointer(1, 0.3), pointer(2, 0.7)]);
-  assert.equal(store.getState().hand.action.phase, 'end');
+  assert.equal(store.getState().hand.action.kind, 'zoom');
   controller.update([palm]); assert.equal(store.getState().hand.action.phase, 'begin');
   controller.update([]); assert.equal(store.getState().hand.action.phase, 'end');
   store.dispatch({ type: 'interaction/mode', mode: 'point' });
@@ -243,4 +267,59 @@ test('palm rotation is single-hand Orbit-only and yields to pinch, scaling and l
   store.dispatch({ type: 'interaction/mode', mode: 'orbit' });
   controller.update([palm]); assert.equal(store.getState().hand.action.phase, 'begin');
   controller.reset(); controller.update([palm]); assert.equal(store.getState().hand.action.phase, 'begin');
+});
+
+test('first valid two-hand gesture requests Cylinder camera zoom without changing model geometry', () => {
+  const { store, controller } = controllerHarness();
+  store.dispatch({ type: 'manifold/select', id: 'cylinder' });
+  store.dispatch({ type: 'point/coordinates', coordinates: [0.4, 0.2] });
+  const geometry = store.getState().geometry;
+  const select = createModelSelector();
+  const model = select(store.getState());
+  const pair = (distance) => [
+    { id: 1, x: 0.5 - distance / 2, y: 0.5, pinching: true },
+    { id: 2, x: 0.5 + distance / 2, y: 0.5, pinching: true },
+  ];
+  controller.update(pair(0.3));
+  assert.deepEqual(store.getState().hand.action, { kind: 'zoom', phase: 'begin', ratio: 1 });
+  assert.equal(store.getState().geometry, geometry);
+  controller.update(pair(0.6));
+  assert.equal(store.getState().hand.action.kind, 'zoom');
+  assert.equal(store.getState().hand.action.phase, 'move');
+  assert.equal(store.getState().geometry, geometry);
+  assert.equal(store.getState().interaction.gesture, 'Camera zoom');
+  assert.equal(select(store.getState()).point, model.point);
+});
+
+test('two-hand gesture on Plane requests camera zoom without changing geometry', () => {
+  const { store, controller } = controllerHarness();
+  store.dispatch({ type: 'manifold/select', id: 'plane' });
+  const before = store.getState().geometry;
+  const pair = [
+    { id: 1, x: 0.3, y: 0.5, pinching: true },
+    { id: 2, x: 0.7, y: 0.5, pinching: true },
+  ];
+  controller.update(pair);
+  controller.update(pair.map((pointer, index) => ({ ...pointer, x: index ? 0.9 : 0.1 })));
+  assert.equal(store.getState().geometry, before);
+  assert.equal(store.getState().hand.action.kind, 'zoom');
+  assert.equal(store.getState().interaction.gesture, 'Camera zoom');
+});
+
+test('two separated hands rebase after overlap without a no-hands frame', () => {
+  const { store, controller } = controllerHarness();
+  controller.update([pointer(1, 0.2), pointer(2, 0.8)]);
+  controller.update([], 1, 2); // Two detected wrists overlap.
+  assert.equal(store.getState().hand.action.phase, 'end');
+  controller.update([pointer(3, 0.3), pointer(4, 0.7)]);
+  assert.deepEqual(store.getState().hand.action, { kind: 'zoom', phase: 'begin', ratio: 1 });
+  controller.update([pointer(3, 0.2), pointer(4, 0.8)]);
+  near(store.getState().hand.action.ratio, 1.5);
+  const replacement = [pointer(3, 0.1), pointer(5, 0.9)];
+  controller.update(replacement);
+  assert.equal(store.getState().hand.action.phase, 'end');
+  controller.update(replacement);
+  assert.deepEqual(store.getState().hand.action, { kind: 'zoom', phase: 'begin', ratio: 1 });
+  controller.update([pointer(3, 0.2)]);
+  assert.equal(store.getState().hand.action.phase, 'end');
 });

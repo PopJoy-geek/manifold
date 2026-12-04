@@ -2,7 +2,7 @@
 
 ## Scope and delivery
 
-- Current authorized scope: MANIFOLD v1.2.0 Universal Christoffel-based Parallel Transport, incrementally extending the accepted v1.1.2 Coordinate Transformation Laboratory. Preserve the existing scene, geodesic solver, recognition system and stack. Do not advance unrelated roadmap items implicitly.
+- Current authorized scope: MANIFOLD v1.3.1 Unified Gesture Interaction, incrementally extending the accepted v1.3.0 Sphere/Plane/Cylinder laboratory. Preserve all mathematics and do not begin v1.4.0.
 - Preserve existing files and naming. This app lives in `manifold/`; the parent directory contains unrelated study materials.
 - Use Vite, vanilla JavaScript ES modules, Three.js, and npm. No React, backend, TypeScript, or UI framework without an explicit reason and user authorization.
 - KaTeX and MediaPipe Hand Landmarker are installed. Webcam access starts only after the user presses Start camera and grants browser permission; never auto-start on page load.
@@ -21,6 +21,29 @@
 - Closed sphere paths use signed solid-angle area. The 2D stereographic renderer must split at the selected chart singularity rather than connect points across it.
 - Do not refactor the existing Geodesic Solver unless a demonstrated requirement makes it absolutely necessary.
 - Do not update the application version number to 1.2.0 until the v1.2.0 acceptance tests pass.
+
+## v1.3.0 authorization
+
+- One registry and one set of Metric, Christoffel, curvature, geodesic and parallel-transport engines must serve Sphere, Plane and Cylinder. Sphere remains registered through an adapter and retains its v1.2 solver behavior.
+- The generic geodesic solver uses `[x^1,...,x^n, v^1,...,v^n]` RK4, preserves unwrapped coordinates, reports domain failures, and tracks metric-speed drift.
+- Plane and Cylinder definitions own their metric, derivatives, embedding, inverse embedding, periodicity and rendering domain. Mathematical engines must not branch on manifold-specific formulas.
+- Application commands such as Zero vector and Transport angle editing must work through manifold-independent Store commands rather than sphere-only handlers.
+- Two-hand scaling must read the active manifold's actual radius representation and must not dispatch geometry when no mathematical radius exists.
+- Registry validation must reject duplicate/incomplete definitions and invalid parameter metadata. The generic Christoffel derivative contract accepts raw arrays or an explicit `at(coordinates)` provider.
+- The finite Plane render window and Cylinder display height are visualization bounds unless a manifold definition explicitly declares a mathematical boundary.
+- Switching manifolds must release active grabs and clear incompatible P, vector, trajectory, transport and drawn-path state.
+- Do not introduce another MediaPipe instance or a second UI application.
+- Do not update the application version number to 1.3.0 until v1.3.0 acceptance tests pass.
+
+## v1.3.1 authorization
+
+- Sphere, Plane and Cylinder must share the same gesture vocabulary: one-hand pinch moves P, two hands dolly the camera, one open palm orbits the camera.
+- Two-hand gestures are camera operations only. They must never modify manifold radius, display size, Metric, embedding, P, vector, geodesic or transport state.
+- Camera zoom uses a fresh two-hand baseline, distance dead zone, smoothing and OrbitControls distance clamps. Losing either hand releases zoom and discards its baseline.
+- Gesture priority is two-hand zoom, one-hand pinch, then open-palm orbit. Incompatible single-hand captures release when two hands appear.
+- Plane and Cylinder point picking uses analytic embedding intersections so finite render windows and display heights are not treated as mathematical boundaries.
+- Cylinder point movement uses inverse embedding and continuous angular unwrapping across the seam.
+- Changing manifold, view, or interaction mode releases active captures and pending camera gestures.
 
 ## Architecture
 

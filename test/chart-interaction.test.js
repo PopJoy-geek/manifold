@@ -45,7 +45,7 @@ function harness(t) {
   const hand=(phase,x=.625,y=.4,kind)=>store.dispatch({type:'hand/frame',pointers:[],action:{phase,x,y,kind},gesture:'Synthetic',detectedHands:1});
   const pointer=(type,x,y)=>canvas.dispatchEvent(Object.assign(new Event(type),{pointerId:1,button:0,clientX:x,clientY:y}));
   const flush=()=>{const callbacks=[...frames.values()];frames.clear();callbacks.forEach(cb=>cb());};
-  return {store,model,coordinates,controller,hand,pointer,flush,frames};
+  return {store,model,coordinates,controller,hand,pointer,flush,frames,canvas};
 }
 
 for (const chart of ['spherical','stereographic']) {
@@ -67,19 +67,19 @@ for (const chart of ['spherical','stereographic']) {
     h.store.dispatch({type:'coordinates/view',view:'split'});
     h.hand('begin',.7,.3); assert.equal(h.model(h.store.getState()),before,'2D receiver must yield to 3D in split view');
   });
-  test(`two-hand scaling and palm panning preserve chart semantics in ${chart} mode`, t => {
+  test(`two-hand camera zoom and palm panning preserve chart semantics in ${chart} mode`, t => {
     const h=harness(t); h.store.dispatch({type:'coordinates/chart',chart}); h.hand('begin'); h.hand('end');
-    const initial=h.model(h.store.getState()), point=h.store.getState().point;
+    const initial=h.model(h.store.getState()), point=h.store.getState().point, geometry=h.store.getState().geometry;
     const pair=distance=>[{id:1,x:.5-distance/2,y:.5,pinching:true},{id:2,x:.5+distance/2,y:.5,pinching:true}];
     h.controller.update(pair(.3)); h.controller.update(pair(.6));
-    near(h.store.getState().geometry.radius,2); assert.equal(h.store.getState().point,point);
-    near(h.model(h.store.getState()).speed,2*initial.speed);
-    const scaled=h.model(h.store.getState());
-    h.controller.update([{id:1,x:.3,y:.3,pinching:true}]); assert.equal(h.model(h.store.getState()),scaled);
+    assert.equal(h.store.getState().geometry,geometry); assert.equal(h.store.getState().point,point);
+    assert.equal(h.store.getState().hand.action.kind,'zoom');
+    assert.equal(h.model(h.store.getState()),initial);
+    h.controller.update([{id:1,x:.3,y:.3,pinching:true}]); assert.equal(h.model(h.store.getState()),initial);
     h.controller.update([]); // Both pinches must release before another grab.
     const palm=x=>[{id:1,x,y:.4,pinching:false,openPalm:true,palm:{x,y:.4}}];
     h.controller.update(palm(.4)); h.controller.update(palm(.5)); h.controller.update([]);
-    assert.equal(h.model(h.store.getState()),scaled,'panning changes only the chart viewport');
+    assert.equal(h.model(h.store.getState()),initial,'panning changes only the chart viewport');
     assert.ok(Object.values(h.coordinates(h.store.getState()).checks).every(check=>check.pass));
   });
 }
@@ -147,4 +147,55 @@ test('2D stereographic renderer splits paths at the north-pole chart singularity
   assert.equal(runs[1].length,1);
   assert.ok(runs[0][0][0]>0);
   assert.ok(runs[1][0][0]<0);
+});
+
+test('switching manifolds releases a chart pointer and cancels its pending edit', t => {
+  const h = harness(t);
+  h.store.dispatch({ type: 'interaction/mode', mode: 'point' });
+  h.pointer('pointerdown', 500, 240);
+  h.pointer('pointermove', 510, 250);
+  assert.ok(h.canvas.hasPointerCapture(1));
+  h.store.dispatch({ type: 'manifold/select', id: 'cylinder' });
+  assert.equal(h.canvas.hasPointerCapture(1), false);
+  h.flush();
+  assert.equal(h.store.getState().point, null);
+});
+
+for (const mode of ['point', 'vector', 'transport']) {
+  test(`2D zoom in ${mode} mode resizes the chart without editing the model`, t => {
+    const h = harness(t);
+    h.hand('begin'); h.hand('end');
+    h.store.dispatch({ type: 'interaction/mode', mode });
+    const initial = h.model(h.store.getState());
+    const commands = [];
+    const off = h.store.subscribe((_, command) => commands.push(command.type));
+    const pair = distance => [1, -1].map((sign, id) => ({ id, x: 0.5 + sign * distance / 2, y: 0.5 }));
+    h.controller.update(pair(0.3));
+    h.controller.update(pair(0.6));
+    h.controller.update([]);
+    off();
+    assert.deepEqual(commands, ['hand/frame', 'hand/frame', 'hand/frame']);
+    assert.equal(h.model(h.store.getState()), initial);
+    assert.equal(h.store.getState().hand.status, 'tracking');
+
+    // The same screen position now picks a point nearer the chart center.
+    const before = h.coordinates(h.store.getState()).uv;
+    h.store.dispatch({ type: 'interaction/mode', mode: 'point' });
+    h.hand('begin'); h.hand('end');
+    const after = h.coordinates(h.store.getState()).uv;
+    assert.ok(Math.hypot(...after) < Math.hypot(...before));
+  });
+}
+
+test('resetting a generic view cannot invalidate the next sphere chart zoom', t => {
+  const h = harness(t);
+  h.store.dispatch({ type: 'manifold/select', id: 'plane' });
+  h.store.dispatch({ type: 'view/reset' });
+  h.store.dispatch({ type: 'manifold/select', id: 'sphere' });
+  h.store.dispatch({ type: 'coordinates/view', view: 'chart' });
+  const pair = x => [{ id: 1, x: 0.1, y: 0.5 }, { id: 2, x, y: 0.5 }];
+  h.controller.update(pair(0.5)); h.controller.update(pair(0.7)); h.controller.update([]);
+  h.hand('begin'); h.hand('end');
+  assert.ok(h.store.getState().point);
+  assert.ok(h.coordinates(h.store.getState()).uv.every(Number.isFinite));
 });
