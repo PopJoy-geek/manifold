@@ -21,22 +21,34 @@ export function genericGeodesicPhaseDerivative(christoffel, state) {
   return [...velocity, ...acceleration];
 }
 
+class DomainBoundaryError extends RangeError {}
+
+function validateStage(runtime, coordinates) {
+  assertFiniteArray(coordinates, runtime.definition.dimension, 'stage coordinates');
+  try {
+    runtime.validateCoordinates(coordinates);
+  } catch (error) {
+    if (error instanceof RangeError) throw new DomainBoundaryError(error.message);
+    throw error;
+  }
+}
+
 function rk4Step(christoffel, runtime, state, h) {
-  runtime.validateCoordinates(state.slice(0, runtime.definition.dimension));
+  validateStage(runtime, state.slice(0, runtime.definition.dimension));
   const k1 = genericGeodesicPhaseDerivative(christoffel, state);
   const k2State = state.map((value, i) => value + h * k1[i] / 2);
-  runtime.validateCoordinates(k2State.slice(0, runtime.definition.dimension));
+  validateStage(runtime, k2State.slice(0, runtime.definition.dimension));
   const k2 = genericGeodesicPhaseDerivative(christoffel, k2State);
   const k3State = state.map((value, i) => value + h * k2[i] / 2);
-  runtime.validateCoordinates(k3State.slice(0, runtime.definition.dimension));
+  validateStage(runtime, k3State.slice(0, runtime.definition.dimension));
   const k3 = genericGeodesicPhaseDerivative(christoffel, k3State);
   const k4State = state.map((value, i) => value + h * k3[i]);
-  runtime.validateCoordinates(k4State.slice(0, runtime.definition.dimension));
+  validateStage(runtime, k4State.slice(0, runtime.definition.dimension));
   const k4 = genericGeodesicPhaseDerivative(christoffel, k4State);
   const next = state.map((value, i) =>
     value + h * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]) / 6);
   assertFiniteArray(next, state.length, 'generic geodesic RK4 result');
-  runtime.validateCoordinates(next.slice(0, runtime.definition.dimension));
+  validateStage(runtime, next.slice(0, runtime.definition.dimension));
   return next;
 }
 
@@ -70,49 +82,59 @@ export function solveGenericGeodesic({
   function sample(current, sampleTime) {
     const coordinates = current.slice(0, dimension);
     const velocity = current.slice(dimension);
+    const position = manifold.embedding(coordinates);
+    const ambientVelocity = manifold.tangentVelocity(coordinates, velocity);
+    assertFiniteArray(position, position.length, 'embedded position');
+    assertFiniteArray(ambientVelocity, position.length, 'ambient velocity');
     return {
-      time: sampleTime,
-      coordinates,
-      velocity,
-      position: manifold.embedding(coordinates),
-      ambientVelocity: manifold.tangentVelocity(coordinates, velocity),
-      speedSquared: speedSquared(current),
+      time: sampleTime, coordinates, velocity, position, ambientVelocity,
+      speedSquared: assertFinite(speedSquared(current), 'metric speed squared'),
     };
   }
-  const samples = [sample(state, 0)];
-  const initialSpeedSquared = samples[0].speedSquared;
+  const samples = [];
+  let initialSpeedSquared = null;
   let maxSpeedDrift = 0;
+  let maxRelativeDrift = 0;
   const finish = (status, message) => ({
     status,
     message,
     samples,
     diagnostics: {
-      steps: samples.length - 1,
+      steps: Math.max(0, samples.length - 1),
       requestedDuration: duration,
       integratedDuration: time,
       initialSpeedSquared,
-      maxAbsoluteSpeedSquaredDrift: maxSpeedDrift,
-      maxRelativeSpeedSquaredDrift: initialSpeedSquared === 0 ? 0 : maxSpeedDrift / Math.abs(initialSpeedSquared),
+      maxAbsoluteSpeedSquaredDrift: samples.length ? maxSpeedDrift : null,
+      maxRelativeSpeedSquaredDrift: samples.length ? maxRelativeDrift : null,
     },
   });
-  for (let step = 0; time < duration; step += 1) {
-    if (step >= maxSteps) return finish('step-limit', 'Maximum number of geodesic integration steps reached.');
-    const scheduledTime = (step + 1) * stepSize;
-    const nextTime = scheduledTime >= duration || duration - scheduledTime <= 4 * Number.EPSILON * duration
-      ? duration
-      : scheduledTime;
-    const h = nextTime - time;
-    if (time + h === time) return finish('numerical-failure', 'Step is too small to advance floating-point time.');
-    try {
-      state = rk4Step(manifold.christoffel, manifold, state, h);
+  try {
+    const initial = sample(state, 0);
+    initialSpeedSquared = initial.speedSquared;
+    samples.push(initial);
+    for (let step = 0; time < duration; step += 1) {
+      if (step >= maxSteps) return finish('step-limit', 'Maximum number of geodesic integration steps reached.');
+      const scheduledTime = (step + 1) * stepSize;
+      const nextTime = scheduledTime >= duration || duration - scheduledTime <= 4 * Number.EPSILON * duration
+        ? duration
+        : scheduledTime;
+      const h = nextTime - time;
+      if (time + h === time) return finish('numerical-failure', 'Step is too small to advance floating-point time.');
+      const next = rk4Step(manifold.christoffel, manifold, state, h);
+      const nextSample = sample(next, nextTime);
+      const drift = assertFinite(Math.abs(nextSample.speedSquared - initialSpeedSquared), 'speed squared drift');
+      const relative = initialSpeedSquared === 0 ? 0
+        : assertFinite(drift / Math.abs(initialSpeedSquared), 'relative speed squared drift');
+      state = next;
       time = nextTime;
-      const nextSample = sample(state, time);
       samples.push(nextSample);
-      maxSpeedDrift = Math.max(maxSpeedDrift, Math.abs(nextSample.speedSquared - initialSpeedSquared));
-    } catch (error) {
-      if (error instanceof RangeError) return finish('domain-boundary', error.message);
-      throw error;
+      maxSpeedDrift = Math.max(maxSpeedDrift, drift);
+      maxRelativeDrift = Math.max(maxRelativeDrift, relative);
     }
+  } catch (error) {
+    if (error instanceof DomainBoundaryError) return finish('domain-boundary', error.message);
+    if (error instanceof RangeError) return finish('numerical-failure', error.message);
+    throw error;
   }
   return finish('completed', 'Geodesic integrated over the requested affine interval.');
 }
