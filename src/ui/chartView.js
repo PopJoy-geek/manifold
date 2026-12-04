@@ -1,3 +1,4 @@
+import { createViewZoom } from '../scene/cameraGestures.js';
 import { VECTOR_DISPLAY_SCALE } from '../scene/tangentView.js';
 import { forwardJacobian, inverseJacobian, sphericalToStereographic, stereographicToSpherical } from '../math/coordinates.js';
 import { spherePosition, tangentComponents, tangentVelocity } from '../math/sphere.js';
@@ -149,18 +150,38 @@ export function bindChartView(root,store,getCoordinates,getModel=null) {
   canvas.addEventListener('pointerdown',e=>{if(e.button!==0||drag)return;handDrag=null;const [x,y]=eventPoint(e);drag={id:e.pointerId,x,y,startX:x,startY:y,kind:pick(x,y),moved:false};canvas.setPointerCapture(e.pointerId);if(drag.kind!=='pan')apply(drag.kind,x,y);},options);
   canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const[x,y]=eventPoint(e);if(Math.hypot(x-drag.startX,y-drag.startY)>4)drag.moved=true;pendingPointer=[x,y];if(!pointerFrame)pointerFrame=requestAnimationFrame(flushPointer);},options);
   for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(!drag||drag.id!==e.pointerId)return;cancelPointer();if(type==='pointerup'){if(!drag.moved&&drag.kind==='pan')apply('point',...eventPoint(e));else move(drag,...eventPoint(e));}if(drag.kind==='draw')store.dispatch({type:'path/end',source:drag.source});const id=drag.id;drag=null;if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);},options);
-  canvas.addEventListener('wheel',e=>{e.preventDefault();halfSpan=Math.min(store.getState().geometry.radius*1e8,Math.max(store.getState().geometry.radius*.02,halfSpan*Math.exp(Math.sign(e.deltaY)*.12)));invalidate();},{...options,passive:false});
+  function setHalfSpan(span) {
+    const radius = store.getState().geometry.radius;
+    halfSpan = Math.min(radius * 1e8, Math.max(radius * 0.02, span));
+    invalidate();
+    return halfSpan;
+  }
+  const zoom = createViewZoom(() => halfSpan, setHalfSpan);
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    setHalfSpan(halfSpan * Math.exp(Math.sign(e.deltaY) * 0.12));
+  }, { ...options, passive: false });
   root.querySelector('[data-chart-fit]').addEventListener('click',fit,options);
   function release(){
+    zoom.reset();
     handDrag=null;cancelPointer();
     if(store.getState().drawnPath.status==='drawing')store.dispatch({type:'path/end',source:'release'});
     const id=drag?.id;drag=null;if(id!==undefined&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
   }
   function update(state,command={}){
     if(['manifold/select','coordinates/chart','coordinates/view','interaction/mode','view/reset','lab/reset','point/clear','hand/status','camera/preset','parallel/path'].includes(command.type)||(command.type==='geometry/radius'&&command.source!=='hand'))release();
-    if(['view/reset','lab/reset'].includes(command.type)){center=[0,0];halfSpan=3*state.geometry.radius;}
+    if (state.manifoldId === 'sphere' && ['manifold/select', 'view/reset', 'lab/reset'].includes(command.type)) {
+      center = [0, 0];
+      halfSpan = 3 * state.geometry.radius;
+    }
     if(command.type==='hand/frame'&&state.coordinates.view==='chart'){
-      const action=state.hand.action;if(!action||action.phase==='end'||(action.kind==='orbit'&&state.interaction.mode!=='orbit')){if(handDrag?.kind==='draw')store.dispatch({type:'path/end',source:'hand'});handDrag=null;}else if(!drag&&width&&height){
+      const action=state.hand.action;
+      if (!drag) zoom.handle(action);
+      if (!action || action.kind === 'zoom' || action.phase === 'end' ||
+          (action.kind === 'orbit' && state.interaction.mode !== 'orbit')) {
+        if (handDrag?.kind === 'draw') store.dispatch({ type: 'path/end', source: 'hand' });
+        handDrag = null;
+      } else if (!drag && width && height) {
         const x=action.x*width,y=action.y*height;
         if(action.phase==='begin'){
           const picked=pick(x,y);

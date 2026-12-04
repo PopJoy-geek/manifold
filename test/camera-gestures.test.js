@@ -44,3 +44,13 @@ test('zoom dead zone, clamps and new baselines avoid accumulated jumps', () => {
   h.controller.handle({ kind: 'zoom', phase: 'move', ratio: 0.01 });
   assert.equal(distance(h), h.controls.maxDistance);
 });
+
+test('returning hands to the dead zone converges to the original camera distance', () => {
+  const h = harness();
+  const controller = createCameraGestureController(h.camera, h.controls);
+  controller.handle({ kind: 'zoom', phase: 'begin' });
+  controller.handle({ kind: 'zoom', phase: 'move', ratio: 2 });
+  assert.ok(distance(h) < 9);
+  for (let i = 0; i < 70; i++) controller.handle({ kind: 'zoom', phase: 'move', ratio: 1.02 });
+  assert.ok(Math.abs(distance(h) - 10) < 1e-10);
+});

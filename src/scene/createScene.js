@@ -126,8 +126,8 @@ export function createScene(container, store, getModel) {
     // zoom keeps its existing limits and can still inspect the surface closely.
     if (command.type === 'geometry/radius' && camera.position.length() < 3.4 * state.geometry.radius) camera.position.setLength(3.4 * state.geometry.radius);
     const model = getModel(state);
-    if (command.type === 'hand/frame') cameraGestures.handle(state.hand.action);
-    if (command.type === 'hand/status' || command.type === 'view/reset' || command.type === 'lab/reset') {
+    if (command.type === 'hand/frame' && state.coordinates.view !== 'chart') cameraGestures.handle(state.hand.action);
+    if (command.type === 'hand/status' || command.type === 'coordinates/view' || command.type === 'view/reset' || command.type === 'lab/reset') {
       cameraGestures.reset();
     }
     tangent.update(model, state.display);

@@ -43,16 +43,25 @@ export function manifoldCoordinatesFromRay(runtime, ray, reference = null) {
     const radius = runtime.parameters.radius;
     const origin = ray.origin;
     const direction = ray.direction;
-    const a = direction.x ** 2 + direction.y ** 2;
-    const b = 2 * (origin.x * direction.x + origin.y * direction.y);
-    const c = origin.x ** 2 + origin.y ** 2 - radius ** 2;
-    const discriminant = b * b - 4 * a * c;
-    if (a > 0 && discriminant >= 0) {
-      const root = Math.sqrt(discriminant);
-      const candidates = [(-b - root) / (2 * a), (-b + root) / (2 * a)]
-        .filter((distance) => distance >= 0).sort((left, right) => left - right);
-      if (candidates.length) position = ray.at(candidates[0], new THREE.Vector3()).toArray();
-    }
+    const horizontalSpeed = Math.hypot(direction.x, direction.y);
+    if (horizontalSpeed === 0) return null;
+    // In the XY plane the line cuts a chord. Its perpendicular distance
+    // avoids subtracting two squared distances of order |origin|².
+    const ux = direction.x / horizontalSpeed;
+    const uy = direction.y / horizontalSpeed;
+    const perpendicular = -uy * origin.x + ux * origin.y;
+    const distanceToAxis = Math.abs(perpendicular);
+    if (distanceToAxis > radius) return null;
+    const halfChord = Math.sqrt((radius - distanceToAxis) * (radius + distanceToAxis));
+    const along = ux * origin.x + uy * origin.y;
+    if (along > halfChord) return null;
+    const hitAlong = along <= -halfChord ? -halfChord : halfChord;
+    const time = (hitAlong - along) / horizontalSpeed;
+    position = [
+      ux * hitAlong - uy * perpendicular,
+      uy * hitAlong + ux * perpendicular,
+      origin.z + time * direction.z,
+    ];
   }
   if (!position) return null;
   let coordinates = runtime.inverseEmbedding(position);
@@ -179,13 +188,13 @@ function updateTangent(tangent, model, display) {
   tangent.handle.visible = display.tangentVector;
 }
 
-export function createGenericSurfaceScene(container, store, getModel) {
+export function createGenericSurfaceScene(container, store, getModel,
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })) {
   const sceneManifoldId = store.getState().manifoldId;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 100);
   camera.up.set(0, 0, 1);
   camera.position.set(6, -8, 6);
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -214,7 +223,19 @@ export function createGenericSurfaceScene(container, store, getModel) {
   controls.enablePan = false;
   controls.target.set(0, 0, 0);
   const cameraGestures = createCameraGestureController(camera, controls);
-  controls.update();
+  function updateDistanceLimits() {
+    if (state.manifoldId === 'plane') {
+      controls.minDistance = 2;
+      controls.maxDistance = 30;
+    } else {
+      const { radius, height } = runtime.parameters;
+      const boundingRadius = Math.hypot(radius, height / 2);
+      controls.minDistance = Math.max(2.4, radius * 2.2, boundingRadius + camera.near);
+      controls.maxDistance = Math.max(15, radius * 10, height * 3);
+    }
+    controls.update();
+  }
+  updateDistanceLimits();
   const raycaster = new THREE.Raycaster();
   let active = null;
   let pointerFrame = 0;
@@ -227,10 +248,18 @@ export function createGenericSurfaceScene(container, store, getModel) {
   const invalidate = () => {
     if (!disposed && !frame) frame = requestAnimationFrame(render);
   };
+  const lastControlsPosition = camera.position.clone();
+  function onControlsChange() {
+    // At a distance clamp OrbitControls can emit changes for roundoff alone.
+    if (lastControlsPosition.distanceToSquared(camera.position) <= 1e-16) return;
+    lastControlsPosition.copy(camera.position);
+    invalidate();
+  }
+  controls.addEventListener('change', onControlsChange);
   function render() {
     frame = 0;
     if (disposed) return;
-    if (controls.update()) invalidate();
+    controls.update();
     renderer.render(scene, camera);
   }
   function setRay(screenX, screenY) {
@@ -241,13 +270,11 @@ export function createGenericSurfaceScene(container, store, getModel) {
       -(screenY - rect.top) / rect.height * 2 + 1,
     ), camera);
   }
-  function surfaceCoordinates(screenX, screenY) {
+  function surfaceCoordinates(screenX, screenY, reference = state.point?.coordinates) {
     setRay(screenX, screenY);
-    const reference = store.getState().drawnPath.pathCoordinates.at(-1)
-      ?? store.getState().point?.coordinates
-      ?? null;
-    const analytic = manifoldCoordinatesFromRay(runtime, raycaster.ray, reference);
-    if (analytic) return analytic;
+    if (sceneManifoldId === 'plane' || sceneManifoldId === 'cylinder') {
+      return manifoldCoordinatesFromRay(runtime, raycaster.ray, reference);
+    }
     const hit = raycaster.intersectObject(surface, false)[0];
     if (!hit) return null;
     let coordinates = runtime.inverseEmbedding(hit.point.toArray());
@@ -287,9 +314,11 @@ export function createGenericSurfaceScene(container, store, getModel) {
   function applyAction(screenX, screenY, kind) {
     if (kind === 'draw') {
       try {
-        const point = surfaceCoordinates(screenX, screenY);
+        const path = store.getState().drawnPath;
+        const drawing = path.status === 'drawing';
+        const point = surfaceCoordinates(screenX, screenY, drawing ? path.pathCoordinates.at(-1) : undefined);
         if (!point) return;
-        if (store.getState().drawnPath.status !== 'drawing') {
+        if (!drawing) {
           store.dispatch({ type: 'point/coordinates', coordinates: point.coordinates, source: active?.source ?? 'pointer' });
           store.dispatch({ type: 'path/begin', coordinates: point.coordinates, position: point.position, source: active?.source ?? 'pointer' });
         } else {
@@ -419,23 +448,22 @@ export function createGenericSurfaceScene(container, store, getModel) {
     controls.enabled = true;
   }
 
-  let renderedParameters = JSON.stringify(state.geometry.parameters);
   const update = (current, command = {}) => {
     if (current.manifoldId !== sceneManifoldId) return;
     if (['interaction/mode', 'view/reset', 'lab/reset'].includes(command.type)) {
       releaseInteractions();
     }
+    const parametersChanged = current.geometry.parameters !== state.geometry.parameters;
     state = current;
-    runtime = createManifoldRuntime(state.manifoldId, state.geometry.parameters);
-    const parameterKey = JSON.stringify(state.geometry.parameters);
-    if (parameterKey !== renderedParameters) {
+    if (parametersChanged) {
+      runtime = createManifoldRuntime(state.manifoldId, state.geometry.parameters);
+      updateDistanceLimits();
       scene.remove(surface, grid);
       surface.geometry.dispose(); surface.material.dispose();
       grid.traverse((object) => { object.geometry?.dispose(); object.material?.dispose(); });
       surface = createSurface(runtime, state);
       grid = createGrid(runtime, state);
       scene.add(surface, grid);
-      renderedParameters = parameterKey;
     }
     surface.visible = state.display.surface;
     grid.visible = state.display.grid;
@@ -444,22 +472,6 @@ export function createGenericSurfaceScene(container, store, getModel) {
     if (command.type === 'hand/frame') cameraGestures.handle(state.hand.action);
     if (command.type === 'hand/status' || command.type === 'view/reset' || command.type === 'lab/reset') {
       cameraGestures.reset();
-    }
-    const oldMin = controls.minDistance;
-    const oldMax = controls.maxDistance;
-    if (state.manifoldId === 'plane') {
-      controls.minDistance = 2;
-      controls.maxDistance = 30;
-    } else {
-      const radius = state.geometry.parameters.radius;
-      const height = state.geometry.parameters.height;
-      controls.minDistance = Math.max(2.4, radius * 2.2);
-      controls.maxDistance = Math.max(15, radius * 10, height * 3);
-    }
-    if ((controls.minDistance !== oldMin || controls.maxDistance !== oldMax)
-      && camera.position.distanceTo(controls.target) < controls.minDistance) {
-      camera.position.sub(controls.target).setLength(controls.minDistance).add(controls.target);
-      controls.update();
     }
     updateTangent(tangent, model, state.display);
     geodesic.update(model, state.display.geodesic);
@@ -505,6 +517,7 @@ export function createGenericSurfaceScene(container, store, getModel) {
       active = null;
       handKind = null;
       orbitLast = null;
+      controls.removeEventListener('change', onControlsChange);
       controls.dispose();
       const geometries = new Set();
       const materials = new Set();

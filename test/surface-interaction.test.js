@@ -50,3 +50,14 @@ test('shared open-palm orbit preserves camera target and distance for Plane and 
     assert.ok(camera.position.toArray().every(Number.isFinite), manifoldId);
   }
 });
+
+test('far cylinder rays distinguish a miss, a tangent and the near-side hit', () => {
+  const manifold = createManifoldRuntime('cylinder', { radius: 1.2 });
+  const cast = (x, y, dx) => manifoldCoordinatesFromRay(manifold,
+    new THREE.Ray(new THREE.Vector3(x, y, 0), new THREE.Vector3(dx, 0, 0)));
+  assert.equal(cast(1e8, 1.3, -1), null);
+  assert.equal(cast(1e8, 1.1, 1), null);
+  near(cast(1e8, 1.2, -1).position[0], 0);
+  near(cast(1e8, 1.1, -1).position[0], Math.sqrt(1.2 ** 2 - 1.1 ** 2));
+  near(cast(0, 0, 1).position[0], 1.2);
+});

@@ -305,3 +305,21 @@ test('two-hand gesture on Plane requests camera zoom without changing geometry',
   assert.equal(store.getState().hand.action.kind, 'zoom');
   assert.equal(store.getState().interaction.gesture, 'Camera zoom');
 });
+
+test('two separated hands rebase after overlap without a no-hands frame', () => {
+  const { store, controller } = controllerHarness();
+  controller.update([pointer(1, 0.2), pointer(2, 0.8)]);
+  controller.update([], 1, 2); // Two detected wrists overlap.
+  assert.equal(store.getState().hand.action.phase, 'end');
+  controller.update([pointer(3, 0.3), pointer(4, 0.7)]);
+  assert.deepEqual(store.getState().hand.action, { kind: 'zoom', phase: 'begin', ratio: 1 });
+  controller.update([pointer(3, 0.2), pointer(4, 0.8)]);
+  near(store.getState().hand.action.ratio, 1.5);
+  const replacement = [pointer(3, 0.1), pointer(5, 0.9)];
+  controller.update(replacement);
+  assert.equal(store.getState().hand.action.phase, 'end');
+  controller.update(replacement);
+  assert.deepEqual(store.getState().hand.action, { kind: 'zoom', phase: 'begin', ratio: 1 });
+  controller.update([pointer(3, 0.2)]);
+  assert.equal(store.getState().hand.action.phase, 'end');
+});

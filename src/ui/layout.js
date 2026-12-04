@@ -107,7 +107,7 @@ export function mountLayout(root) {
           <p class="field-help" data-hand-count></p>
           <p class="field-help">Point with your index finger. Open your hand, then pinch to grab the sphere or orange handle. Use Edit v for easier vector editing.</p>
           <p class="field-help">Rotate: select Orbit, show one open palm with fingers extended for a moment, then move your hand. A green ring means rotation is active. Curl your middle, ring and little fingers to stop.</p>
-          <p class="field-help">Show two hands to zoom the camera. Moving them apart moves the camera closer; moving them together moves it farther away. Releasing either hand ends zoom. Geometry and selected P remain unchanged.</p>
+          <p class="field-help">Show two hands and spread them to zoom in, or bring them together to zoom out. In 2D this zooms the coordinate chart. Move either hand out of view to finish.</p>
           <p class="field-help">Draw Path mode uses the same single pinch stream: pinch and drag on the sphere, release, then use Finish path or Close path. No second MediaPipe instance is created.</p>
         </section>
         <div class="sidebar-foot"><button class="quiet-button" data-lab-reset>Reset lab</button></div>

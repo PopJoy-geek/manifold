@@ -160,3 +160,42 @@ test('switching manifolds releases a chart pointer and cancels its pending edit'
   h.flush();
   assert.equal(h.store.getState().point, null);
 });
+
+for (const mode of ['point', 'vector', 'transport']) {
+  test(`2D zoom in ${mode} mode resizes the chart without editing the model`, t => {
+    const h = harness(t);
+    h.hand('begin'); h.hand('end');
+    h.store.dispatch({ type: 'interaction/mode', mode });
+    const initial = h.model(h.store.getState());
+    const commands = [];
+    const off = h.store.subscribe((_, command) => commands.push(command.type));
+    const pair = distance => [1, -1].map((sign, id) => ({ id, x: 0.5 + sign * distance / 2, y: 0.5 }));
+    h.controller.update(pair(0.3));
+    h.controller.update(pair(0.6));
+    h.controller.update([]);
+    off();
+    assert.deepEqual(commands, ['hand/frame', 'hand/frame', 'hand/frame']);
+    assert.equal(h.model(h.store.getState()), initial);
+    assert.equal(h.store.getState().hand.status, 'tracking');
+
+    // The same screen position now picks a point nearer the chart center.
+    const before = h.coordinates(h.store.getState()).uv;
+    h.store.dispatch({ type: 'interaction/mode', mode: 'point' });
+    h.hand('begin'); h.hand('end');
+    const after = h.coordinates(h.store.getState()).uv;
+    assert.ok(Math.hypot(...after) < Math.hypot(...before));
+  });
+}
+
+test('resetting a generic view cannot invalidate the next sphere chart zoom', t => {
+  const h = harness(t);
+  h.store.dispatch({ type: 'manifold/select', id: 'plane' });
+  h.store.dispatch({ type: 'view/reset' });
+  h.store.dispatch({ type: 'manifold/select', id: 'sphere' });
+  h.store.dispatch({ type: 'coordinates/view', view: 'chart' });
+  const pair = x => [{ id: 1, x: 0.1, y: 0.5 }, { id: 2, x, y: 0.5 }];
+  h.controller.update(pair(0.5)); h.controller.update(pair(0.7)); h.controller.update([]);
+  h.hand('begin'); h.hand('end');
+  assert.ok(h.store.getState().point);
+  assert.ok(h.coordinates(h.store.getState()).uv.every(Number.isFinite));
+});
