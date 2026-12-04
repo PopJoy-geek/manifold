@@ -7,6 +7,7 @@ import { createParallelView } from './parallelView.js';
 import { createDrawnPathView } from './drawnPathView.js';
 import { rotateHandOrbit } from './handOrbit.js';
 import { VECTOR_DISPLAY_SCALE } from './tangentView.js';
+import { createCameraGestureController } from './cameraGestures.js';
 
 import { unwrapManifoldCoordinates } from '../math/manifolds/periodicity.js';
 export { unwrapManifoldCoordinates };
@@ -31,6 +32,33 @@ export function embeddedTransportAngle(model, ambientVector) {
     ambientVector.reduce((sum, value, i) => sum + value * binormal[i], 0),
     ambientVector.reduce((sum, value, i) => sum + value * tangent[i], 0),
   );
+}
+
+export function manifoldCoordinatesFromRay(runtime, ray, reference = null) {
+  let position = null;
+  if (runtime.definition.id === 'plane') {
+    const hit = ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), new THREE.Vector3());
+    if (hit) position = hit.toArray();
+  } else if (runtime.definition.id === 'cylinder') {
+    const radius = runtime.parameters.radius;
+    const origin = ray.origin;
+    const direction = ray.direction;
+    const a = direction.x ** 2 + direction.y ** 2;
+    const b = 2 * (origin.x * direction.x + origin.y * direction.y);
+    const c = origin.x ** 2 + origin.y ** 2 - radius ** 2;
+    const discriminant = b * b - 4 * a * c;
+    if (a > 0 && discriminant >= 0) {
+      const root = Math.sqrt(discriminant);
+      const candidates = [(-b - root) / (2 * a), (-b + root) / (2 * a)]
+        .filter((distance) => distance >= 0).sort((left, right) => left - right);
+      if (candidates.length) position = ray.at(candidates[0], new THREE.Vector3()).toArray();
+    }
+  }
+  if (!position) return null;
+  let coordinates = runtime.inverseEmbedding(position);
+  coordinates = unwrapManifoldCoordinates(runtime, coordinates, reference);
+  runtime.validateCoordinates(coordinates);
+  return { coordinates, position };
 }
 
 function samplingDomain(state) {
@@ -185,6 +213,7 @@ export function createGenericSurfaceScene(container, store, getModel) {
   controls.dampingFactor = 0.08;
   controls.enablePan = false;
   controls.target.set(0, 0, 0);
+  const cameraGestures = createCameraGestureController(camera, controls);
   controls.update();
   const raycaster = new THREE.Raycaster();
   let active = null;
@@ -214,12 +243,14 @@ export function createGenericSurfaceScene(container, store, getModel) {
   }
   function surfaceCoordinates(screenX, screenY) {
     setRay(screenX, screenY);
-    const hit = raycaster.intersectObject(surface, false)[0];
-    if (!hit) return null;
-    let coordinates = runtime.inverseEmbedding(hit.point.toArray());
     const reference = store.getState().drawnPath.pathCoordinates.at(-1)
       ?? store.getState().point?.coordinates
       ?? null;
+    const analytic = manifoldCoordinatesFromRay(runtime, raycaster.ray, reference);
+    if (analytic) return analytic;
+    const hit = raycaster.intersectObject(surface, false)[0];
+    if (!hit) return null;
+    let coordinates = runtime.inverseEmbedding(hit.point.toArray());
     coordinates = unwrapManifoldCoordinates(runtime, coordinates, reference);
     runtime.validateCoordinates(coordinates);
     return { coordinates, position: hit.point.toArray() };
@@ -347,7 +378,7 @@ export function createGenericSurfaceScene(container, store, getModel) {
     if (!active) controls.enabled = true;
   }
   function handleHand(action, handState) {
-    if (!action || action.phase === 'end') { releaseHand(); return; }
+    if (!action || action.phase === 'end' || action.kind === 'zoom') { releaseHand(); return; }
     if (active) return;
     const rect = renderer.domElement.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -384,6 +415,7 @@ export function createGenericSurfaceScene(container, store, getModel) {
     }
     active = null;
     releaseHand();
+    cameraGestures.reset();
     controls.enabled = true;
   }
 
@@ -409,6 +441,26 @@ export function createGenericSurfaceScene(container, store, getModel) {
     grid.visible = state.display.grid;
     axes.visible = state.display.axes;
     const model = getModel(state);
+    if (command.type === 'hand/frame') cameraGestures.handle(state.hand.action);
+    if (command.type === 'hand/status' || command.type === 'view/reset' || command.type === 'lab/reset') {
+      cameraGestures.reset();
+    }
+    const oldMin = controls.minDistance;
+    const oldMax = controls.maxDistance;
+    if (state.manifoldId === 'plane') {
+      controls.minDistance = 2;
+      controls.maxDistance = 30;
+    } else {
+      const radius = state.geometry.parameters.radius;
+      const height = state.geometry.parameters.height;
+      controls.minDistance = Math.max(2.4, radius * 2.2);
+      controls.maxDistance = Math.max(15, radius * 10, height * 3);
+    }
+    if ((controls.minDistance !== oldMin || controls.maxDistance !== oldMax)
+      && camera.position.distanceTo(controls.target) < controls.minDistance) {
+      camera.position.sub(controls.target).setLength(controls.minDistance).add(controls.target);
+      controls.update();
+    }
     updateTangent(tangent, model, state.display);
     geodesic.update(model, state.display.geodesic);
     parallel.update(model, state.display);

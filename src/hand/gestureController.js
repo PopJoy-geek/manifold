@@ -1,40 +1,38 @@
-import { MIN_RADIUS, MAX_RADIUS } from '../app/store.js';
-
 // Converts recognition into commands only. Scene picking translates screen
 // commands into mathematical point/vector edits; no Three.js here.
 export function createGestureController(store) {
   let dragId = null;
-  let scale = null;
+  let zoom = null;
   let awaitRelease = false;
   let orbitId = null;
-  function reset() { dragId = null; scale = null; awaitRelease = false; orbitId = null; }
+  function reset() { dragId = null; zoom = null; awaitRelease = false; orbitId = null; }
   function update(pointers, aspect = 1, detectedHands = pointers.length) {
     const pinches = pointers.filter((p) => p.pinching);
+    const twoHands = pointers.length === 2 ? pointers : [];
     let action = { phase: 'end' };
     let gesture = pointers.length ? 'Pointing' : 'None';
-    if (pinches.length === 2) {
+    if (twoHands.length === 2) {
       dragId = null;
-      const distance = Math.hypot((pinches[0].x - pinches[1].x) * aspect, pinches[0].y - pinches[1].y);
-      const ids = pinches.map((p) => p.id).sort().join(':');
-      const state = store.getState();
-      const currentRadius = state.geometry.radius ?? state.geometry.parameters?.radius;
-      if (scale && scale.ids !== ids) { scale = null; awaitRelease = true; }
-      if (!Number.isFinite(currentRadius) || currentRadius <= 0) {
-        scale = null;
-        gesture = 'Two-hand radius unavailable';
-      } else if (!scale && !awaitRelease && distance > 0.15) {
-        scale = { distance, radius: currentRadius, ids };
+      const distance = Math.hypot((twoHands[0].x - twoHands[1].x) * aspect, twoHands[0].y - twoHands[1].y);
+      const ids = twoHands.map((p) => p.id).sort().join(':');
+      if (zoom && zoom.ids !== ids) { zoom = null; awaitRelease = true; }
+      if (!zoom && !awaitRelease && distance > 0.15) {
+        zoom = { baselineDistance: distance, ids };
+        action = { kind: 'zoom', phase: 'begin', ratio: 1 };
+        gesture = 'Camera zoom';
+      } else if (zoom && zoom.ids === ids) {
+        action = { kind: 'zoom', phase: 'move', ratio: distance / zoom.baselineDistance };
+        gesture = 'Camera zoom';
+      } else {
+        gesture = 'Establish two-hand zoom';
       }
-      if (scale && scale.ids === ids) {
-        const raw = scale.radius * distance / scale.distance;
-        const radius = Math.min(MAX_RADIUS, Math.max(MIN_RADIUS, raw));
-        store.dispatch({ type: 'geometry/radius', radius, source: 'hand' });
-        gesture = raw !== radius ? 'Scaling · radius limit' : 'Two-hand scaling';
-      } else if (Number.isFinite(currentRadius) && currentRadius > 0) {
-        gesture = 'Release both pinches';
-      }
+    } else if (detectedHands >= 2) {
+      dragId = null;
+      zoom = null;
+      awaitRelease = true;
+      gesture = 'Two hands detected · establish zoom';
     } else {
-      if (scale) { scale = null; awaitRelease = true; }
+      if (zoom) { zoom = null; awaitRelease = true; }
       if (!pinches.length) awaitRelease = false;
       const pointer = pinches[0];
       if (pointer && !awaitRelease) {

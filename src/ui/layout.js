@@ -28,7 +28,7 @@ export function mountLayout(root) {
   root.innerHTML = `
     <header class="app-header">
       <a class="brand" href="./" aria-label="MANIFOLD home"><span class="brand-mark">${sphereIcon}</span><span>MANIFOLD<span class="brand-subtitle">RIEMANNIAN GEOMETRY LABORATORY</span></span></a>
-      <div class="header-meta"><span class="version">v1.3.0</span><span class="foundation-badge">v1.3 <span>/</span> Multi-Manifold</span></div>
+      <div class="header-meta"><span class="version">v1.3.1</span><span class="foundation-badge">v1.3.1 <span>/</span> Unified Gestures</span></div>
     </header>
     <main class="workspace">
       <aside class="sidebar" aria-label="Laboratory controls">
@@ -39,7 +39,7 @@ export function mountLayout(root) {
           <div class="geometry-card"><span class="geometry-icon">${sphereIcon}</span><div><strong data-manifold-name>2-sphere</strong><span data-manifold-description>Round sphere · S²</span></div><span class="selection-dot" aria-hidden="true"></span></div>
           <div class="property" data-radius-control><label for="radius">Radius <i>R</i></label><span class="fixed-tag" data-radius-range>0.5–2.5</span></div>
           <div class="fixed-value" data-radius-control><input id="radius" name="radius" type="number" min="0.5" max="2.5" step="any" aria-describedby="radius-help" value="1" /><span>unit</span></div>
-          <p class="field-help" id="radius-help">Edit R or pinch with both hands to scale.</p>${helpButton("sphere", "球面与半径说明")}
+          <p class="field-help" id="radius-help">Edit R with the input. Two-hand gestures zoom the camera; they do not change geometry.</p>${helpButton("sphere", "球面与半径说明")}
           <div data-height-control hidden><label class="number-label">Display height<input name="height" data-manifold-height type="number" min="1" max="8" step="any" value="3" /></label></div>
           <label class="number-label" data-coordinate-system-control>Coordinate system<select name="coordinate-system" data-coordinate-system><option value="spherical">Spherical Coordinates</option><option value="stereographic">Stereographic Coordinates</option></select></label>
           <div class="help-links">${helpButton("spherical", "球坐标说明")}${helpButton("stereographic", "立体投影说明")}</div>
@@ -107,7 +107,7 @@ export function mountLayout(root) {
           <p class="field-help" data-hand-count></p>
           <p class="field-help">Point with your index finger. Open your hand, then pinch to grab the sphere or orange handle. Use Edit v for easier vector editing.</p>
           <p class="field-help">Rotate: select Orbit, show one open palm with fingers extended for a moment, then move your hand. A green ring means rotation is active. Curl your middle, ring and little fingers to stop.</p>
-          <p class="field-help">Pinch with both hands and spread them to change R. Release both before dragging again. Mouse orbit remains available.</p>
+          <p class="field-help">Show two hands to zoom the camera. Moving them apart moves the camera closer; moving them together moves it farther away. Releasing either hand ends zoom. Geometry and selected P remain unchanged.</p>
           <p class="field-help">Draw Path mode uses the same single pinch stream: pinch and drag on the sphere, release, then use Finish path or Close path. No second MediaPipe instance is created.</p>
         </section>
         <div class="sidebar-foot"><button class="quiet-button" data-lab-reset>Reset lab</button></div>

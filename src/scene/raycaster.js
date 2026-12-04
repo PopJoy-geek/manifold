@@ -171,7 +171,7 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
   }
   function handleHand(action) {
     if (store.getState().coordinates.view === 'chart') { releaseHand(); return; }
-    if (!action || action.phase === 'end') { releaseHand(); return; }
+    if (!action || action.phase === 'end' || action.kind === 'zoom') { releaseHand(); return; }
     if (action.kind === 'orbit' && store.getState().interaction.mode !== 'orbit') { releaseHand(); return; }
     if (gesture || activePointers.size) return; // Mouse/touch has priority.
     const rect = canvas.getBoundingClientRect();

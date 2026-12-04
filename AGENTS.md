@@ -2,7 +2,7 @@
 
 ## Scope and delivery
 
-- Current authorized scope: MANIFOLD v1.3.0 Euclidean Plane and Cylinder, incrementally extending the accepted v1.2.0 parallel-transport laboratory. Preserve the existing sphere scene, canonical sphere solver, recognition system and stack. Do not begin Milestone B (Saddle/Torus) until v1.3.0 acceptance passes.
+- Current authorized scope: MANIFOLD v1.3.1 Unified Gesture Interaction, incrementally extending the accepted v1.3.0 Sphere/Plane/Cylinder laboratory. Preserve all mathematics and do not begin v1.4.0.
 - Preserve existing files and naming. This app lives in `manifold/`; the parent directory contains unrelated study materials.
 - Use Vite, vanilla JavaScript ES modules, Three.js, and npm. No React, backend, TypeScript, or UI framework without an explicit reason and user authorization.
 - KaTeX and MediaPipe Hand Landmarker are installed. Webcam access starts only after the user presses Start camera and grants browser permission; never auto-start on page load.
@@ -34,6 +34,16 @@
 - Switching manifolds must release active grabs and clear incompatible P, vector, trajectory, transport and drawn-path state.
 - Do not introduce another MediaPipe instance or a second UI application.
 - Do not update the application version number to 1.3.0 until v1.3.0 acceptance tests pass.
+
+## v1.3.1 authorization
+
+- Sphere, Plane and Cylinder must share the same gesture vocabulary: one-hand pinch moves P, two hands dolly the camera, one open palm orbits the camera.
+- Two-hand gestures are camera operations only. They must never modify manifold radius, display size, Metric, embedding, P, vector, geodesic or transport state.
+- Camera zoom uses a fresh two-hand baseline, distance dead zone, smoothing and OrbitControls distance clamps. Losing either hand releases zoom and discards its baseline.
+- Gesture priority is two-hand zoom, one-hand pinch, then open-palm orbit. Incompatible single-hand captures release when two hands appear.
+- Plane and Cylinder point picking uses analytic embedding intersections so finite render windows and display heights are not treated as mathematical boundaries.
+- Cylinder point movement uses inverse embedding and continuous angular unwrapping across the seam.
+- Changing manifold, view, or interaction mode releases active captures and pending camera gestures.
 
 ## Architecture
 

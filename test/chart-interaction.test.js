@@ -67,19 +67,19 @@ for (const chart of ['spherical','stereographic']) {
     h.store.dispatch({type:'coordinates/view',view:'split'});
     h.hand('begin',.7,.3); assert.equal(h.model(h.store.getState()),before,'2D receiver must yield to 3D in split view');
   });
-  test(`two-hand scaling and palm panning preserve chart semantics in ${chart} mode`, t => {
+  test(`two-hand camera zoom and palm panning preserve chart semantics in ${chart} mode`, t => {
     const h=harness(t); h.store.dispatch({type:'coordinates/chart',chart}); h.hand('begin'); h.hand('end');
-    const initial=h.model(h.store.getState()), point=h.store.getState().point;
+    const initial=h.model(h.store.getState()), point=h.store.getState().point, geometry=h.store.getState().geometry;
     const pair=distance=>[{id:1,x:.5-distance/2,y:.5,pinching:true},{id:2,x:.5+distance/2,y:.5,pinching:true}];
     h.controller.update(pair(.3)); h.controller.update(pair(.6));
-    near(h.store.getState().geometry.radius,2); assert.equal(h.store.getState().point,point);
-    near(h.model(h.store.getState()).speed,2*initial.speed);
-    const scaled=h.model(h.store.getState());
-    h.controller.update([{id:1,x:.3,y:.3,pinching:true}]); assert.equal(h.model(h.store.getState()),scaled);
+    assert.equal(h.store.getState().geometry,geometry); assert.equal(h.store.getState().point,point);
+    assert.equal(h.store.getState().hand.action.kind,'zoom');
+    assert.equal(h.model(h.store.getState()),initial);
+    h.controller.update([{id:1,x:.3,y:.3,pinching:true}]); assert.equal(h.model(h.store.getState()),initial);
     h.controller.update([]); // Both pinches must release before another grab.
     const palm=x=>[{id:1,x,y:.4,pinching:false,openPalm:true,palm:{x,y:.4}}];
     h.controller.update(palm(.4)); h.controller.update(palm(.5)); h.controller.update([]);
-    assert.equal(h.model(h.store.getState()),scaled,'panning changes only the chart viewport');
+    assert.equal(h.model(h.store.getState()),initial,'panning changes only the chart viewport');
     assert.ok(Object.values(h.coordinates(h.store.getState()).checks).every(check=>check.pass));
   });
 }

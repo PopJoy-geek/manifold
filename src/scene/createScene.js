@@ -9,6 +9,7 @@ import { bindRaycaster } from './raycaster.js';
 import { createStereographicGrid } from './stereographicGrid.js';
 import { createParallelView } from './parallelView.js';
 import { createDrawnPathView } from './drawnPathView.js';
+import { createCameraGestureController } from './cameraGestures.js';
 
 export function createScene(container, store, getModel) {
   const sceneManifoldId = store.getState().manifoldId;
@@ -51,6 +52,7 @@ export function createScene(container, store, getModel) {
   controls.minDistance = 2.7;
   controls.maxDistance = 9;
   controls.zoomSpeed = 0.7;
+  const cameraGestures = createCameraGestureController(camera, controls);
   let disposed = false;
   let contextLost = false;
   let frame = 0;
@@ -124,6 +126,10 @@ export function createScene(container, store, getModel) {
     // zoom keeps its existing limits and can still inspect the surface closely.
     if (command.type === 'geometry/radius' && camera.position.length() < 3.4 * state.geometry.radius) camera.position.setLength(3.4 * state.geometry.radius);
     const model = getModel(state);
+    if (command.type === 'hand/frame') cameraGestures.handle(state.hand.action);
+    if (command.type === 'hand/status' || command.type === 'view/reset' || command.type === 'lab/reset') {
+      cameraGestures.reset();
+    }
     tangent.update(model, state.display);
     geodesic.update(model, state.display.geodesic);
     parallel.update(model, state.display);
