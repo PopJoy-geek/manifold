@@ -4,7 +4,7 @@
 
 > Don't just observe geometry. Interact with it.
 
-当前实现：**MANIFOLD v1.2.0 — Universal Christoffel Parallel Transport**。在完整的 v1.1.2 坐标实验基础上新增任意维非退化 Riemannian / Lorentzian 度量内核、通用 Christoffel 联络、Christoffel ODE 平行移动、球面重叠坐标图与和乐计算。生产求解器不使用 Rodrigues 旋转；后者仅作为球面独立数值校验。项目位于独立 `manifold/` 目录，不修改上层学习资料。
+当前实现：**MANIFOLD v1.3.0 — Multi-Manifold Geometry Explorer (Milestone A)**。v1.2.0 的球面、坐标、测地线、平行移动、和乐、绘制路径与手势功能完整保留；新增统一流形注册表、通用 Riemann 曲率与测地线引擎，以及 Euclidean Plane 和 Cylinder。所有模型共享 Metric / Christoffel / 测地线 / 平行移动内核。项目位于独立 `manifold/` 目录，不修改上层学习资料。
 
 ## 安装与运行
 
@@ -530,3 +530,77 @@ A=R² Σ Ω△,   Δ₂π=wrap[-π,π)(holonomy−A/R²)
 4. 切换 2D Coordinate Chart，沿跨北极为路线的测试路径观察折线是否在奇点两侧断开，说明文字应出现 singular split 提示。
 5. 在 Orbit / Draw Path / Transport 模式分别验证鼠标、触摸与单次捏合手势；切换模式、隐藏页面或按 Reset lab 时活动路径捕获必须结束并释放抓取。
 6. 打开浏览器控制台，确认无未处理异常；最后运行 `npm test` 与 `npm run build`。
+
+## v1.3.0 Multi-Manifold Geometry Explorer — Milestone A
+
+### 已实现
+
+- 新增统一 Manifold Definition / Registry。当前注册：
+  - Sphere `S²`
+  - Euclidean Plane `E²`
+  - Cylinder `S¹ × ℝ`
+- Sphere 通过适配器注册，继续使用经过验收的原球面场景与球坐标求解器，不重写 Sphere。
+- Plane 与 Cylinder 使用同一个 Metric Kernel、Christoffel Engine、Generic Geodesic Solver 和 Parallel Transport Solver。
+- 新增通用 Riemann 张量引擎，采用：
+
+```text
+R^ρ_{σμν} = ∂_μΓ^ρ_{νσ} − ∂_νΓ^ρ_{μσ}
+          + Γ^ρ_{μλ}Γ^λ_{νσ}
+          − Γ^ρ_{νλ}Γ^λ_{μσ}
+```
+
+二维 Riemannian 曲率由 `K=R₁₂₁₂/det(g)` 计算。
+
+- Plane：无限数学域、有限显示窗口、笛卡尔网格、点击/坐标选点、切向量、测地线、绘制路径与平行移动。
+- Cylinder：可调半径与显示高度、圆柱网格、角坐标周期性与连续展开、测地线、绘制路径与平行移动。
+- 切换流形会释放抓取，并清除不兼容的 P、向量、轨迹、绘制路径与平行移动状态。
+- UI 增加 Manifold Selector，并动态更新坐标表单、参数、场景标题、Math Inspector 和路径选项。
+- 复用现有单一 MediaPipe tracking 实例；Plane/Cylinder 使用各自表面 Raycaster，不套用球面拾取器。
+
+### 文件
+
+新增：
+
+- `src/math/manifolds/registry.js`
+- `src/math/manifolds/sphereManifold.js`
+- `src/math/manifolds/planeManifold.js`
+- `src/math/manifolds/cylinderManifold.js`
+- `src/math/manifolds/index.js`
+- `src/math/geodesicEngine.js`
+- `src/math/curvatureEngine.js`
+- `src/scene/genericSurfaceScene.js`
+- `src/scene/createExplorerScene.js`
+- `test/manifold-registry.test.js`
+- `test/manifold-app.test.js`
+
+修改中央状态、Store、共享模型、Main、Toolbar、Layout、Inspector、Formula Panel、Camera Panel 和 Sphere Raycaster。原 Three.js / Vite / MediaPipe 技术栈未改变。
+
+### 数学验证
+
+- Plane：`g=I`、全部 `Γ=0`、`K=0`；数值测地线为直线；平行移动保持 Cartesian 分量。
+- Cylinder：`g=diag(R²,1)`、`Γ=0`、内在 `K=0`；展开坐标测地线为直线，角坐标跨 `2π` 后物理位置连续。
+- Sphere：共享曲率引擎恢复 `K=1`；v1.2 的 RK4 收敛、守恒量、坐标图、平行移动、Holonomy、Octant Area 和绘制路径测试全部继续通过。
+- 周期圆柱路径跨接缝不 mod 截断内部坐标；显示和逆嵌入才使用周期等价语义。
+
+### 验证记录（2026-12-04）
+
+- Node.js 24：**135 项通过，0 失败**。
+- Node.js 22.16：**135 项通过，0 失败**。
+- `npm run build` 成功，版本 `1.3.0`，71 个模块转换；主 JS 约 `1,049.21 kB`（gzip `289.04 kB`），CSS 约 `50.80 kB`。Vite 500 kB 主包提示仍存在。
+- Headless Chrome 实际选择 Plane/Cylinder：选择器、动态场景、坐标表单、Inspector 与画布切换成功；开发页控制台无未处理异常。
+
+### 限制
+
+- 本里程碑只实现 Sphere、Euclidean Plane、Cylinder；Saddle、Torus、Hyperbolic Plane 和 Comparison Lab 按路线图留到后续版本。
+- Plane 的有限网格不是数学边界；Cylinder 的显示高度也不是轴向数学边界。
+- 通用曲率使用 Christoffel 数值导数；尚未提供自适应曲率误差控制。
+- 未执行真人摄像头、移动实机、低光/遮挡或长时间性能验收。Plane/Cylinder 手势只完成合成命令和代码路径验证。
+
+### 手动验收建议
+
+1. 启动 `npm run dev`，在 Manifold 中选择 Euclidean Plane，点击 Apply coordinates，确认 P、绿色测地线、橙色切向量和紫色平行场。
+2. 选择 Draw Path，绘制开放和闭合平面路径，验证 Finish path / Close path。
+3. 切换到 Cylinder，调整 Radius 和 Display height；确认圆柱、网格与相机更新。
+4. 输入跨 `2π` 的初始 θ 与角速度，确认内部 θ 连续展开且 3D 位置跨接缝连续。
+5. 在 Sphere、Plane、Cylinder 之间反复切换，确认 P、路径和模式被清理且不存在旧 Canvas。
+6. 最后运行 `npm test`、Node 22 测试和 `npm run build`。

@@ -2,7 +2,7 @@ import 'katex/dist/katex.min.css';
 import './styles/main.css';
 import { createStore } from './app/store.js';
 import { createModelSelector } from './app/model.js';
-import { createScene } from './scene/createScene.js';
+import { createExplorerScene } from './scene/createExplorerScene.js';
 import { mountLayout } from './ui/layout.js';
 import { bindToolbar } from './ui/toolbar.js';
 import { bindInspector } from './ui/inspector.js';
@@ -24,9 +24,10 @@ const unbindTransformation = bindTransformationPanel(root, store, getModel, getC
 const unbindChart = bindChartView(root, store, getCoordinates, getModel);
 let scene;
 let unbindCamera;
+let sceneSwitchQueued = false;
 
 try {
-  scene = createScene(root.querySelector('#viewport'), store, getModel);
+  scene = createExplorerScene(root.querySelector('#viewport'), store, getModel);
   unbindCamera = bindCameraPanel(root, store);
 } catch (error) {
   console.error('MANIFOLD could not initialize its 3D scene:', error);
@@ -35,7 +36,19 @@ try {
   root.querySelector('[data-hand-start]').disabled = true;
 }
 
+const unbindSceneSwitch = store.subscribe((_state, command) => {
+  if (command.type !== 'manifold/select' || sceneSwitchQueued) return;
+  sceneSwitchQueued = true;
+  queueMicrotask(() => {
+    sceneSwitchQueued = false;
+    if (!scene) return;
+    scene.dispose();
+    scene = createExplorerScene(root.querySelector('#viewport'), store, getModel);
+  });
+});
+
 function dispose() {
+  unbindSceneSwitch();
   unbindCamera?.();
   scene?.dispose();
   unbind();

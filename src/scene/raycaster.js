@@ -213,7 +213,7 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
   }
   const unsubscribeHand = store.subscribe((state, command) => {
     if (command.type === 'hand/frame' || command.type === 'hand/status') handleHand(state.hand.action);
-    if (['view/reset', 'lab/reset', 'point/clear', 'camera/preset', 'interaction/mode', 'coordinates/chart', 'coordinates/view', 'parallel/path'].includes(command.type)) releaseHand();
+    if (['view/reset', 'lab/reset', 'point/clear', 'camera/preset', 'interaction/mode', 'coordinates/chart', 'coordinates/view', 'parallel/path', 'manifold/select'].includes(command.type)) releaseHand();
   });
   // Capture precedes OrbitControls' bubbling listeners, avoiding camera drag
   // when a mathematical object is being manipulated.

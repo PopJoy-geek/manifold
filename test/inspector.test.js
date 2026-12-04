@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import katex from 'katex';
-import { FORMULA_OPTIONS, FORMULA_SECTIONS, formatNumber, inspectorValues } from '../src/ui/formulaPanel.js';
+import {
+  FORMULA_OPTIONS,
+  FORMULA_SECTIONS,
+  formatNumber,
+  genericManifoldInspectorValues,
+  inspectorValues,
+  manifoldFormulaSections,
+} from '../src/ui/formulaPanel.js';
 import { createStore } from '../src/app/store.js';
 import { createModelSelector } from '../src/app/model.js';
 
@@ -69,4 +76,22 @@ test('formatting preserves tiny nonzero values and large near-pole terms without
   assert.equal(formatNumber(1e-12), String.raw`1\times 10^{-12}`);
   assert.equal(formatNumber(-1e12), String.raw`-1\times 10^{12}`);
   for (const value of [NaN, Infinity, -Infinity]) assert.throws(() => formatNumber(value), RangeError);
+});
+
+test('plane and cylinder inspector formulas and live values render from shared manifold data', () => {
+  for (const manifoldId of ['plane', 'cylinder']) {
+    const store = createStore();
+    store.dispatch({ type: 'manifold/select', id: manifoldId });
+    store.dispatch({ type: 'point/coordinates', coordinates: manifoldId === 'plane' ? [0.3, -0.2] : [1.2, 0.4] });
+    const model = createModelSelector()(store.getState());
+    const expressions = [
+      ...manifoldFormulaSections(manifoldId).flatMap((section) => section.reference),
+      ...Object.values(genericManifoldInspectorValues(model)),
+    ].filter(Boolean);
+    for (const expression of expressions) {
+      const html = katex.renderToString(expression, FORMULA_OPTIONS);
+      assert.match(html, /<math /);
+      assert.doesNotMatch(html, /NaN|Infinity|katex-error/);
+    }
+  }
 });

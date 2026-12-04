@@ -28,31 +28,37 @@ export function mountLayout(root) {
   root.innerHTML = `
     <header class="app-header">
       <a class="brand" href="./" aria-label="MANIFOLD home"><span class="brand-mark">${sphereIcon}</span><span>MANIFOLD<span class="brand-subtitle">RIEMANNIAN GEOMETRY LABORATORY</span></span></a>
-      <div class="header-meta"><span class="version">v1.2.0</span><span class="foundation-badge">v1.2 <span>/</span> Parallel Transport</span></div>
+      <div class="header-meta"><span class="version">v1.3.0</span><span class="foundation-badge">v1.3 <span>/</span> Multi-Manifold</span></div>
     </header>
     <main class="workspace">
       <aside class="sidebar" aria-label="Laboratory controls">
-        <div class="panel-heading"><span>EXPLORER</span><span class="panel-meta">S²</span></div>
+        <div class="panel-heading"><span>EXPLORER</span><span class="panel-meta" data-manifold-symbol>S²</span></div>
         <section class="tool-section">
-          <div class="section-heading"><h2>Geometry</h2><span class="active-tag">ACTIVE</span></div>
-          <div class="geometry-card"><span class="geometry-icon">${sphereIcon}</span><div><strong>2-sphere</strong><span>Round sphere · S²</span></div><span class="selection-dot" aria-hidden="true"></span></div>
-          <div class="property"><label for="radius">Radius <i>R</i></label><span class="fixed-tag">0.5–2.5</span></div>
-          <div class="fixed-value"><input id="radius" name="radius" type="number" min="0.5" max="2.5" step="any" aria-describedby="radius-help" value="1" /><span>unit</span></div>
+          <div class="section-heading"><h2>Manifold</h2><span class="active-tag">ACTIVE</span></div>
+          <label class="number-label">Select manifold<select name="manifold" data-manifold-select><option value="sphere">Sphere</option><option value="plane">Euclidean Plane</option><option value="cylinder">Cylinder</option></select></label>
+          <div class="geometry-card"><span class="geometry-icon">${sphereIcon}</span><div><strong data-manifold-name>2-sphere</strong><span data-manifold-description>Round sphere · S²</span></div><span class="selection-dot" aria-hidden="true"></span></div>
+          <div class="property" data-radius-control><label for="radius">Radius <i>R</i></label><span class="fixed-tag" data-radius-range>0.5–2.5</span></div>
+          <div class="fixed-value" data-radius-control><input id="radius" name="radius" type="number" min="0.5" max="2.5" step="any" aria-describedby="radius-help" value="1" /><span>unit</span></div>
           <p class="field-help" id="radius-help">Edit R or pinch with both hands to scale.</p>${helpButton("sphere", "球面与半径说明")}
-          <label class="number-label">Coordinate system<select name="coordinate-system" data-coordinate-system><option value="spherical">Spherical Coordinates</option><option value="stereographic">Stereographic Coordinates</option></select></label>
+          <div data-height-control hidden><label class="number-label">Display height<input name="height" data-manifold-height type="number" min="1" max="8" step="any" value="3" /></label></div>
+          <label class="number-label" data-coordinate-system-control>Coordinate system<select name="coordinate-system" data-coordinate-system><option value="spherical">Spherical Coordinates</option><option value="stereographic">Stereographic Coordinates</option></select></label>
           <div class="help-links">${helpButton("spherical", "球坐标说明")}${helpButton("stereographic", "立体投影说明")}</div>
-          <label class="number-label">Visualization<select name="visualization" data-visualization><option value="sphere">3D Sphere</option><option value="chart">2D Coordinate Chart</option><option value="split">Split View</option></select></label>
+          <label class="number-label" data-visualization-control>Visualization<select name="visualization" data-visualization><option value="sphere">3D Sphere</option><option value="chart">2D Coordinate Chart</option><option value="split">Split View</option></select></label>
           ${helpButton("coordinates", "坐标系与显示方式有什么区别？")}<p class="field-help" data-chart-limitation>Spherical coordinates have pole singularities and a periodic longitude seam; the sphere is smooth.</p>
         </section>
         <section class="tool-section">
           <div class="section-heading"><h2>Point <i>P</i></h2><span class="panel-meta" data-point-status>NOT SELECTED</span></div>
-          <form data-point-form data-spherical-controls>
+          <form data-point-form data-spherical-controls data-sphere-controls>
             <div class="number-pair"><label>θ · degrees<input name="theta" type="number" value="60" min="0.0001" max="179.9999" step="any" required /></label><label>φ · degrees<input name="phi" type="number" value="305" step="any" required /></label></div>
             <div class="button-pair"><button type="submit" class="action-button">Apply point</button><button type="button" class="quiet-button" data-clear disabled>Clear</button></div>
           </form>
-          <form data-stereo-point-form hidden>
+          <form data-stereo-point-form data-sphere-controls hidden>
             <div class="number-pair"><label>u<input name="u" type="number" step="any" value="1" required></label><label>v<input name="v" type="number" step="any" value="-1" required></label></div>
             <button class="action-button" type="submit">Apply chart point</button><button class="quiet-button" type="button" data-clear>Clear</button>
+          </form>
+          <form data-generic-point-form hidden>
+            <div class="number-pair"><label><span data-generic-coordinate-label="0">x</span><input name="coordinate0" type="number" step="any" value="0" required /></label><label><span data-generic-coordinate-label="1">y</span><input name="coordinate1" type="number" step="any" value="0" required /></label></div>
+            <button class="action-button" type="submit">Apply coordinates</button>
           </form>
           <p class="field-help">Click the sphere to select. Drag the gold point to move it.</p>${helpButton("point", "点 P 与位置说明")}
         </section>
@@ -108,9 +114,9 @@ export function mountLayout(root) {
       </aside>
 
       <section class="viewport-panel" aria-label="Geometry viewport">
-        <div class="viewport-toolbar"><div><span class="live-dot" aria-hidden="true"></span><strong>Sphere workspace</strong><span class="viewport-label" data-view-label>3D VIEW</span></div>${helpButton("notation", "数学说明")}<button class="icon-button" data-reset title="Reset camera and display layers" aria-label="Reset camera and display layers">↺</button></div>
+        <div class="viewport-toolbar"><div><span class="live-dot" aria-hidden="true"></span><strong data-workspace-title>Sphere workspace</strong><span class="viewport-label" data-view-label>3D VIEW</span></div>${helpButton("notation", "数学说明")}<button class="icon-button" data-reset title="Reset camera and display layers" aria-label="Reset camera and display layers">↺</button></div>
         <div class="scene-area">
-          <div class="scene-caption"><span class="eyebrow">GEOMETRY / SPHERE</span><h1>The sphere<span>.</span></h1><p>Select a point. Follow its direction.</p></div>
+          <div class="scene-caption"><span class="eyebrow" data-scene-eyebrow>GEOMETRY / SPHERE</span><h1 data-scene-title>The sphere<span>.</span></h1><p data-scene-description>Select a point. Follow its direction.</p></div>
           <div class="interaction-modes" aria-label="Interaction mode"><button data-mode="orbit" aria-pressed="true">Orbit</button><button data-mode="point" aria-pressed="false">Move P</button><button data-mode="vector" aria-pressed="false" disabled>Edit v</button><button data-mode="transport" aria-pressed="false" disabled>Transport</button><button data-mode="draw" aria-pressed="false">Draw Path</button></div>
           <div class="view-surfaces" data-view-surfaces data-view="sphere"><div class="canvas-container" id="viewport"><span class="hand-cursor" data-hand-cursor hidden aria-hidden="true"></span><span class="hand-cursor" data-hand-cursor hidden aria-hidden="true"></span></div><section class="chart-panel" data-chart-panel hidden aria-label="Stereographic coordinate chart">
             <canvas data-chart-canvas aria-label="Stereographic chart. Click or drag to select P; use Edit v to change its vector." tabindex="0"></canvas>

@@ -140,3 +140,77 @@ export function coordinateInspectorValues(model,radius,chart,comparison) {
     curvature:tex`R=${formatNumber(radius)},\quad K'\approx ${formatNumber(c.curvature)}`,
   };
 }
+
+export function manifoldFormulaSections(manifoldId) {
+  if (manifoldId === 'sphere') return coordinateSections('spherical');
+  const plane = manifoldId === 'plane';
+  const replacements = {
+    coordinates: {
+      title: plane ? 'Cartesian Coordinates' : 'Cylindrical Coordinates',
+      symbol: plane ? '(x, y)' : '(θ, z)',
+      reference: [plane
+        ? tex`X(x,y)=\begin{pmatrix}x\\y\\0\end{pmatrix}`
+        : tex`X(\theta,z)=\begin{pmatrix}R\cos\theta\\R\sin\theta\\z\end{pmatrix}`],
+      note: plane
+        ? 'The finite displayed grid is not a mathematical boundary.'
+        : 'The angular coordinate is periodic; z remains continuous and unwrapped.',
+    },
+    metric: {
+      reference: [plane
+        ? tex`g=\begin{pmatrix}1&0\\0&1\end{pmatrix}`
+        : tex`g=\begin{pmatrix}R^2&0\\0&1\end{pmatrix}`],
+      note: 'Values below are computed from the selected manifold metric.',
+    },
+    inverse: {
+      reference: [plane
+        ? tex`g^{-1}=I`
+        : tex`g^{-1}=\begin{pmatrix}R^{-2}&0\\0&1\end{pmatrix}`],
+      note: 'The inverse is computed by the shared matrix kernel.',
+    },
+    connection: {
+      reference: [tex`\Gamma^k_{ij}=\frac12g^{k\ell}(\partial_i g_{j\ell}+\partial_j g_{i\ell}-\partial_\ell g_{ij})`],
+      note: 'All components are evaluated by the shared Christoffel engine.',
+    },
+    curvature: {
+      reference: [
+        tex`R^\rho{}_{\sigma\mu\nu}=\partial_\mu\Gamma^\rho_{\nu\sigma}-\partial_\nu\Gamma^\rho_{\mu\sigma}+\Gamma^\rho_{\mu\lambda}\Gamma^\lambda_{\nu\sigma}-\Gamma^\rho_{\nu\lambda}\Gamma^\lambda_{\mu\sigma}`,
+        tex`K=\frac{R_{1212}}{\det g}`,
+      ],
+      note: 'Plane and cylinder are intrinsically flat, even though the cylinder is extrinsically curved in 3D.',
+    },
+    geodesic: {
+      reference: [
+        tex`\ddot{x}^k+\Gamma^k_{ij}\dot{x}^i\dot{x}^j=0`,
+      ],
+      note: 'The production solver is dimension-independent and uses the shared Christoffel engine.',
+    },
+  };
+  return FORMULA_SECTIONS.map((section) => ({ ...section, ...replacements[section.id] }));
+}
+
+export function genericManifoldInspectorValues(model) {
+  if (!model) return {};
+  const point = model.point;
+  const initial = model.trajectory.samples[0];
+  const transport = model.parallelTransport;
+  return {
+    curvature: tex`K(P)\approx ${formatNumber(model.curvature.gaussianCurvature)}`,
+    angles: column(point.coordinates),
+    position: tex`X(P)\approx ${column(point.position)}`,
+    metric: tex`g(P)\approx ${matrix(point.metric)}`,
+    inverse: tex`g^{-1}(P)\approx ${matrix(point.inverseMetric)}`,
+    gammaTheta: tex`\Gamma^0(P)\approx ${matrix(point.christoffel[0])}`,
+    gammaPhi: tex`\Gamma^1(P)\approx ${matrix(point.christoffel[1])}`,
+    velocity: column(initial.velocity),
+    speed: tex`\lVert v_0\rVert_g\approx ${formatNumber(Math.sqrt(Math.abs(initial.speedSquared)))}`,
+    acceleration: column(model.initialAcceleration),
+    parallelAngle: tex`\theta_P\approx ${formatNumber(model.parallelAngle)}\ \mathrm{rad}`,
+    parallelStatus: tex`\operatorname{${transport?.transportStatus ?? 'unavailable'}}`,
+    holonomy: transport?.closed
+      ? tex`\Omega\approx {${formatNumber(transport.holonomyDegrees)}}^\circ`
+      : tex`\text{Not defined for an open path}`,
+    signedArea: tex`\text{Not applicable on this manifold}`,
+    areaRatio: tex`\text{Not applicable on this manifold}`,
+    holonomyDifference: tex`\text{Not applicable on this manifold}`,
+  };
+}

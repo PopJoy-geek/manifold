@@ -11,6 +11,7 @@ import { createParallelView } from './parallelView.js';
 import { createDrawnPathView } from './drawnPathView.js';
 
 export function createScene(container, store, getModel) {
+  const sceneManifoldId = store.getState().manifoldId;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 50);
   camera.up.set(0, 0, 1);
@@ -107,6 +108,7 @@ export function createScene(container, store, getModel) {
   controls.addEventListener('start', start);
   controls.addEventListener('end', end);
   const update = (state, command = {}) => {
+    if (state.manifoldId !== sceneManifoldId) return;
     for (const [key, object] of Object.entries(objects)) {
       object.visible = state.display[key];
       object.scale.setScalar(state.geometry.radius);

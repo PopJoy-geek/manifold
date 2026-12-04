@@ -2,7 +2,7 @@
 
 ## Scope and delivery
 
-- Current authorized scope: MANIFOLD v1.2.0 Universal Christoffel-based Parallel Transport, incrementally extending the accepted v1.1.2 Coordinate Transformation Laboratory. Preserve the existing scene, geodesic solver, recognition system and stack. Do not advance unrelated roadmap items implicitly.
+- Current authorized scope: MANIFOLD v1.3.0 Euclidean Plane and Cylinder, incrementally extending the accepted v1.2.0 parallel-transport laboratory. Preserve the existing sphere scene, canonical sphere solver, recognition system and stack. Do not begin Milestone B (Saddle/Torus) until v1.3.0 acceptance passes.
 - Preserve existing files and naming. This app lives in `manifold/`; the parent directory contains unrelated study materials.
 - Use Vite, vanilla JavaScript ES modules, Three.js, and npm. No React, backend, TypeScript, or UI framework without an explicit reason and user authorization.
 - KaTeX and MediaPipe Hand Landmarker are installed. Webcam access starts only after the user presses Start camera and grants browser permission; never auto-start on page load.
@@ -21,6 +21,16 @@
 - Closed sphere paths use signed solid-angle area. The 2D stereographic renderer must split at the selected chart singularity rather than connect points across it.
 - Do not refactor the existing Geodesic Solver unless a demonstrated requirement makes it absolutely necessary.
 - Do not update the application version number to 1.2.0 until the v1.2.0 acceptance tests pass.
+
+## v1.3.0 authorization
+
+- One registry and one set of Metric, Christoffel, curvature, geodesic and parallel-transport engines must serve Sphere, Plane and Cylinder. Sphere remains registered through an adapter and retains its v1.2 solver behavior.
+- The generic geodesic solver uses `[x^1,...,x^n, v^1,...,v^n]` RK4, preserves unwrapped coordinates, reports domain failures, and tracks metric-speed drift.
+- Plane and Cylinder definitions own their metric, derivatives, embedding, inverse embedding, periodicity and rendering domain. Mathematical engines must not branch on manifold-specific formulas.
+- The finite Plane render window and Cylinder display height are visualization bounds unless a manifold definition explicitly declares a mathematical boundary.
+- Switching manifolds must release active grabs and clear incompatible P, vector, trajectory, transport and drawn-path state.
+- Do not introduce another MediaPipe instance or a second UI application.
+- Do not update the application version number to 1.3.0 until v1.3.0 acceptance tests pass.
 
 ## Architecture
 
