@@ -29,7 +29,7 @@ export function listManifoldDefinitions() {
 export function createManifoldRuntime(id, parameters = {}) {
   const definition = getManifoldDefinition(id);
   const resolved = Object.freeze({ ...definition.defaultParameters, ...parameters });
-  const metricFunction = (coordinates) => definition.metric(coordinates, resolved);
+  const metricFunction = (coordinates) => definition.metric(validateCoordinates(coordinates), resolved);
   const metric = createMetricKernel(metricFunction, { dimension: definition.dimension });
   const christoffel = createChristoffelEngine(metric, {
     relativeStep: 1e-6,

@@ -194,7 +194,8 @@ export function genericManifoldInspectorValues(model) {
   const initial = model.trajectory.samples[0];
   const transport = model.parallelTransport;
   return {
-    curvature: tex`K(P)\approx ${formatNumber(model.curvature.gaussianCurvature)}`,
+    curvature: tex`K(P)\approx ${formatNumber(model.curvature.gaussianCurvature)}`
+      + (model.curvature.warnings.length ? tex`\quad\text{Limited numerical precision}` : ''),
     angles: column(point.coordinates),
     position: tex`X(P)\approx ${column(point.position)}`,
     metric: tex`g(P)\approx ${matrix(point.metric)}`,
