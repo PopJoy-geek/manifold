@@ -1,0 +1,123 @@
+const sphereIcon = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="15"/><ellipse cx="20" cy="20" rx="7" ry="15"/><ellipse cx="20" cy="20" rx="15" ry="6"/><path d="M5 20h30M20 5v30"/></svg>`;
+
+import { FORMULA_SECTIONS } from './formulaPanel.js';
+import { transformationMarkup } from './transformationPanel.js';
+import { helpButton, mathHelpMarkup } from './mathHelp.js';
+const FIELD_HELP = { angles:'coordinates', position:'embedding', velocity:'vector', speed:'norm', acceleration:'acceleration' };
+
+function inspectorSection(section) {
+  const local = section.id !== 'curvature';
+  return `<details class="math-section" data-math-section="${section.id}" ${['coordinates','metric','curvature'].includes(section.id) ? 'open' : ''} aria-labelledby="math-${section.id}">
+    <summary class="math-heading"><h3 id="math-${section.id}">${section.title}</h3><span class="math-symbol" aria-hidden="true">${section.symbol}</span></summary>
+    <div class="formula-reference">${section.reference.map((_, i) => `<div class="formula-row" data-reference="${section.id}-${i}" tabindex="0" role="region" aria-label="${section.title} identity ${i + 1}"></div>`).join('')}</div>
+    <p class="formula-note">${section.note}</p>${helpButton(section.id)}
+    ${local ? '<p class="formula-empty" data-point-empty>Select P to evaluate here.</p>' : ''}
+    <div class="formula-values" ${local ? 'data-point-values hidden' : ''}>
+      <span class="formula-caption">${local ? 'AT P · t = 0' : 'CURRENT SPHERE'}</span>
+      ${section.fields.map((key) => `<div class="formula-row" data-formula="${key}" tabindex="0" role="region" aria-label="${section.title} current ${key}"></div>${FIELD_HELP[key] ? helpButton(FIELD_HELP[key], {angles:"坐标说明",position:"X(P) 是什么？",velocity:"速度分量",speed:"模长是什么？",acceleration:"加速度是什么？"}[key]) : ""}`).join('')}
+    </div>
+  </details>`;
+}
+
+export function mountLayout(root) {
+  root.innerHTML = `
+    <header class="app-header">
+      <a class="brand" href="./" aria-label="MANIFOLD home"><span class="brand-mark">${sphereIcon}</span><span>MANIFOLD<span class="brand-subtitle">RIEMANNIAN GEOMETRY LABORATORY</span></span></a>
+      <div class="header-meta"><span class="version">v1.1.2</span><span class="foundation-badge">v1.1 <span>/</span> Coordinate Lab</span></div>
+    </header>
+    <main class="workspace">
+      <aside class="sidebar" aria-label="Laboratory controls">
+        <div class="panel-heading"><span>EXPLORER</span><span class="panel-meta">S²</span></div>
+        <section class="tool-section">
+          <div class="section-heading"><h2>Geometry</h2><span class="active-tag">ACTIVE</span></div>
+          <div class="geometry-card"><span class="geometry-icon">${sphereIcon}</span><div><strong>2-sphere</strong><span>Round sphere · S²</span></div><span class="selection-dot" aria-hidden="true"></span></div>
+          <div class="property"><label for="radius">Radius <i>R</i></label><span class="fixed-tag">0.5–2.5</span></div>
+          <div class="fixed-value"><input id="radius" name="radius" type="number" min="0.5" max="2.5" step="any" aria-describedby="radius-help" value="1" /><span>unit</span></div>
+          <p class="field-help" id="radius-help">Edit R or pinch with both hands to scale.</p>${helpButton("sphere", "球面与半径说明")}
+          <label class="number-label">Coordinate system<select name="coordinate-system" data-coordinate-system><option value="spherical">Spherical Coordinates</option><option value="stereographic">Stereographic Coordinates</option></select></label>
+          <div class="help-links">${helpButton("spherical", "球坐标说明")}${helpButton("stereographic", "立体投影说明")}</div>
+          <label class="number-label">Visualization<select name="visualization" data-visualization><option value="sphere">3D Sphere</option><option value="chart">2D Coordinate Chart</option><option value="split">Split View</option></select></label>
+          ${helpButton("coordinates", "坐标系与显示方式有什么区别？")}<p class="field-help" data-chart-limitation>Spherical coordinates have pole singularities and a periodic longitude seam; the sphere is smooth.</p>
+        </section>
+        <section class="tool-section">
+          <div class="section-heading"><h2>Point <i>P</i></h2><span class="panel-meta" data-point-status>NOT SELECTED</span></div>
+          <form data-point-form data-spherical-controls>
+            <div class="number-pair"><label>θ · degrees<input name="theta" type="number" value="60" min="0.0001" max="179.9999" step="any" required /></label><label>φ · degrees<input name="phi" type="number" value="305" step="any" required /></label></div>
+            <div class="button-pair"><button type="submit" class="action-button">Apply point</button><button type="button" class="quiet-button" data-clear disabled>Clear</button></div>
+          </form>
+          <form data-stereo-point-form hidden>
+            <div class="number-pair"><label>u<input name="u" type="number" step="any" value="1" required></label><label>v<input name="v" type="number" step="any" value="-1" required></label></div>
+            <button class="action-button" type="submit">Apply chart point</button><button class="quiet-button" type="button" data-clear>Clear</button>
+          </form>
+          <p class="field-help">Click the sphere to select. Drag the gold point to move it.</p>${helpButton("point", "点 P 与位置说明")}
+        </section>
+        <section class="tool-section">
+          <div class="section-heading"><h2>Tangent Vector</h2><span class="panel-meta">AT P</span></div>
+          <div class="number-pair"><label><span data-vector-label="0">vθ · rad/t</span><input name="thetaDot" data-component="thetaDot" type="number" value="0.35" min="-2" max="2" step="any" disabled /></label><label><span data-vector-label="1">vφ · rad/t</span><input name="phiDot" data-component="phiDot" type="number" value="0.65" min="-2" max="2" step="any" disabled /></label></div>
+          <p class="field-help" data-vector-help>Coordinate components, not unit-basis components. Arrow length = 0.6 × speed.</p>
+          <p class="model-readout" data-speed>Select P to define a vector.</p>
+          <button class="quiet-button" data-zero-vector disabled>Zero vector</button><div class="help-links">${helpButton("vector", "切向量说明")}${helpButton("norm", "速度与模长")}</div>
+        </section>
+        <section class="tool-section">
+          <div class="section-heading"><h2>Geodesic</h2><span class="panel-meta">RK4</span></div>
+          <label class="number-label">Affine duration<input name="duration" data-duration type="number" min="0" max="20" step="any" value="6" /></label>
+          <p class="field-help">Fixed step 0.01. Recomputed when R, P or v changes.</p>
+          <p class="solver-status" data-solver-status role="status">Select P to trace a geodesic.</p>
+          <p class="field-help" data-solver-detail></p><div class="help-links">${helpButton("geodesic", "测地线说明")}${helpButton("time", "仿射时长")}${helpButton("rk4", "RK4 与误差")}</div>
+        </section>
+        <section class="tool-section display-section">
+          <div class="section-heading"><h2>Display</h2><span class="panel-meta">LAYERS</span></div>
+          <label class="toggle-row"><span><span class="layer-dot surface-dot"></span>Sphere surface</span><input type="checkbox" role="switch" name="display-surface" data-display="surface" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("sphere", "解释此图层")}
+          <label class="toggle-row"><span><span class="layer-dot grid-dot"></span>Coordinate grid</span><input type="checkbox" role="switch" name="display-grid" data-display="grid" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("grid", "解释此图层")}
+          <label class="toggle-row"><span><span class="layer-dot axes-dot"></span>Coordinate axes</span><input type="checkbox" role="switch" name="display-axes" data-display="axes" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("axes", "解释此图层")}
+          <label class="toggle-row"><span><span class="layer-dot grid-dot"></span>Tangent plane</span><input type="checkbox" role="switch" name="display-tangentPlane" data-display="tangentPlane" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("plane", "解释此图层")}
+          <label class="toggle-row"><span><span class="layer-dot vector-dot"></span>Tangent vector</span><input type="checkbox" role="switch" name="display-tangentVector" data-display="tangentVector" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("vector", "解释此图层")}
+          <label class="toggle-row"><span><span class="layer-dot path-dot"></span>Geodesic path</span><input type="checkbox" role="switch" name="display-geodesic" data-display="geodesic" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("geodesic", "解释此图层")}
+        </section>
+        <section class="tool-section hand-section">
+          <div class="section-heading"><h2>Hand Interaction</h2><span class="panel-meta">LOCAL</span></div>
+          <p class="field-help">Camera frames stay in this browser. No audio, recording or upload.</p>
+          <div class="button-pair hand-buttons"><button class="action-button" data-hand-start>Start camera</button><button class="quiet-button" data-hand-stop disabled>Stop</button></div>
+          <p class="field-help" data-hand-detail role="status">Camera is off.</p>
+          <div class="hand-preview" data-hand-preview hidden><video data-hand-video autoplay muted playsinline aria-label="Mirrored camera preview"></video><canvas data-hand-landmarks aria-label="Detected hand landmarks"></canvas></div>
+          <p class="field-help" data-hand-count></p>
+          <p class="field-help">Point with your index finger. Open your hand, then pinch to grab the sphere or orange handle. Use Edit v for easier vector editing.</p>
+          <p class="field-help">Rotate: select Orbit, show one open palm with fingers extended for a moment, then move your hand. A green ring means rotation is active. Curl your middle, ring and little fingers to stop.</p>
+          <p class="field-help">Pinch with both hands and spread them to change R. Release both before dragging again. Mouse orbit remains available.</p>
+        </section>
+        <div class="sidebar-foot"><button class="quiet-button" data-lab-reset>Reset lab</button></div>
+      </aside>
+
+      <section class="viewport-panel" aria-label="Geometry viewport">
+        <div class="viewport-toolbar"><div><span class="live-dot" aria-hidden="true"></span><strong>Sphere workspace</strong><span class="viewport-label" data-view-label>3D VIEW</span></div>${helpButton("notation", "数学说明")}<button class="icon-button" data-reset title="Reset camera and display layers" aria-label="Reset camera and display layers">↺</button></div>
+        <div class="scene-area">
+          <div class="scene-caption"><span class="eyebrow">GEOMETRY / SPHERE</span><h1>The sphere<span>.</span></h1><p>Select a point. Follow its direction.</p></div>
+          <div class="interaction-modes" aria-label="Interaction mode"><button data-mode="orbit" aria-pressed="true">Orbit</button><button data-mode="point" aria-pressed="false">Move P</button><button data-mode="vector" aria-pressed="false" disabled>Edit v</button></div>
+          <div class="view-surfaces" data-view-surfaces data-view="sphere"><div class="canvas-container" id="viewport"><span class="hand-cursor" data-hand-cursor hidden aria-hidden="true"></span><span class="hand-cursor" data-hand-cursor hidden aria-hidden="true"></span></div><section class="chart-panel" data-chart-panel hidden aria-label="Stereographic coordinate chart">
+            <canvas data-chart-canvas aria-label="Stereographic chart. Click or drag to select P; use Edit v to change its vector." tabindex="0"></canvas>
+            <div class="chart-tools">${helpButton("chart2d", "读懂 2D 图")}<button class="quiet-button" data-chart-fit>Fit chart</button></div>
+            <p class="chart-note" data-chart-note></p>
+          </section></div>
+          <div class="render-error" role="alert" data-render-error hidden><strong>3D rendering unavailable</strong><p>Enable WebGL 2 / hardware acceleration, then reload. If the graphics context was interrupted, wait for recovery.</p></div>
+          <div class="view-presets" aria-label="Camera views"><span>VIEW</span><button data-preset="Perspective">Perspective</button><button data-preset="Front">Front</button><button data-preset="Top">Top</button></div>
+          <div class="scene-legend"><span data-grid-legend><b class="legend-line"></b>${helpButton("grid", "Grid")}</span><span data-point-legend hidden><b class="legend-dot"></b>${helpButton("point", "P")}</span><span data-vector-legend hidden><b class="legend-line vector-line"></b>${helpButton("vector", "v × 0.6")}</span><span data-path-legend hidden><b class="legend-line path-line"></b>${helpButton("geodesic", "RK4 path")}</span><button type="button" class="math-help-button mono" data-explain="sphere" aria-haspopup="dialog" aria-label="半径 R 的解释"><span data-radius-legend>R = 1</span></button></div>
+        </div>
+        <div class="viewport-footer"><span data-interaction-message role="status">Click the sphere to select P, or use Apply point.</span></div>
+      </section>
+
+      <aside class="inspector" aria-label="Mathematics inspector">
+        <div class="panel-heading"><span>MATHEMATICS</span><span class="panel-meta">INSPECTOR</span></div>
+        <div class="inspector-intro"><div class="section-heading"><h2>Behind the surface</h2><span class="outline-symbol" aria-hidden="true">∂</span></div><p>Geometry and its mathematics,<br />side by side.</p><p class="inspector-status" data-inspector-status role="status">SELECT P FOR LOCAL VALUES</p></div>
+        <div class="inspector-sections">
+          ${FORMULA_SECTIONS.map(inspectorSection).join('')}
+          ${transformationMarkup()}
+        </div>
+        <div class="development-note"><span class="eyebrow">ONE MODEL, TWO VIEWS</span><p>Drag P or edit v to update the geometry and its values together.</p><span class="note-rule"></span><p class="small-note">Numbers use five significant figures; calculations retain full precision. The inspector describes the initial point, not the path endpoint. Near a coordinate pole, the Geodesic controls report any integration stop.</p></div>
+      </aside>
+    </main>
+    <footer class="interaction-bar" aria-label="Interaction status">
+      <div class="status-group"><span class="status-item"><span class="status-dot" aria-hidden="true"></span>Hand tracking <strong data-hand-status>off</strong></span><span class="status-item">Gesture <strong data-gesture>None</strong></span><span class="status-item">Selected <strong data-selected>None</strong></span></div>
+      <div class="status-group"><span class="status-item camera-status">Camera <strong data-camera-status role="status">Initializing</strong></span><button class="reset-button" data-reset>↺ <span>Reset view</span></button></div>
+    </footer>${mathHelpMarkup()}`;
+  return () => root.replaceChildren();
+}

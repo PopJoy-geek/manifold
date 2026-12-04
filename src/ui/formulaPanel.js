@@ -1,0 +1,108 @@
+import katex from 'katex';
+import { gaussianCurvature } from '../math/curvature.js';
+import { contractConnection } from '../math/tensor.js';
+
+const tex = String.raw;
+export const FORMULA_OPTIONS = Object.freeze({
+  displayMode: true, output: 'htmlAndMathml', throwOnError: true,
+  strict: 'error', trust: false,
+});
+
+// Symbolic identities explain the model; numbers come from the engine.
+export const FORMULA_SECTIONS = [
+  { id: 'coordinates', title: 'Coordinates', symbol: '(θ, φ)', reference: [
+    tex`X=R\begin{pmatrix}\sin\theta\cos\phi\\\sin\theta\sin\phi\\\cos\theta\end{pmatrix}`,
+  ], fields: ['angles', 'position'], note: 'Colatitude θ, azimuth φ. Angles below are radians.' },
+  { id: 'metric', title: 'Metric Tensor', symbol: 'g', reference: [
+    tex`g=R^2\begin{pmatrix}1&0\\0&\sin^2\theta\end{pmatrix}`,
+  ], fields: ['metric'], note: 'Row and column order: θ, φ. Coordinate basis.' },
+  { id: 'inverse', title: 'Inverse Metric', symbol: 'g⁻¹', reference: [
+    tex`g^{-1}=\frac{1}{R^2}\begin{pmatrix}1&0\\0&\csc^2\theta\end{pmatrix}`,
+  ], fields: ['inverse'], note: 'Large entries near a pole reflect a coordinate singularity.' },
+  { id: 'connection', title: 'Christoffel Symbols', symbol: 'Γ', reference: [
+    tex`\Gamma^\theta_{\phi\phi}=-\sin\theta\cos\theta`,
+    tex`\Gamma^\phi_{\theta\phi}=\Gamma^\phi_{\phi\theta}=\cot\theta`,
+  ], fields: ['gammaTheta', 'gammaPhi'], note: 'All other components vanish in this chart.' },
+  { id: 'curvature', title: 'Curvature', symbol: 'K', reference: [
+    tex`K=\frac{1}{R^2}`,
+  ], fields: ['curvature'], note: 'Gaussian curvature is constant over the sphere.' },
+  { id: 'geodesic', title: 'Geodesic Equation', symbol: 'γ', reference: [
+    tex`\ddot{x}^{k}+\Gamma^{k}_{ij}\dot{x}^{i}\dot{x}^{j}=0`,
+    tex`\ddot{\theta}=\sin\theta\cos\theta\,\dot{\phi}^{2}`,
+    tex`\ddot{\phi}=-2\cot\theta\,\dot{\theta}\dot{\phi}`,
+  ], fields: ['velocity', 'speed', 'acceleration'], note: 'Initial velocity and coordinate acceleration at t = 0. Affine time is not necessarily arc length.' },
+];
+
+// Five significant figures; retain small nonzero values. Display rounding
+// must never feed back into state or the numerical integrator.
+export function formatNumber(value) {
+  if (!Number.isFinite(value)) throw new RangeError('Cannot display a non-finite mathematical value.');
+  if (value === 0) return '0';
+  const magnitude = Math.abs(value);
+  if (magnitude < 1e-3 || magnitude >= 1e4) {
+    const [mantissa, exponent] = value.toExponential(4).split('e');
+    return tex`${Number(mantissa)}\times 10^{${Number(exponent)}}`;
+  }
+  return String(Number(value.toPrecision(5)));
+}
+export const column = (values) => tex`\begin{pmatrix}${values.map(formatNumber).join(tex`\\`)}\end{pmatrix}`;
+export const matrix = (rows) => tex`\begin{pmatrix}${rows.map((row) => row.map(formatNumber).join('&')).join(tex`\\`)}\end{pmatrix}`;
+
+export function inspectorValues(model, radius) {
+  const values = { curvature: tex`R=${formatNumber(radius)},\quad K\approx ${formatNumber(gaussianCurvature(radius))}` };
+  if (!model) return values;
+  const p = model.point;
+  const initial = model.trajectory.samples[0];
+  return {
+    ...values,
+    angles: tex`\begin{aligned}\theta&\approx ${formatNumber(p.theta)}\\\phi&\approx ${formatNumber(p.phi)}\end{aligned}`,
+    position: tex`X(P)\approx ${column(p.position)}`,
+    metric: tex`g(P)\approx ${matrix(p.metric)}`,
+    inverse: tex`g^{-1}(P)\approx ${matrix(p.inverseMetric)}`,
+    gammaTheta: tex`\Gamma^\theta_{\phi\phi}(P)\approx ${formatNumber(p.christoffel[0][1][1])}`,
+    gammaPhi: tex`\begin{aligned}\Gamma^\phi_{\theta\phi}(P)&=\Gamma^\phi_{\phi\theta}(P)\\&\approx ${formatNumber(p.christoffel[1][0][1])}\end{aligned}`,
+    velocity: tex`\begin{pmatrix}\dot{\theta}_0\\\dot{\phi}_0\end{pmatrix}\approx ${column([initial.thetaDot, initial.phiDot])}`,
+    speed: tex`\lVert v_0\rVert_g\approx ${formatNumber(model.speed)}`,
+    acceleration: tex`\begin{pmatrix}\ddot{\theta}_0\\\ddot{\phi}_0\end{pmatrix}\approx ${column(model.initialAcceleration)}`,
+  };
+}
+
+export function renderFormula(element, expression) {
+  try {
+    katex.render(expression, element, FORMULA_OPTIONS);
+    element.classList.remove('formula-error');
+  } catch (error) {
+    // Never let a broken formula block the scene or retain stale numbers.
+    element.textContent = 'Formula unavailable.';
+    element.classList.add('formula-error');
+    console.error('MANIFOLD formula rendering failed:', error);
+  }
+}
+
+export function coordinateSections(chart) {
+  if(chart !== 'stereographic') return FORMULA_SECTIONS;
+  const replacements={
+    coordinates:{symbol:'(u, v)', reference:[tex`X=\frac{1}{D}\begin{pmatrix}2R^2u\\2R^2v\\R(u^2+v^2-R^2)\end{pmatrix}`], note:'D = R² + u² + v². North pole excluded; south pole maps to (0,0).'},
+    metric:{reference:[tex`g'=\frac{4R^4}{D^2}I`],note:'Row and column order: u, v. Coordinate-dependent components.'},
+    inverse:{reference:[tex`(g')^{-1}=\frac{D^2}{4R^4}I`],note:'Large inverse entries near the north pole reflect chart distortion.'},
+    connection:{reference:[tex`\Gamma^u=\frac{2}{D}\begin{pmatrix}-u&-v\\-v&u\end{pmatrix}`,tex`\Gamma^v=\frac{2}{D}\begin{pmatrix}v&-u\\-u&-v\end{pmatrix}`],note:'Each matrix fixes the upper index; lower-index order u,v. Christoffel symbols are not a tensor.'},
+    geodesic:{reference:[tex`\ddot{x}^{a}+\Gamma^{a}_{bc}\dot{x}^{b}\dot{x}^{c}=0`,tex`\ddot u=\frac{2}{D}(u\dot u^2+2v\dot u\dot v-u\dot v^2)`,tex`\ddot v=\frac{2}{D}(-v\dot u^2+2u\dot u\dot v+v\dot v^2)`],note:'Same RK4 curve expressed in u,v; no second integration. Values at t=0.'},
+  };
+  return FORMULA_SECTIONS.map(s=>({...s,...replacements[s.id]}));
+}
+export function coordinateInspectorValues(model,radius,chart,comparison) {
+  const values=inspectorValues(model,radius);
+  if(chart!=='stereographic'||!model) return values;
+  const c=comparison;
+  return {...values,
+    angles:tex`\begin{pmatrix}u\\v\end{pmatrix}\approx ${column(c.uv)}`,
+    metric:tex`g'(P)\approx ${matrix(c.metric)}`,
+    inverse:tex`(g')^{-1}(P)\approx ${matrix(c.inverseMetric)}`,
+    gammaTheta:tex`\Gamma^u(P)\approx ${matrix(c.christoffel[0])}`,
+    gammaPhi:tex`\Gamma^v(P)\approx ${matrix(c.christoffel[1])}`,
+    velocity:tex`\begin{pmatrix}\dot u_0\\\dot v_0\end{pmatrix}\approx ${column(c.vector)}`,
+    speed:tex`\lVert v_0\rVert_{g'}\approx ${formatNumber(c.speed)}`,
+    acceleration:tex`\begin{pmatrix}\ddot u_0\\\ddot v_0\end{pmatrix}\approx ${column(contractConnection(c.christoffel,c.vector).map(x=>-x))}`,
+    curvature:tex`R=${formatNumber(radius)},\quad K'\approx ${formatNumber(c.curvature)}`,
+  };
+}

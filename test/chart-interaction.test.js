@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bindChartView } from '../src/ui/chartView.js';
+import { createStore } from '../src/app/store.js';
+import { createModelSelector } from '../src/app/model.js';
+import { createCoordinateSelector } from '../src/app/coordinateModel.js';
+import { createGestureController } from '../src/hand/gestureController.js';
+
+const near = (a, b) => assert.ok(Math.abs(a-b) < 1e-9, `${a} != ${b}`);
+// Synthetic browser boundary only: all coordinates, Jacobians, controller,
+// central state and RK4 calculations are production implementations.
+function harness(t) {
+  const frames = new Map(); let nextFrame = 0;
+  t.mock.method(globalThis, 'requestAnimationFrame', cb => { frames.set(++nextFrame, cb); return nextFrame; });
+  t.mock.method(globalThis, 'cancelAnimationFrame', id => frames.delete(id));
+  t.mock.property(globalThis, 'devicePixelRatio', 1);
+  t.mock.property(globalThis, 'ResizeObserver', class {
+    constructor(callback) { this.callback=callback; }
+    observe() { this.callback(); }
+    disconnect() {}
+  });
+  class Canvas extends EventTarget {
+    captures = new Set();
+    getBoundingClientRect() { return { left:0, top:0, width:800, height:600 }; }
+    getContext() { return new Proxy({}, { get: () => () => {} }); }
+    setPointerCapture(id) { this.captures.add(id); }
+    hasPointerCapture(id) { return this.captures.has(id); }
+    releasePointerCapture(id) { this.captures.delete(id); }
+  }
+  const canvas = new Canvas(), fit = new EventTarget(), note = { textContent:'' };
+  const panel = { hidden:false, querySelector: s => s==='canvas' ? canvas : note };
+  const root = { querySelector: s => s==='[data-chart-panel]' ? panel : fit };
+  const store=createStore(), model=createModelSelector(), coordinates=createCoordinateSelector(model);
+  store.dispatch({type:'coordinates/view',view:'chart'});
+  store.dispatch({type:'hand/status',status:'tracking',message:'Synthetic commands; no camera'});
+  const dispose=bindChartView(root,store,coordinates);
+  t.after(dispose);
+  const controller=createGestureController(store);
+  const hand=(phase,x=.625,y=.4,kind)=>store.dispatch({type:'hand/frame',pointers:[],action:{phase,x,y,kind},gesture:'Synthetic',detectedHands:1});
+  const pointer=(type,x,y)=>canvas.dispatchEvent(Object.assign(new Event(type),{pointerId:1,button:0,clientX:x,clientY:y}));
+  const flush=()=>{const callbacks=[...frames.values()];frames.clear();callbacks.forEach(cb=>cb());};
+  return {store,model,coordinates,controller,hand,pointer,flush,frames};
+}
+
+// Explicitly create Node's missing browser globals for the mock API.
+for (const name of ['requestAnimationFrame','cancelAnimationFrame','ResizeObserver']) globalThis[name]=()=>{};
+globalThis.devicePixelRatio=1;
+
+for (const chart of ['spherical','stereographic']) {
+  test(`2D pinch/drag edits the shared physical point and vector in ${chart} mode`, t => {
+    const h=harness(t); h.store.dispatch({type:'coordinates/chart',chart});
+    h.hand('begin');
+    let c=h.coordinates(h.store.getState()); near(c.uv[0],1.2); near(c.uv[1],.72);
+    h.hand('move',.65,.45); h.hand('end');
+    c=h.coordinates(h.store.getState()); near(c.uv[0],1.44); near(c.uv[1],.36);
+    h.store.dispatch({type:'interaction/mode',mode:'vector'});
+    const p=h.store.getState().point;
+    h.hand('begin',.6625,.44); h.hand('end');
+    c=h.coordinates(h.store.getState()); near(c.vector[0],.2); near(c.vector[1],.12);
+    assert.equal(h.store.getState().point,p);
+    assert.ok(Object.values(c.checks).every(check=>check.pass));
+    const before=h.model(h.store.getState());
+    h.store.dispatch({type:'coordinates/chart',chart:chart==='spherical'?'stereographic':'spherical'});
+    h.hand('move',.7,.3); assert.equal(h.model(h.store.getState()),before);
+    h.store.dispatch({type:'coordinates/view',view:'split'});
+    h.hand('begin',.7,.3); assert.equal(h.model(h.store.getState()),before,'2D receiver must yield to 3D in split view');
+  });
+  test(`two-hand scaling and palm panning preserve chart semantics in ${chart} mode`, t => {
+    const h=harness(t); h.store.dispatch({type:'coordinates/chart',chart}); h.hand('begin'); h.hand('end');
+    const initial=h.model(h.store.getState()), point=h.store.getState().point;
+    const pair=distance=>[{id:1,x:.5-distance/2,y:.5,pinching:true},{id:2,x:.5+distance/2,y:.5,pinching:true}];
+    h.controller.update(pair(.3)); h.controller.update(pair(.6));
+    near(h.store.getState().geometry.radius,2); assert.equal(h.store.getState().point,point);
+    near(h.model(h.store.getState()).speed,2*initial.speed);
+    const scaled=h.model(h.store.getState());
+    h.controller.update([{id:1,x:.3,y:.3,pinching:true}]); assert.equal(h.model(h.store.getState()),scaled);
+    h.controller.update([]); // Both pinches must release before another grab.
+    const palm=x=>[{id:1,x,y:.4,pinching:false,openPalm:true,palm:{x,y:.4}}];
+    h.controller.update(palm(.4)); h.controller.update(palm(.5)); h.controller.update([]);
+    assert.equal(h.model(h.store.getState()),scaled,'panning changes only the chart viewport');
+    assert.ok(Object.values(h.coordinates(h.store.getState()).checks).every(check=>check.pass));
+  });
+}
+
+test('2D mouse priority, frame coalescing, release and invalid-pole feedback', t => {
+  const h=harness(t);h.hand('begin');
+  h.store.dispatch({type:'interaction/mode',mode:'point'});
+  h.pointer('pointerdown',500,240);
+  const before=h.store.getState().point;
+  h.hand('move',.8,.2);assert.equal(h.store.getState().point,before);
+  h.pointer('pointermove',510,250);h.pointer('pointermove',520,260);
+  assert.equal(h.store.getState().point,before,'pointer moves are coalesced until the animation frame');
+  h.flush();const moved=h.store.getState().point;assert.notEqual(moved,before);
+  h.pointer('pointercancel',520,260);h.hand('move',.8,.2);assert.equal(h.store.getState().point,moved);
+  h.hand('begin',.7,.3);assert.notEqual(h.store.getState().point,moved);
+  const valid=h.model(h.store.getState());h.hand('move',.5,.5);
+  assert.equal(h.model(h.store.getState()),valid);assert.match(h.store.getState().interaction.message,/pole/);
+  h.store.dispatch({type:'geometry/radius',radius:1.5});
+  const scaled=h.model(h.store.getState());h.hand('move',.8,.2);assert.equal(h.model(h.store.getState()),scaled);
+  h.store.dispatch({type:'lab/reset'});assert.equal(h.model(h.store.getState()),null);
+});

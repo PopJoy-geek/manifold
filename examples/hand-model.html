@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MANIFOLD · Hand model smoke test</title></head>
+  <body style="background:#0c1521;color:#d4eff7;font:18px/1.6 system-ui;padding:40px">
+    <h1>Hand model smoke test</h1>
+    <p>This development check loads the real local MediaPipe model and processes a blank canvas. It never requests a camera.</p>
+    <p id="status" role="status">Loading local WASM and model…</p>
+    <script type="module">
+      import { loadLandmarker } from '../src/hand/handTracker.js';
+      const status = document.querySelector('#status');
+      let model;
+      try {
+        model = await loadLandmarker();
+        const canvas = document.createElement('canvas');
+        canvas.width = 640; canvas.height = 480;
+        canvas.getContext('2d').fillRect(0, 0, 640, 480);
+        const result = model.detectForVideo(canvas, performance.now());
+        if (result.landmarks.length !== 0) throw new Error('Unexpected hands in a blank frame');
+        status.textContent = 'PASS · Local model initialized. Blank-frame inference returned 0 hands. No camera requested.';
+      } catch (error) {
+        status.textContent = `FAIL · ${error.message}`;
+        console.error(error);
+      } finally { model?.close(); }
+    </script>
+  </body>
+</html>

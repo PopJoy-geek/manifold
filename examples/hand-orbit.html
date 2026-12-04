@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MANIFOLD · Orbit command check</title>
+<style>body{background:#0c1521;color:#d4eff7;font:16px/1.6 system-ui;padding:20px}button{padding:10px;margin:5px}#viewport{width:min(800px,100%);height:500px}canvas{display:block}pre{white-space:pre-wrap}</style></head>
+<body>
+  <h1>Hand orbit command check</h1>
+  <p>Synthetic palm commands driving the real scene. No camera or recognition is used by this check.</p>
+  <button id="rotate">Rotate sample palm</button><button id="release">Release sample palm</button><button id="reset">Reset view</button>
+  <div><div id="viewport"></div><p data-render-error hidden>WebGL unavailable</p></div>
+  <pre id="status" role="status"></pre>
+  <script type="module">
+    import { createScene } from '../src/scene/createScene.js';
+    import { createStore } from '../src/app/store.js';
+    import { createModelSelector } from '../src/app/model.js';
+    import { createGestureController } from '../src/hand/gestureController.js';
+    const store = createStore(), select = createModelSelector();
+    store.dispatch({ type: 'point/set', theta: Math.PI / 3, phi: 305 * Math.PI / 180 });
+    const model = select(store.getState());
+    const scene = createScene(document.querySelector('#viewport'), store, select);
+    const gestures = createGestureController(store);
+    store.dispatch({ type: 'hand/status', status: 'tracking', message: 'Synthetic test only' });
+    let timer, sample = 0;
+    const palm = (x, y) => ({ id: 1, x, y, pinching: false, openPalm: true, palm: { x, y } });
+    const report = () => { document.querySelector('#status').textContent = `Command sample: ${sample}\nCamera: ${store.getState().camera.status}\nGesture: ${store.getState().interaction.gesture}\nMathematical model unchanged: ${select(store.getState()) === model}`; };
+    store.subscribe(report); report();
+    function release() { clearInterval(timer); gestures.update([]); }
+    document.querySelector('#rotate').onclick = () => {
+      release(); gestures.reset(); sample = 0; gestures.update([palm(0.3, 0.4)]);
+      timer = setInterval(() => {
+        sample++;
+        gestures.update([palm(0.3 + sample * 0.006, 0.4 + sample * 0.002)]);
+        if (sample === 30) clearInterval(timer);
+      }, 50);
+    };
+    document.querySelector('#release').onclick = release;
+    document.querySelector('#reset').onclick = () => { release(); store.dispatch({ type: 'view/reset' }); };
+    window.addEventListener('pagehide', () => { release(); scene.dispose(); }, { once: true });
+  </script>
+</body>
+</html>
