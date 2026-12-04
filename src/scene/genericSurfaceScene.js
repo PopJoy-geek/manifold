@@ -8,15 +8,8 @@ import { createDrawnPathView } from './drawnPathView.js';
 import { rotateHandOrbit } from './handOrbit.js';
 import { VECTOR_DISPLAY_SCALE } from './tangentView.js';
 
-export function unwrapManifoldCoordinates(runtime, coordinates, reference) {
-  const result = [...coordinates];
-  if (reference) {
-    runtime.definition.periodicCoordinates.forEach((periodic, i) => {
-      if (periodic) result[i] += Math.round((reference[i] - result[i]) / (2 * Math.PI)) * 2 * Math.PI;
-    });
-  }
-  return result;
-}
+import { unwrapManifoldCoordinates } from '../math/manifolds/periodicity.js';
+export { unwrapManifoldCoordinates };
 
 function samplingDomain(state) {
   if (state.manifoldId === 'plane') {
@@ -393,6 +386,13 @@ export function createGenericSurfaceScene(container, store, getModel) {
       observer.disconnect();
       window.removeEventListener('resize', resize);
       listeners.forEach(([name, listener, capture]) => renderer.domElement.removeEventListener(name, listener, capture));
+      if (active?.id != null && renderer.domElement.hasPointerCapture(active.id)) {
+        renderer.domElement.releasePointerCapture(active.id);
+      }
+      pending = null;
+      active = null;
+      handKind = null;
+      orbitLast = null;
       controls.dispose();
       const geometries = new Set();
       const materials = new Set();
@@ -401,7 +401,7 @@ export function createGenericSurfaceScene(container, store, getModel) {
         if (object.material) materials.add(object.material);
       });
       geometries.forEach((geometry) => geometry.dispose());
-      materials.forEach((material) => material.dispose());
+      materials.forEach((material) => { material.map?.dispose(); material.dispose(); });
       renderer.dispose();
       renderer.domElement.remove();
     },

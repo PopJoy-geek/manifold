@@ -157,7 +157,7 @@ export function bindChartView(root,store,getCoordinates,getModel=null) {
     const id=drag?.id;drag=null;if(id!==undefined&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
   }
   function update(state,command={}){
-    if(['coordinates/chart','coordinates/view','interaction/mode','view/reset','lab/reset','point/clear','hand/status','camera/preset','parallel/path'].includes(command.type)||(command.type==='geometry/radius'&&command.source!=='hand'))release();
+    if(['manifold/select','coordinates/chart','coordinates/view','interaction/mode','view/reset','lab/reset','point/clear','hand/status','camera/preset','parallel/path'].includes(command.type)||(command.type==='geometry/radius'&&command.source!=='hand'))release();
     if(['view/reset','lab/reset'].includes(command.type)){center=[0,0];halfSpan=3*state.geometry.radius;}
     if(command.type==='hand/frame'&&state.coordinates.view==='chart'){
       const action=state.hand.action;if(!action||action.phase==='end'||(action.kind==='orbit'&&state.interaction.mode!=='orbit')){if(handDrag?.kind==='draw')store.dispatch({type:'path/end',source:'hand'});handDrag=null;}else if(!drag&&width&&height){

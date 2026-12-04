@@ -224,6 +224,8 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
     cancelAnimationFrame(frame);
     listeners.forEach(([name, listener]) => canvas.removeEventListener(name, listener, true));
     if (gesture && canvas.hasPointerCapture(gesture.pointerId)) canvas.releasePointerCapture(gesture.pointerId);
+    pending = null;
+    gesture = null;
     controls.enabled = true;
     activePointers.clear();
   };

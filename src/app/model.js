@@ -79,20 +79,22 @@ function createDrawnCoordinateSamples(state, runtime, subdivisions = 10) {
 function genericParallelTransport(state, runtime, pointModel, trajectory, drawnSamples) {
   const sourceSamples = state.parallel.path === 'drawn' ? drawnSamples : trajectory.samples;
   if (!sourceSamples || sourceSamples.length === 0) return null;
-  const pathSpeed = Math.sqrt(Math.abs(sourceSamples[0].speedSquared));
-  if (pathSpeed < 1e-12) return null;
-  const tangent = sourceSamples[0].velocity.map((value) => value / pathSpeed);
-  const g = runtime.metric.at(sourceSamples[0].coordinates).components;
-  const orthogonal = [
-    g[0][1] * tangent[1] - g[1][1] * tangent[0],
-    g[0][0] * tangent[0] - g[0][1] * tangent[1],
-  ];
-  const orthogonalLength = Math.sqrt(Math.abs(inner(g, orthogonal, orthogonal)));
-  const binormal = orthogonalLength > 1e-14
-    ? orthogonal.map((value) => value / orthogonalLength)
-    : [0, 0];
+  const first = sourceSamples[0];
+  const { components: g, kind } = runtime.metric.at(first.coordinates);
+  if (g.length !== 2 || kind !== 'riemannian') {
+    throw new RangeError('Transport angles require a two-dimensional positive-definite metric.');
+  }
+  const pathSpeed = Math.sqrt(inner(g, first.velocity, first.velocity));
+  if (pathSpeed === 0) return null;
+  if (!Number.isFinite(pathSpeed)) throw new RangeError('Invalid path tangent norm.');
+  const tangent = first.velocity.map(value => value / pathSpeed);
+  // Rotating the metric dual gives a positively oriented, g-orthogonal vector.
+  const [p0, p1] = g.map(row => row[0] * tangent[0] + row[1] * tangent[1]);
+  const orthogonal = [-p1, p0];
+  const length = Math.sqrt(inner(g, orthogonal, orthogonal));
+  if (!(length > 0 && Number.isFinite(length))) throw new RangeError('Invalid orthogonal vector norm.');
   const initialVector = tangent.map((value, i) =>
-    pathSpeed * (Math.cos(state.parallel.angle) * value + Math.sin(state.parallel.angle) * binormal[i]));
+    Math.cos(state.parallel.angle) * value + Math.sin(state.parallel.angle) * (orthogonal[i] / length));
   const curve = createLinearCoordinateCurve(sourceSamples, runtime);
   const raw = solveParallelTransport({
     christoffel: runtime.christoffel,

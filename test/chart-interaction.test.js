@@ -45,7 +45,7 @@ function harness(t) {
   const hand=(phase,x=.625,y=.4,kind)=>store.dispatch({type:'hand/frame',pointers:[],action:{phase,x,y,kind},gesture:'Synthetic',detectedHands:1});
   const pointer=(type,x,y)=>canvas.dispatchEvent(Object.assign(new Event(type),{pointerId:1,button:0,clientX:x,clientY:y}));
   const flush=()=>{const callbacks=[...frames.values()];frames.clear();callbacks.forEach(cb=>cb());};
-  return {store,model,coordinates,controller,hand,pointer,flush,frames};
+  return {store,model,coordinates,controller,hand,pointer,flush,frames,canvas};
 }
 
 for (const chart of ['spherical','stereographic']) {
@@ -147,4 +147,16 @@ test('2D stereographic renderer splits paths at the north-pole chart singularity
   assert.equal(runs[1].length,1);
   assert.ok(runs[0][0][0]>0);
   assert.ok(runs[1][0][0]<0);
+});
+
+test('switching manifolds releases a chart pointer and cancels its pending edit', t => {
+  const h = harness(t);
+  h.store.dispatch({ type: 'interaction/mode', mode: 'point' });
+  h.pointer('pointerdown', 500, 240);
+  h.pointer('pointermove', 510, 250);
+  assert.ok(h.canvas.hasPointerCapture(1));
+  h.store.dispatch({ type: 'manifold/select', id: 'cylinder' });
+  assert.equal(h.canvas.hasPointerCapture(1), false);
+  h.flush();
+  assert.equal(h.store.getState().point, null);
 });

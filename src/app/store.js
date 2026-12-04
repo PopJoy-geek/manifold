@@ -5,6 +5,8 @@ import { stereographicToSpherical, sphericalToStereographic, inverseJacobian } f
 import { transformVector } from '../math/tensor.js';
 import { createManifoldRuntime, getManifoldDefinition } from '../math/manifolds/index.js';
 
+import { unwrapManifoldCoordinates } from '../math/manifolds/periodicity.js';
+
 export const VECTOR_LIMIT = 2;
 export const MAX_DURATION = 20;
 export const MIN_RADIUS = 0.5;
@@ -210,11 +212,17 @@ function reduce(state, command) {
       if (state.drawnPath.points.length < 3) throw new RangeError('Draw at least three points before closing the path.');
       const first = state.drawnPath.points[0];
       const last = state.drawnPath.points.at(-1);
-      const alreadyClosed = Math.hypot(...first.map((value, i) => value - last[i])) < 1e-6 * Math.max(1, state.geometry.radius);
+      const radiusScale = Math.max(1, state.geometry.parameters.radius ?? 1);
+      const tolerance = sphereState(state) ? 1e-6 * Math.max(1, state.geometry.radius)
+        : 16 * Number.EPSILON * radiusScale;
+      const alreadyClosed = Math.hypot(...first.map((value, i) => value - last[i])) < tolerance;
       const points = alreadyClosed ? state.drawnPath.points : Object.freeze([...state.drawnPath.points, first]);
-      const coordinates = state.drawnPath.pathCoordinates.length
-        ? Object.freeze([...state.drawnPath.pathCoordinates, state.drawnPath.pathCoordinates[0]])
-        : state.drawnPath.pathCoordinates;
+      let coordinates = state.drawnPath.pathCoordinates;
+      if (!alreadyClosed && coordinates.length) {
+        const runtime = createManifoldRuntime(state.manifoldId, state.geometry.parameters);
+        const closing = unwrapManifoldCoordinates(runtime, coordinates[0], coordinates.at(-1));
+        coordinates = Object.freeze([...coordinates, Object.freeze(closing)]);
+      }
       return { ...state, drawnPath: Object.freeze({ points, pathCoordinates: coordinates, status: 'finished', closed: true, revision: state.drawnPath.revision + 1 }),
         parallel: Object.freeze({ ...state.parallel, path: 'drawn' }),
         interaction: interaction(state, { selectedObject: 'Drawn path', message: 'Closed drawn path selected for parallel transport and holonomy.' }) };
