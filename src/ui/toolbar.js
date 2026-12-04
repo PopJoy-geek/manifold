@@ -47,6 +47,16 @@ export function transportStatusCopy(transport, path) {
   return { status, detail, warning: !transport.completed };
 }
 
+export function selectParallelPath(store, path) {
+  const state = store.getState();
+  if (['octant', 'octant-reverse'].includes(path)) {
+    store.dispatch({ type: 'point/set', theta: Math.PI / 2, phi: 0 });
+  } else if (path === 'equator') {
+    store.dispatch({ type: 'point/set', theta: Math.PI / 2, phi: state.point?.phi ?? 0 });
+  }
+  store.dispatch({ type: 'parallel/path', path });
+}
+
 export function bindToolbar(root, store, getModel, getCoordinates) {
   const abort = new AbortController();
   const options = { signal: abort.signal };
@@ -94,15 +104,9 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     store.dispatch({ type: 'parallel/set', angle: input.valueAsNumber * Math.PI / 180 });
     input.value = Number((store.getState().parallel.angle * 180 / Math.PI).toPrecision(5));
   });
-  on('[data-parallel-path]', 'change', (input) => {
-    const state = store.getState();
-    if (['octant', 'octant-reverse'].includes(input.value)) {
-      store.dispatch({ type: 'point/set', theta: Math.PI / 2, phi: 0 });
-    } else if (input.value === 'equator') {
-      store.dispatch({ type: 'point/set', theta: Math.PI / 2, phi: state.point?.phi ?? 0 });
-    }
-    store.dispatch({ type: 'parallel/path', path: input.value });
-  });
+  // Capture the requested path before resetting P. The synchronous point
+  // update rerenders the select and would otherwise overwrite input.value.
+  on('[data-parallel-path]', 'change', (input) => selectParallelPath(store, input.value));
   on('[data-path-finish]', 'click', () => store.dispatch({ type: 'path/finish' }));
   on('[data-path-close]', 'click', () => store.dispatch({ type: 'path/close' }));
   on('[data-path-clear]', 'click', () => store.dispatch({ type: 'path/clear' }));

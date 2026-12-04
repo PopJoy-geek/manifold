@@ -4,7 +4,7 @@ import { createStore } from '../src/app/store.js';
 import { createModelSelector } from '../src/app/model.js';
 import { createParallelView } from '../src/scene/parallelView.js';
 import { createDrawnPathView } from '../src/scene/drawnPathView.js';
-import { transportStatusCopy } from '../src/ui/toolbar.js';
+import { selectParallelPath, transportStatusCopy } from '../src/ui/toolbar.js';
 
 const selectedStore = () => {
   const store = createStore();
@@ -32,6 +32,17 @@ test('parallel angle commands validate, wrap, preserve the physical path and inv
   store.dispatch({ type: 'parallel/set', angle: NaN });
   assert.equal(store.getState().parallel, before);
   assert.match(store.getState().interaction.message, /finite/);
+});
+
+test('preset selection captures the requested path before a synchronous P reset', () => {
+  const store = selectedStore();
+  selectParallelPath(store, 'equator');
+  assert.equal(store.getState().parallel.path, 'equator');
+  assert.equal(store.getState().point.theta, Math.PI / 2);
+  selectParallelPath(store, 'octant');
+  assert.equal(store.getState().parallel.path, 'octant');
+  selectParallelPath(store, 'octant-reverse');
+  assert.equal(store.getState().parallel.path, 'octant-reverse');
 });
 
 test('parallel field is orthogonal at 90 degrees and retains its metric norm along the accepted path', () => {
