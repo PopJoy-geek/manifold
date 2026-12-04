@@ -97,19 +97,19 @@ export const MATH_HELP_EN = {
     title: 'Parallel transport · Christoffel ODE',
     definition: 'A tangent vector V is parallel transported along a curve γ when ∇_γ̇ V = 0. In local coordinates this becomes dVᵏ/dt + Γᵏᵢⱼ γ̇ⁱVʲ = 0, so the vector away from the start is determined by this differential equation.',
     plain: 'Carry an arrow along a surface route while preventing it from turning as much as the geometry allows. Local coordinate bases change, so the components must evolve according to the connection.',
-    lab: 'The purple field is computed by the universal Christoffel ODE, not by rotating a three-dimensional arrow about a chosen axis. The initial direction is specified in the tangent plane at P relative to the geodesic tangent; changing the angle recomputes the whole field.',
+    lab: 'The purple field is computed by the universal Christoffel ODE, not by rotating a three-dimensional arrow about a chosen axis. The initial direction is specified in the tangent plane at the path start relative to the path tangent. Choose a geodesic, latitude, equator, spherical octant triangle or draw a path directly; changing the angle recomputes the whole field.',
   },
   holonomy: {
     title: 'Path holonomy',
     definition: 'Parallel transport a tangent vector once around a closed path. The angle between the initial and final vectors in the same tangent space is the path holonomy. For an open path the vectors lie in different tangent spaces and cannot be compared directly.',
     plain: 'Walk once around a loop and bring an arrow back to the starting point. The arrow may no longer point in its original direction. That difference is a consequence of curvature, not numerical error.',
-    lab: 'A holonomy angle is shown only when the endpoints coincide within numerical closure tolerance. Ordinary geodesics are usually open, so they show an endpoint mismatch. Open or partial paths never receive a fabricated angle.',
+    lab: 'A holonomy angle is shown only when the endpoints coincide within numerical closure tolerance. Ordinary geodesics are usually open, so they show an endpoint mismatch. Open or partial paths never receive a fabricated angle. Equator, latitude and spherical-octant presets use a signed solid-angle triangulation; reversing the octant reverses both area and holonomy.',
   },
   charts: {
     title: 'Overlapping coordinate charts',
     definition: 'One smooth chart cannot cover the whole sphere without a coordinate singularity. Two stereographic projections from opposite poles cover the sphere and overlap near the equator, where vectors transfer through the chart-transition Jacobian.',
     plain: 'Think of two maps of the world. Each has a bad point, but together they describe an entire route. In the overlap, the same physical arrow can be written in both address systems.',
-    lab: 'The v1.2 sphere transport selects the north or south stereographic chart by hemisphere and switches in the overlap at z = 0. Coordinates stay finite near the poles. The existing v1.1 spherical RK4 solver still keeps its documented pole exclusion.',
+    lab: 'The v1.2 sphere transport selects the north or south stereographic chart by hemisphere and switches in the overlap at z = 0. Coordinates stay finite near the poles. A 2D view of only the north stereographic chart splits polylines at its singularity instead of connecting unrelated sides. The existing v1.1 spherical RK4 solver still keeps its documented pole exclusion.',
   },
   acceleration: {
     title: 'Coordinate acceleration · q̈',

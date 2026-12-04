@@ -37,7 +37,9 @@ export const FORMULA_SECTIONS = [
   ], fields: ['parallelAngle', 'parallelStatus'], note: 'The production field is integrated through chart changes using Christoffel symbols. Rodrigues rotation is used only as an independent sphere validation oracle.' },
   { id: 'holonomy', title: 'Path Holonomy', symbol: 'Ω', reference: [
     tex`\Omega=\operatorname{angle}(V(0),V(T))\quad\text{for }\gamma(0)=\gamma(T)`,
-  ], fields: ['holonomy'], note: 'Holonomy is reported only for a closed path within numerical closure tolerance. Open and partial paths show no fabricated angle.' },
+    tex`A_{S^2}=\sum_t\Omega_{\triangle}(r,p_t,p_{t+1})`,
+    tex`\Delta_{2\pi}=\operatorname{wrap}_{[-\pi,\pi)}(\Omega-A_{S^2}/R^2)`,
+  ], fields: ['holonomy', 'signedArea', 'areaRatio', 'holonomyDifference'], note: 'Holonomy is reported only for a closed path within numerical closure tolerance. Open and partial paths show no fabricated angle.' },
 ];
 
 // Five significant figures; retain small nonzero values. Display rounding
@@ -67,10 +69,22 @@ export function inspectorValues(model, radius) {
     holonomy: transport.closed
       ? tex`\Omega\approx {${formatNumber(transport.holonomyDegrees)}}^\circ\quad(${formatNumber(transport.holonomyAngle)}\ \mathrm{rad})`
       : tex`\text{Not defined for an open path}`,
+    signedArea: transport.closed
+      ? tex`A\approx ${formatNumber(transport.signedArea)},\quad A/R^2\approx ${formatNumber(transport.areaOverRadiusSquared)}`
+      : tex`\text{Requires a closed path}`,
+    areaRatio: transport.closed
+      ? tex`\Omega_A\approx ${formatNumber(transport.solidAngle)}`
+      : tex`\text{Requires a closed path}`,
+    holonomyDifference: transport.closed
+      ? tex`\Delta_{2\pi}\approx ${formatNumber(transport.holonomyDifferenceModuloTwoPi)}`
+      : tex`\text{Requires a closed path}`,
   } : {
     parallelAngle: tex`\text{Select a nonzero path tangent}`,
     parallelStatus: tex`\text{Unavailable}`,
     holonomy: tex`\text{Requires a closed path}`,
+    signedArea: tex`\text{Requires a closed path}`,
+    areaRatio: tex`\text{Requires a closed path}`,
+    holonomyDifference: tex`\text{Requires a closed path}`,
   };
   return {
     ...values,

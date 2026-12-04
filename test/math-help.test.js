@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MATH_HELP, helpButton, helpContent } from '../src/ui/mathHelp.js';
 import { MATH_HELP_EN } from '../src/ui/mathHelpEnglish.js';
-import { FORMULA_OPTIONS } from '../src/ui/formulaPanel.js';
+import { FORMULA_OPTIONS, FORMULA_SECTIONS } from '../src/ui/formulaPanel.js';
 import katex from 'katex';
 
 test('every math-help concept has complete Chinese and English copy with valid related links', () => {
@@ -33,4 +33,11 @@ test('v1.2 parallel transport concepts are included in the shared bilingual cata
   }
   assert.ok(MATH_HELP.parallelTransport.formulas.length >= 1);
   assert.ok(MATH_HELP.holonomy.formulas.length >= 1);
+});
+
+test('every inspector section resolves to an existing help concept', () => {
+  for (const section of FORMULA_SECTIONS) {
+    const helpId = section.id === 'parallel' ? 'parallelTransport' : section.id;
+    assert.ok(MATH_HELP[helpId], `${section.id} must resolve to a help entry`);
+  }
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bindChartView } from '../src/ui/chartView.js';
+import { bindChartView, splitStereographicPath } from '../src/ui/chartView.js';
 import { createStore } from '../src/app/store.js';
 import { createModelSelector } from '../src/app/model.js';
 import { createCoordinateSelector } from '../src/app/coordinateModel.js';
@@ -11,10 +11,16 @@ const near = (a, b) => assert.ok(Math.abs(a-b) < 1e-9, `${a} != ${b}`);
 // central state and RK4 calculations are production implementations.
 function harness(t) {
   const frames = new Map(); let nextFrame = 0;
-  t.mock.method(globalThis, 'requestAnimationFrame', cb => { frames.set(++nextFrame, cb); return nextFrame; });
-  t.mock.method(globalThis, 'cancelAnimationFrame', id => frames.delete(id));
-  t.mock.property(globalThis, 'devicePixelRatio', 1);
-  t.mock.property(globalThis, 'ResizeObserver', class {
+  const restores=[];
+  const install=(name,value)=>{
+    const hadOwn=Object.hasOwn(globalThis,name), previous=globalThis[name];
+    globalThis[name]=value;
+    restores.push(()=>{if(hadOwn)globalThis[name]=previous;else delete globalThis[name];});
+  };
+  install('requestAnimationFrame', cb => { frames.set(++nextFrame, cb); return nextFrame; });
+  install('cancelAnimationFrame', id => frames.delete(id));
+  install('devicePixelRatio', 1);
+  install('ResizeObserver', class {
     constructor(callback) { this.callback=callback; }
     observe() { this.callback(); }
     disconnect() {}
@@ -34,17 +40,13 @@ function harness(t) {
   store.dispatch({type:'coordinates/view',view:'chart'});
   store.dispatch({type:'hand/status',status:'tracking',message:'Synthetic commands; no camera'});
   const dispose=bindChartView(root,store,coordinates,model);
-  t.after(dispose);
+  t.after(()=>{dispose();restores.reverse().forEach(restore=>restore());});
   const controller=createGestureController(store);
   const hand=(phase,x=.625,y=.4,kind)=>store.dispatch({type:'hand/frame',pointers:[],action:{phase,x,y,kind},gesture:'Synthetic',detectedHands:1});
   const pointer=(type,x,y)=>canvas.dispatchEvent(Object.assign(new Event(type),{pointerId:1,button:0,clientX:x,clientY:y}));
   const flush=()=>{const callbacks=[...frames.values()];frames.clear();callbacks.forEach(cb=>cb());};
   return {store,model,coordinates,controller,hand,pointer,flush,frames};
 }
-
-// Explicitly create Node's missing browser globals for the mock API.
-for (const name of ['requestAnimationFrame','cancelAnimationFrame','ResizeObserver']) globalThis[name]=()=>{};
-globalThis.devicePixelRatio=1;
 
 for (const chart of ['spherical','stereographic']) {
   test(`2D pinch/drag edits the shared physical point and vector in ${chart} mode`, t => {
@@ -111,4 +113,38 @@ test('2D Transport mode edits the shared initial parallel direction without chan
   const changed=h.model(h.store.getState());
   assert.equal(changed.trajectory,path.trajectory);
   assert.deepEqual(changed.trajectory.samples.at(-1).position,path.trajectory.samples.at(-1).position);
+});
+
+test('2D pointer Draw Path stores actual sphere positions and does not duplicate the starting sample', t => {
+  const h=harness(t);
+  h.store.dispatch({type:'interaction/mode',mode:'draw'});
+  h.pointer('pointerdown',500,240);
+  h.pointer('pointermove',520,250);
+  h.flush();
+  h.pointer('pointerup',535,260);
+  const state=h.store.getState();
+  assert.ok(state.drawnPath.points.length>=2);
+  assert.equal(state.drawnPath.status,'captured');
+  state.drawnPath.points.forEach(position=>{
+    assert.ok(Math.abs(Math.hypot(...position)-state.geometry.radius)<1e-9);
+  });
+  h.store.dispatch({type:'path/close'});
+  assert.equal(h.store.getState().parallel.path,'drawn');
+  assert.equal(h.store.getState().drawnPath.closed,true);
+  assert.ok(h.model(h.store.getState()).parallelTransport.closed);
+});
+
+test('2D stereographic renderer splits paths at the north-pole chart singularity', () => {
+  const theta=0.1;
+  const positions=[
+    [Math.sin(theta),0,Math.cos(theta)],
+    [0,0,1],
+    [-Math.sin(theta),0,Math.cos(theta)],
+  ];
+  const runs=splitStereographicPath(positions,1);
+  assert.equal(runs.length,2);
+  assert.equal(runs[0].length,1);
+  assert.equal(runs[1].length,1);
+  assert.ok(runs[0][0][0]>0);
+  assert.ok(runs[1][0][0]<0);
 });

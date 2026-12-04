@@ -6,18 +6,20 @@ import { helpButton, mathHelpMarkup } from './mathHelp.js';
 const FIELD_HELP = {
   angles:'coordinates', position:'embedding', velocity:'vector', speed:'norm', acceleration:'acceleration',
   parallelAngle:'parallelTransport', parallelStatus:'parallelTransport', holonomy:'holonomy',
+  signedArea:'holonomy', areaRatio:'holonomy', holonomyDifference:'holonomy',
 };
 
 function inspectorSection(section) {
   const local = section.id !== 'curvature';
+  const helpId = section.id === 'parallel' ? 'parallelTransport' : section.id;
   return `<details class="math-section" data-math-section="${section.id}" ${['coordinates','metric','curvature'].includes(section.id) ? 'open' : ''} aria-labelledby="math-${section.id}">
     <summary class="math-heading"><h3 id="math-${section.id}">${section.title}</h3><span class="math-symbol" aria-hidden="true">${section.symbol}</span></summary>
     <div class="formula-reference">${section.reference.map((_, i) => `<div class="formula-row" data-reference="${section.id}-${i}" tabindex="0" role="region" aria-label="${section.title} identity ${i + 1}"></div>`).join('')}</div>
-    <p class="formula-note">${section.note}</p>${helpButton(section.id)}
+    <p class="formula-note">${section.note}</p>${helpButton(helpId)}
     ${local ? '<p class="formula-empty" data-point-empty>Select P to evaluate here.</p>' : ''}
     <div class="formula-values" ${local ? 'data-point-values hidden' : ''}>
       <span class="formula-caption">${local ? 'AT P · t = 0' : 'CURRENT SPHERE'}</span>
-      ${section.fields.map((key) => `<div class="formula-row" data-formula="${key}" tabindex="0" role="region" aria-label="${section.title} current ${key}"></div>${FIELD_HELP[key] ? helpButton(FIELD_HELP[key], {angles:"坐标说明",position:"X(P) 是什么？",velocity:"速度分量",speed:"模长是什么？",acceleration:"加速度是什么？",parallelAngle:"平行向量初方向",parallelStatus:"平行移动状态",holonomy:"和乐角"}[key]) : ""}`).join('')}
+      ${section.fields.map((key) => `<div class="formula-row" data-formula="${key}" tabindex="0" role="region" aria-label="${section.title} current ${key}"></div>${FIELD_HELP[key] ? helpButton(FIELD_HELP[key], {angles:"坐标说明",position:"X(P) 是什么？",velocity:"速度分量",speed:"模长是什么？",acceleration:"加速度是什么？",parallelAngle:"平行向量初方向",parallelStatus:"平行移动状态",holonomy:"和乐角",signedArea:"有符号球面面积",areaRatio:"面积除以 R²",holonomyDifference:"和乐角与曲率面积之差"}[key]) : ""}`).join('')}
     </div>
   </details>`;
 }
@@ -26,7 +28,7 @@ export function mountLayout(root) {
   root.innerHTML = `
     <header class="app-header">
       <a class="brand" href="./" aria-label="MANIFOLD home"><span class="brand-mark">${sphereIcon}</span><span>MANIFOLD<span class="brand-subtitle">RIEMANNIAN GEOMETRY LABORATORY</span></span></a>
-      <div class="header-meta"><span class="version">v1.1.2</span><span class="foundation-badge">v1.1 <span>/</span> Coordinate Lab</span></div>
+      <div class="header-meta"><span class="version">v1.2.0</span><span class="foundation-badge">v1.2 <span>/</span> Parallel Transport</span></div>
     </header>
     <main class="workspace">
       <aside class="sidebar" aria-label="Laboratory controls">
@@ -70,7 +72,9 @@ export function mountLayout(root) {
         </section>
         <section class="tool-section">
           <div class="section-heading"><h2>Parallel Transport</h2><span class="panel-meta">CHRISTOFFEL</span></div>
-          <label class="number-label">Path<select name="parallel-path" data-parallel-path><option value="geodesic">Current geodesic</option><option value="latitude">Closed latitude loop</option></select></label>
+          <label class="number-label">Path<select name="parallel-path" data-parallel-path><option value="geodesic">Current geodesic</option><option value="equator">Equator Loop</option><option value="latitude">Latitude Circle</option><option value="octant">Spherical Octant Triangle</option><option value="octant-reverse">Reversed Octant Triangle</option><option value="drawn">Drawn Path</option></select></label>
+          <div class="button-pair"><button type="button" class="action-button" data-path-finish disabled>Finish path</button><button type="button" class="quiet-button" data-path-close disabled>Close path</button><button type="button" class="quiet-button" data-path-clear disabled>Clear path</button></div>
+          <p class="field-help" data-drawn-path-status>Choose Draw Path, then drag on the sphere. Captured points are actual sphere positions.</p>
           <label class="number-label">Initial vector angle · degrees<input name="parallel-angle" data-parallel-angle type="number" min="0" max="360" step="any" value="90" disabled /></label>
           <p class="field-help">Measured in the tangent plane from the current path tangent. The latitude loop closes around the polar axis and makes its nonzero holonomy observable.</p>
           <p class="solver-status" data-transport-status role="status">Select P and a nonzero tangent to transport.</p>
@@ -85,6 +89,7 @@ export function mountLayout(root) {
           <label class="toggle-row"><span><span class="layer-dot grid-dot"></span>Tangent plane</span><input type="checkbox" role="switch" name="display-tangentPlane" data-display="tangentPlane" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("plane", "解释此图层")}
           <label class="toggle-row"><span><span class="layer-dot vector-dot"></span>Tangent vector</span><input type="checkbox" role="switch" name="display-tangentVector" data-display="tangentVector" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("vector", "解释此图层")}
           <label class="toggle-row"><span><span class="layer-dot parallel-dot"></span>Parallel field</span><input type="checkbox" role="switch" name="display-parallel" data-display="parallel" checked /><span class="switch" aria-hidden="true"></span></label>
+          <label class="toggle-row"><span><span class="layer-dot drawn-dot"></span>Drawn path</span><input type="checkbox" role="switch" name="display-drawnPath" data-display="drawnPath" checked /><span class="switch" aria-hidden="true"></span></label>
           <label class="toggle-row"><span><span class="layer-dot path-dot"></span>Geodesic path</span><input type="checkbox" role="switch" name="display-geodesic" data-display="geodesic" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("geodesic", "解释此图层")}
         </section>
         <section class="tool-section hand-section">
@@ -97,6 +102,7 @@ export function mountLayout(root) {
           <p class="field-help">Point with your index finger. Open your hand, then pinch to grab the sphere or orange handle. Use Edit v for easier vector editing.</p>
           <p class="field-help">Rotate: select Orbit, show one open palm with fingers extended for a moment, then move your hand. A green ring means rotation is active. Curl your middle, ring and little fingers to stop.</p>
           <p class="field-help">Pinch with both hands and spread them to change R. Release both before dragging again. Mouse orbit remains available.</p>
+          <p class="field-help">Draw Path mode uses the same single pinch stream: pinch and drag on the sphere, release, then use Finish path or Close path. No second MediaPipe instance is created.</p>
         </section>
         <div class="sidebar-foot"><button class="quiet-button" data-lab-reset>Reset lab</button></div>
       </aside>
@@ -105,7 +111,7 @@ export function mountLayout(root) {
         <div class="viewport-toolbar"><div><span class="live-dot" aria-hidden="true"></span><strong>Sphere workspace</strong><span class="viewport-label" data-view-label>3D VIEW</span></div>${helpButton("notation", "数学说明")}<button class="icon-button" data-reset title="Reset camera and display layers" aria-label="Reset camera and display layers">↺</button></div>
         <div class="scene-area">
           <div class="scene-caption"><span class="eyebrow">GEOMETRY / SPHERE</span><h1>The sphere<span>.</span></h1><p>Select a point. Follow its direction.</p></div>
-          <div class="interaction-modes" aria-label="Interaction mode"><button data-mode="orbit" aria-pressed="true">Orbit</button><button data-mode="point" aria-pressed="false">Move P</button><button data-mode="vector" aria-pressed="false" disabled>Edit v</button><button data-mode="transport" aria-pressed="false" disabled>Transport</button></div>
+          <div class="interaction-modes" aria-label="Interaction mode"><button data-mode="orbit" aria-pressed="true">Orbit</button><button data-mode="point" aria-pressed="false">Move P</button><button data-mode="vector" aria-pressed="false" disabled>Edit v</button><button data-mode="transport" aria-pressed="false" disabled>Transport</button><button data-mode="draw" aria-pressed="false">Draw Path</button></div>
           <div class="view-surfaces" data-view-surfaces data-view="sphere"><div class="canvas-container" id="viewport"><span class="hand-cursor" data-hand-cursor hidden aria-hidden="true"></span><span class="hand-cursor" data-hand-cursor hidden aria-hidden="true"></span></div><section class="chart-panel" data-chart-panel hidden aria-label="Stereographic coordinate chart">
             <canvas data-chart-canvas aria-label="Stereographic chart. Click or drag to select P; use Edit v to change its vector." tabindex="0"></canvas>
             <div class="chart-tools">${helpButton("chart2d", "读懂 2D 图")}<button class="quiet-button" data-chart-fit>Fit chart</button></div>

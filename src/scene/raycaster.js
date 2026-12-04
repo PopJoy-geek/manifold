@@ -80,11 +80,29 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
     const angle = Math.atan2(displacement.dot(binormal), displacement.dot(tangent));
     store.dispatch({ type: 'parallel/set', angle, source });
   }
+  function beginDraw(event) {
+    setRay(event);
+    const hit = sphereHit();
+    if (!hit) { message('Start drawing on the sphere.'); return; }
+    const position = hit.toArray();
+    try {
+      const point = sphericalCoordinates(position);
+      store.dispatch({ type: 'point/set', theta: point.theta, phi: point.phi, source });
+      store.dispatch({ type: 'path/begin', position, source });
+    } catch (error) { message(error.message); }
+  }
+  function appendDraw(event) {
+    setRay(event);
+    const hit = sphereHit();
+    if (!hit) return;
+    store.dispatch({ type: 'path/append', position: hit.toArray(), source });
+  }
   function flush() {
     frame = 0;
     if (pending && gesture?.kind === 'point') movePoint(pending);
     if (pending && gesture?.kind === 'vector') moveVector(pending);
     if (pending && gesture?.kind === 'transport') moveTransport(pending);
+    if (pending && gesture?.kind === 'draw') appendDraw(pending);
     pending = null;
   }
   function down(event) {
@@ -99,6 +117,7 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
     let kind = 'orbit';
     if (model && state.interaction.mode === 'transport' && planeHit(model)) kind = 'transport';
     else if (model && state.interaction.mode === 'vector' && planeHit(model)) kind = 'vector';
+    else if (state.interaction.mode === 'draw' && sphereHit()) kind = 'draw';
     else if (visibleHit(tangent.point)) kind = 'point';
     else if (visibleHit(tangent.handle)) kind = 'vector';
     else if (state.interaction.mode === 'point' && sphereHit()) kind = 'point';
@@ -115,6 +134,7 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
     canvas.setPointerCapture(event.pointerId);
     if (kind === 'point') movePoint(event);
     else if (kind === 'transport') moveTransport(event);
+    else if (kind === 'draw') beginDraw(event);
     else moveVector(event);
   }
   function move(event) {
@@ -133,6 +153,7 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
       cancelAnimationFrame(frame);
       frame = 0;
       if (event.type === 'pointerup') { pending = event; flush(); }
+      if (gesture.kind === 'draw') store.dispatch({ type: 'path/end', source });
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     } else if (event.type === 'pointerup' && !gesture.moved && activePointers.size === 0) movePoint(event);
     cancelAnimationFrame(frame);
@@ -145,6 +166,7 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
   function releaseHand() {
     if (handKind === 'orbit') store.dispatch({ type: 'camera/status', status: 'Ready' });
     orbitLast = null;
+    if (handKind === 'draw') store.dispatch({ type: 'path/end', source: 'hand' });
     if (handKind) { handKind = null; if (!gesture) controls.enabled = true; }
   }
   function handleHand(action) {
@@ -168,6 +190,7 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
       }
       else if (model && state.interaction.mode === 'transport' && planeHit(model)) handKind = 'transport';
       else if (model && state.interaction.mode === 'vector' && planeHit(model)) handKind = 'vector';
+      else if (state.interaction.mode === 'draw' && sphereHit()) handKind = 'draw';
       else if (visibleHit(tangent.handle)) handKind = 'vector';
       else if (sphereHit()) handKind = 'point';
       if (handKind) {
@@ -183,6 +206,10 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
     if (handKind === 'point') movePoint(event);
     if (handKind === 'vector') moveVector(event);
     if (handKind === 'transport') moveTransport(event);
+    if (handKind === 'draw') {
+      if (action.phase === 'begin') beginDraw(event);
+      else appendDraw(event);
+    }
   }
   const unsubscribeHand = store.subscribe((state, command) => {
     if (command.type === 'hand/frame' || command.type === 'hand/status') handleHand(state.hand.action);

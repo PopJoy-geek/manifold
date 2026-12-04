@@ -4,7 +4,7 @@
 
 > Don't just observe geometry. Interact with it.
 
-当前实现：**MANIFOLD v1.1.2 — Coordinate Transformation Laboratory**。在原有球面、RK4、KaTeX 和 MediaPipe 功能上新增球坐标/立体投影切换、真实数值不变量对照，以及 3D / 2D / 分屏视图。用户已报告此前 MVP 通过真人手势测试；本轮新增联动通过自动化命令测试，v1.1 的真人摄像头回归尚待用户复核。项目位于独立 `manifold/` 目录，不修改上层学习资料。
+当前实现：**MANIFOLD v1.2.0 — Universal Christoffel Parallel Transport**。在完整的 v1.1.2 坐标实验基础上新增任意维非退化 Riemannian / Lorentzian 度量内核、通用 Christoffel 联络、Christoffel ODE 平行移动、球面重叠坐标图与和乐计算。生产求解器不使用 Rodrigues 旋转；后者仅作为球面独立数值校验。项目位于独立 `manifold/` 目录，不修改上层学习资料。
 
 ## 安装与运行
 
@@ -108,6 +108,12 @@ manifold/
     hand-orbit.html          合成掌心命令驱动真实场景的旋转检查
   test/
     math.test.js             数学恒等式、收敛、守恒与边界测试
+    metric-kernel.test.js    任意维矩阵、度量和 Minkowski 联络测试
+    parallel-transport.test.js  通用 Christoffel ODE 与 Rodrigues 独立校验
+    sphere-transport.test.js 重叠坐标图、跨极点与和乐测试
+    spherical-area.test.js   有符号球面面积与分段测地线测试
+    parallel-ui.test.js      v1.2 状态、共享模型与场渲染测试
+    v1.2-acceptance.test.js  v1.2 发布验收
     scene-geometry.test.js   曲面法向、三角形朝向与网格半径检查
     interaction.test.js      选择、投影、状态一致性、切平面和轨迹渲染检查
     inspector.test.js        KaTeX 严格解析、已知数值、更新依赖与极点格式化
@@ -119,6 +125,7 @@ manifold/
       state.js              初始中央状态；球面参数和手部跟踪状态
       store.js              命令分发与状态订阅
       model.js              场景和 UI 共用的缓存数学快照
+      coordinateModel.js    基于物理模型身份的坐标对照缓存
     math/
       sphere.js             参数化、逆映射、坐标切基、速度与切向投影
       metric.js             度量和逆度量
@@ -126,6 +133,17 @@ manifold/
       curvature.js          Gaussian 曲率
       tensor.js             度量内积与联络收缩
       geodesic.js           一阶测地线系统、RK4 与轨迹诊断
+      matrix.js             任意维矩阵、逆、行列式与签名
+      metricKernel.js       非退化 Riemannian / Lorentzian 度量边界
+      christoffelEngine.js  任意维度 Christoffel 计算
+      parallelTransport.js  Christoffel ODE 平行移动生产求解器
+      rodrigues.js          仅供球面验证的独立 Rodrigues 实现
+      sphereCharts.js       南北立体投影重叠坐标图
+      sphereTransport.js    球面路径、图切换、长度与和乐
+      sphericalArea.js      有符号立体角三角剖分与模 2π 差
+      coordinates.js        球坐标与立体投影双向映射
+      stereographic.js      立体投影嵌入、度量和曲率
+      coordinateComparison.js 同路径跨坐标数值对照
       model.js              统一派生数学快照
       validation.js         有限数值、半径和坐标图检查
     scene/
@@ -135,6 +153,9 @@ manifold/
       coordinateAxes.js     坐标轴、箭头与文字标签
       tangentView.js        P、切平面、切向量与拖动手柄
       geodesicView.js       将 RK4 样本绘制为有屏幕线宽的路径
+      parallelView.js       Christoffel 平行移动向量场与路径
+      drawnPathView.js      用户捕获球面路径
+      stereographicGrid.js  球面上的常数 u/v 网格
       raycaster.js          精确球面拾取、对象拖动与相机交互协调
       handOrbit.js          手掌位移驱动相机绕球旋转，保持缩放距离
     hand/
@@ -147,6 +168,10 @@ manifold/
       cameraPanel.js        摄像头按钮、镜像预览、关键点和状态
       formulaPanel.js       通用公式、数值格式化与 KaTeX 渲染
       inspector.js          共享模型订阅、逐公式缓存与帧合并更新
+      chartView.js          二维图、逆向编辑和平行移动场
+      transformationPanel.js 坐标变换与不变量对照
+      mathHelp.js           中英双语数学说明与键盘焦点
+      mathHelpEnglish.js    English mathematical explanations
     styles/
       main.css              深色实验室风格与响应式布局
 ```
@@ -172,6 +197,8 @@ X(theta, phi) = R (sin(theta) cos(phi), sin(theta) sin(phi), cos(theta))
 ```js
 import { evaluateSpherePoint } from './src/math/model.js';
 import { solveGeodesic } from './src/math/geodesic.js';
+import { createChristoffelEngine } from './src/math/christoffelEngine.js';
+import { solveParallelTransport } from './src/math/parallelTransport.js';
 
 const radius = 2;
 const initial = [1.05, 0.2, 0.25, 0.9];
@@ -185,6 +212,19 @@ const trajectory = solveGeodesic({
 });
 console.log(model.metric, model.inverseMetric, model.gaussianCurvature);
 console.log(trajectory.status, trajectory.diagnostics, trajectory.samples.at(-1));
+
+const christoffel = createChristoffelEngine(([theta]) => [
+  [radius ** 2, 0],
+  [0, radius ** 2 * Math.sin(theta) ** 2],
+]);
+const transported = solveParallelTransport({
+  christoffel,
+  curve: (t) => ({ coordinates: [1.05, 0.2 + t / radius], velocity: [0, 1 / radius] }),
+  initialVector: [0.3, -0.2],
+  duration: 2,
+  stepSize: 0.01,
+});
+console.log(transported.status, transported.samples.at(-1).vector);
 ```
 
 将示例保存为项目根目录中的 `.js` 文件再用 Node 执行，或直接运行已有的 `npm run math:demo`。API 不会自动修改当前页面。
@@ -207,6 +247,12 @@ console.log(trajectory.status, trajectory.diagnostics, trajectory.samples.at(-1)
 | `geodesicDerivative(state)` | `[thetaDot, phiDot, thetaDDot, phiDDot]` |
 | `rk4Step(state, stepSize)` | 一步经典 RK4；中间/最终状态均检查坐标图 |
 | `solveGeodesic(options)` | `{status, message, samples, diagnostics}` |
+| `inverseMatrix(matrix)` / `classifyMetric(matrix)` | 任意维矩阵逆、对称特征值与 Riemannian / Lorentzian 签名 |
+| `createMetricKernel(metric)` | 坐标相关度量的逆、行列式、特征值和签名校验 |
+| `createChristoffelEngine(metric)` | 任意维、非退化 Riemannian / Lorentzian 度量的 `Γ` |
+| `solveParallelTransport(options)` | 沿任意坐标曲线求解 `dV^k/dt + Γ^k_ij γ̇^i V^j = 0` |
+| `parallelTransportSpherePath(options)` | 球面重叠图、跨极点向量场、路径长度与闭合和乐 |
+| `rodriguesRotate(vector, axis, angle)` | 仅用于球面独立验证的 Rodrigues 旋转 |
 
 `samples` 包含初始点和每个接受步的 `time, theta, phi, thetaDot, phiDot, position, velocity, speedSquared, angularMomentum`。`angularMomentum` 特指绕 z 轴的守恒量 `R² sin²(theta) phiDot`。`diagnostics` 记录实际步数、请求/实际积分时长、速度平方绝对/相对最大漂移及该角动量的绝对最大漂移。最终不足一步时会缩短该步以恰好到达请求终点。
 
@@ -223,6 +269,8 @@ console.log(trajectory.status, trajectory.diagnostics, trajectory.samples.at(-1)
 
 球坐标计算仅支持 `1e-6 < theta < π - 1e-6`；极点只是坐标奇异，并非球面不连续。每一步还用当前角速度乘步长与至极点的余纬距离比较，保守拒绝可能跨越极点的步，即使它的终点重新落入有效区间。此检查可能提前停止并不真正穿过极点的轨迹。求解器不实现自动换图、跨极点积分或自适应步长；`rk4Step` 是底层单步函数，完整的步长/极点跳跃保护由 `solveGeodesic` 提供。
 
+v1.2 的平行移动求解器与上述测地线求解器分离。平行移动沿已经给出的球面坐标曲线运行，在 z=0 的南北立体投影图重叠带切换坐标，因此球面平移向量场可跨两根极点；“测地线本身跨极点”仍受原有球坐标 RK4 限制。生产平行移动不使用 Rodrigues，也不把向量单位化。
+
 ## 路线图
 
 | 阶段 | 工作内容 | 当前状态 |
@@ -233,8 +281,10 @@ console.log(trajectory.status, trajectory.diagnostics, trajectory.samples.at(-1)
 | Stage 3 | 安装 KaTeX、实时公式与矩阵展示 | 已实现；累计 36 项测试通过 |
 | Stage 4 | 安装 MediaPipe、手部关键点、手势、捏合拖动、双手缩放与 Raycaster | 已实现；累计 54 项测试通过，真人摄像头验收待完成 |
 | Stage 5 | 数学验证、数值稳定性、手势平滑、UI 与性能优化 | 尚未实现 |
+| v1.1 | 球坐标 / 立体投影、二维图、不变量对照、3D / 2D / 分屏 | 已完成，v1.1.2 回归保留 |
+| v1.2.0 | 任意维 Metric / Christoffel、Christoffel ODE 平行移动、重叠球面图与和乐 | 已实现；自动验收通过，真人摄像头仍需单独复核 |
 
-未来扩展：坐标变换、平行移动、环面与鞍面、一般流形、Lorentzian Geometry 与 General Relativity。每次开发仅执行用户授权的阶段。
+未来扩展：环面与鞍面、一般流形和其他 Lorentzian Geometry 可视化；通用内核已支持非退化 Riemannian / Lorentzian 度量，但 v1.2 仅交付球面实验。每次开发仅执行用户授权的阶段。
 
 ## 验收方法
 
@@ -391,3 +441,92 @@ K = −Δ(log λ)/λ² = 1/R²,    λ = 2R²/D
 新增 `src/ui/mathHelpEnglish.js`，更新 `mathHelp.js`、样式、版本及文档。核查两种语言均覆盖全部 26 个概念，英文内容没有残留中文；共 65 次严格 KaTeX 公式渲染检查通过（英文二维说明将一条长公式拆为两行）。`npm test` 79 项通过，`npm run build` 成功；主包体积提示仍存在。
 
 Safari 实际验证：立体投影说明切换英文后正文、公式与入口同步更新；刷新后仍为英文；打开度量解释后切回中文保留同一概念；Escape 关闭后焦点返回原入口。未开启摄像头；本轮未新增窄屏或读屏器实测。
+
+## v1.2.0 Universal Christoffel Parallel Transport
+
+### 操作
+
+1. 用现有方式选择 P 和测地线切向量。左侧 **Parallel Transport** 可选择 Current geodesic、Equator Loop、Latitude Circle、Spherical Octant Triangle、Reversed Octant Triangle 或 Drawn Path。
+2. **Initial vector angle** 以度指定平行向量初方向，`0°` 沿路径切向，`90°` 指向切平面中的左手法向。紫色向量场在路径每个已接受样本处显示 `0.6 × V`，初值与终点用同一数学模型。
+3. Equator Loop、Latitude Circle 与 Octant Triangle 是闭合预设。界面显示有符号面积、和乐角、`A/R²`、面积对应的立体角以及二者相差模 `2π` 的结果；反向八分之一三角形会翻转面积和和乐符号。
+4. 选择 **Draw Path**，用鼠标或触摸在球面上拖动，或用同一单次捏合手势拖动。每个点都保存为实际三维球面位置，而不是屏幕坐标。释放后按 **Finish path** 保留开放路径，或按 **Close path** 自动回到起点。
+5. Draw Path 捕获点之间用大圆弧连接，并使用弧长作为时间参数。**Finish path / Close path** 自动选用 Drawn Path，再由现有生产 Christoffel ODE 求解。
+6. 选择 **Transport** 模式，在三维切平面或二维图中拖动，可以改变初始平行方向。该编辑只改变紫色向量场，不移动 P、不改变橙色路径切向量，也不移动绿色测地线。
+7. 鼠标、触摸与手势走同一 `parallel/set`、`parallel/path`、`path/*` 命令路径。切换路径、坐标、视图或模式会结束活动捕获并释放抓取。**Parallel field** 与 **Drawn path** 图层可独立关闭，Reset view 只复位显示，Reset lab 恢复默认。
+
+### 数学实现
+
+通用度量边界接受任意有限维度 `n` 的对称、非退化矩阵，要求签名全正（Riemannian）或恰有一个负方向（Lorentzian）。矩阵逆、行列式和惯量由独立矩阵工具计算；退化、非对称和不支持签名在度量边界明确拒绝。行列式、求逆、Jacobi 特征值和签名阈值均先按矩阵最大分量归一化；`g`、`10⁻¹⁰g`、`10¹⁰g` 必须保持相同惯量，常数正缩放不改变 Levi-Civita Christoffel 符号。
+
+Christoffel 引擎使用
+
+```text
+Γ^k_ij = 1/2 g^kℓ (∂_i g_jℓ + ∂_j g_iℓ - ∂_ℓ g_ij)
+```
+
+并支持中心差分或解析度量导数。生产平行移动求解满足
+
+```text
+∇_γ̇V = 0,
+dV^k/dt + Γ^k_ij γ̇^i V^j = 0
+```
+
+的固定步长 RK4，返回 `completed`、`step-limit` 或 `numerical-failure`，不自动单位化向量。球面结果分别记录传输 ODE 状态与源几何路径状态；即使传输成功覆盖了全部已提供样本，只要源测地线是 `chart-boundary`、`step-limit` 或 `numerical-failure`，总状态仍不报完成。
+
+界面显示初始 / 最终度量模与模平方、最大绝对模平方漂移、相对漂移、切向残差、接受样本数、实际路径长度与源路径状态。这些诊断直接来自未舍入、未归一化的传输样本。
+
+球面使用从北极和南极投影的两张立体投影图。二者在 `z=0` 附近重叠，并按以下同一径向变换切换：
+
+```text
+q_other = R² q / ‖q‖²,
+V_other = (∂q_other/∂q) V,
+J = R²/‖q‖² I - 2R² qqᵀ/‖q‖⁴
+```
+
+路径按半球选择坐标图并插入赤道切换样本。球面测地线 RK4 本身未重构；v1.2 仅在平移层把已接受路径映射到重叠图，因此平移向量数值可跨极点，而测地线积分仍保留 v1.1 的极点限制。只显示北立体投影的二维图若遇到北极奇点，会把折线切成独立段；跳过样本两侧不会再被一条错误直线连接。
+
+闭合路径的和乐角是同一初始切平面内 `V(0)` 与 `V(T)` 的有向夹角。经纬环 `θ=θ₀` 的绝对值应等于帽面积除以 R²，即 `2π(1−cosθ₀)`；端点在数值容差外时返回 `null`，界面明确显示开放路径。
+
+球面多边形面积使用有向立体角和：
+
+```text
+Ω△(a,b,c)=2 atan2(a·(b×c), 1+a·b+b·c+c·a)
+A=R² Σ Ω△,   Δ₂π=wrap[-π,π)(holonomy−A/R²)
+```
+
+三角剖分参考方向取归一化顶点质心；赤道环质心为零时取有向面积法线。单位球面八分之一三角形的正、反向结果分别为 `+π/2` 和 `−π/2`，这些值由输入几何计算，不是生产代码中的硬编码特例。
+
+### 文件与测试
+
+新增内核模块 `matrix.js`、`metricKernel.js`、`christoffelEngine.js`、`parallelTransport.js`、`rodrigues.js`；新增球面实验模块 `sphereCharts.js`、`sphereTransport.js`、`sphericalArea.js`；新增渲染 `parallelView.js`、`drawnPathView.js`。状态、共享模型、三维 / 二维交互、手势、公式面板和双语说明均增量扩展，未替换 Three.js 场景、MediaPipe 生命周期或测地线求解器。
+
+新增测试覆盖任意维矩阵、三维 Euclid 度量、四维 Minkowski 度量、非对角坐标相关 Lorentzian 度量、`g / 10⁻¹⁰g / 10¹⁰g` 缩放不变性、Christoffel ODE、RK4 模长漂移、Rodrigues 独立大圆校验、南北图切换、跨两根极点、部分源路径状态、用户绘制路径、闭合大圆零和乐、纬线非零和乐、八分之一三角形正反向面积、二维奇点折线分割、共享模型缓存、二维 / 三维 Draw Path 与 Transport 手势路由和双语说明完整性。浏览器模拟测试已移除 Node 23+ 才提供的 `t.mock` API，并显式恢复全局对象。
+
+### v1.2.0 验证记录
+
+- 最终 `npm test`：**126 项通过，0 失败**。v1.2 发布验收 8 项覆盖任意维 / Lorentzian 度量、Christoffel 与 Rodrigues 独立对照、跨极点图册、非零和乐、v1.1 物理路径身份保持、正缩放度量不变性、八分之一三角形正反向面积和用户绘制路径。
+- 使用临时 `node@22.16.0` 二进制再次执行完整测试：**126 项通过，0 失败**；并用同一 Node 22.16.0 运行模型预构建检查和 Vite 生产构建，确认保留声明的 Node `>=22.12.0` 兼容性。
+- `npm run math:demo` 成功；原 v1.1 示例完成 500 步，速度平方最大相对漂移约 `8.26e-11`。
+- `npm run build` 成功，版本 `1.2.0`，62 个模块完成转换；主 JS 约 `1,017.04 kB`（gzip `281.35 kB`），MediaPipe 分包约 `153.67 kB`，CSS 约 `50.80 kB`。Vite 500 kB 主包体积提示仍存在。
+- 本地生产预览在 headless Chrome 中完成 DOM 挂载并渲染 WebGL 球面；默认控制台检查未发现 JavaScript 异常。首次浏览器复核发现新增公式帮助入口缺少 `parallel` → `parallelTransport` 映射，导致页面未挂载；该错误已修复并重新构建、复测。
+- 二维 / 三维 Transport 编辑、Draw Path 捕获、共享角度命令、路径切换、二维奇点分割和手势路由均由合成命令测试。未开启真实摄像头，未在移动实机、低光/遮挡或长时间运行条件下验收。
+
+### 已知限制
+
+- v1.2 只交付球面实验；通用度量与联络内核可处理其他非退化 Riemannian / Lorentzian 度量的数学计算，但没有新增环面、鞍面或 GR 场景。
+- 纬线环是用于观察和乐的坐标曲线，不是测地线；两者在界面中以不同颜色和状态说明区分。
+- 用户绘制路径的相邻捕获点以大圆弧近似连接，界面显示的是这一分段测地线近似，不是逐像素精确重建。捕获点数上限为 4096。
+- 球面面积要求简单闭合路径；有向面积法线与顶点质心同时退化的自交或极端多边形会明确拒绝，不会返回猜测值。
+- 生产平行移动使用固定步长 RK4，不提供自适应局部误差控制。
+- 球坐标测地线 RK4 仍不能跨极点；跨极点能力仅属于 v1.2 的球面平移图册。
+- 二维图仍固定显示北立体投影；接近北极的路径会被切断和明确标注，不会切换画布坐标以伪装成连续单一图。
+- 真实摄像头下的 v1.2 Transport 手势、移动设备、低光/遮挡和长时间性能仍需另行实测；合成手势与数学测试不代表真人验收。
+
+### v1.2 手动验收建议
+
+1. 运行 `npm run dev`，选择 P，依次切换 Equator Loop、Latitude Circle、Spherical Octant Triangle 和 Reversed Octant Triangle。确认闭合状态显示面积、和乐与模 `2π` 差，反向八分之一三角形的面积和和乐符号同时翻转。
+2. 选择 Draw Path，鼠标拖出折线并分别使用 Finish path 与 Close path。确认捕获点保存的是球面位置、路径在三维和二维显示，且 Close path 能产生闭合状态。
+3. 将 P 和速度设到 θ=0.2、`thetaDot=-1`，积分时长设为 1。确认 Geodesic 与控制栏都显示源路径 `chart-boundary`，平行场状态不得写成整条请求路径完成。
+4. 切换 2D Coordinate Chart，沿跨北极为路线的测试路径观察折线是否在奇点两侧断开，说明文字应出现 singular split 提示。
+5. 在 Orbit / Draw Path / Transport 模式分别验证鼠标、触摸与单次捏合手势；切换模式、隐藏页面或按 Reset lab 时活动路径捕获必须结束并释放抓取。
+6. 打开浏览器控制台，确认无未处理异常；最后运行 `npm test` 与 `npm run build`。

@@ -1,6 +1,7 @@
 import { createSphereAtlas } from './sphereCharts.js';
 import { solveParallelTransport } from './parallelTransport.js';
 import { assertFinite, assertFiniteArray, assertRadius } from './validation.js';
+import { angleDifferenceModuloTwoPi, signedSphericalPolygonArea } from './sphericalArea.js';
 
 const distance = (a, b) => Math.hypot(...a.map((value, index) => value - b[index]));
 
@@ -159,8 +160,13 @@ export function parallelTransportSpherePath({
   samples,
   initialAmbientVector,
   stepSize = 0.01,
+  sourcePathStatus = 'completed',
+  sourcePathMessage = '',
 }) {
   assertFiniteArray(initialAmbientVector, 3, 'initial ambient vector');
+  if (!['completed', 'chart-boundary', 'step-limit', 'numerical-failure'].includes(sourcePathStatus)) {
+    throw new RangeError(`Unknown source path status: ${sourcePathStatus}`);
+  }
   const path = createSphereChartPath({ radius, samples });
   let ambientVector = [...initialAmbientVector];
   const transported = [];
@@ -217,22 +223,69 @@ export function parallelTransportSpherePath({
   const angle = closed && transported.length
     ? signedParallelTransportAngle(initialAmbientVector, transported.at(-1).vector, start)
     : null;
+  const area = closed && path.path.length >= 3
+    ? signedSphericalPolygonArea({ positions: path.path.map((sample) => sample.position), radius })
+    : closed
+      ? { solidAngle: 0, signedArea: 0, absoluteArea: 0, areaOverRadiusSquared: 0 }
+      : null;
+  const holonomyDifferenceModuloTwoPi = angle === null || area === null
+    ? null
+    : angleDifferenceModuloTwoPi(angle, area.areaOverRadiusSquared);
+  const transportCompleted = status === 'completed';
+  const sourcePathCompleted = sourcePathStatus === 'completed';
+  const initialNormSquared = transported[0]?.normSquared ?? null;
+  const finalNormSquared = transported.at(-1)?.normSquared ?? initialNormSquared;
+  const maxAbsoluteNormDrift = initialNormSquared === null
+    ? null
+    : Math.max(...transported.map((sample) => Math.abs(sample.normSquared - initialNormSquared)));
+  const relativeNormDrift = initialNormSquared === null || Math.abs(initialNormSquared) === 0
+    ? null
+    : maxAbsoluteNormDrift / Math.abs(initialNormSquared);
+  const maxTangencyResidual = transported.length
+    ? Math.max(...transported.map((sample) => {
+      const dot = sample.position.reduce((sum, value, i) => sum + value * sample.vector[i], 0);
+      return Math.abs(dot) / (radius * radius);
+    }))
+    : null;
+  const signedMetricNorm = (squaredNorm) => {
+    if (squaredNorm === null) return null;
+    return Math.sign(squaredNorm) * Math.sqrt(Math.abs(squaredNorm));
+  };
   return {
     status,
+    transportStatus: status,
+    transportCompleted,
+    sourcePathStatus,
+    sourcePathMessage,
+    sourcePathCompleted,
+    completed: transportCompleted && sourcePathCompleted,
     message,
     radius,
     chartIds: path.segments.map((segment) => segment.chartId),
     transitions,
     samples: transported,
+    acceptedSamples: transported.length,
     initialVector: [...initialAmbientVector],
     initialPathTangent: [...path.path[0].velocity],
     finalVector: transported.length ? [...transported.at(-1).vector] : [...initialAmbientVector],
     endpointPosition: transported.length ? [...transported.at(-1).position] : [...start],
     pathLength: pathLength(path.path),
+    initialNormSquared,
+    finalNormSquared,
+    initialMetricNorm: signedMetricNorm(initialNormSquared),
+    finalMetricNorm: signedMetricNorm(finalNormSquared),
+    maxAbsoluteNormDrift,
+    relativeNormDrift,
+    maxTangencyResidual,
     closed,
     closureDistance,
+    signedArea: area?.signedArea ?? null,
+    absoluteArea: area?.absoluteArea ?? null,
+    solidAngle: area?.solidAngle ?? null,
+    areaOverRadiusSquared: area?.areaOverRadiusSquared ?? null,
     holonomyAngle: angle,
     holonomyDegrees: angle === null ? null : angle * 180 / Math.PI,
+    holonomyDifferenceModuloTwoPi,
   };
 }
 
@@ -258,4 +311,135 @@ export function sampleSphereCurve({
         (value - positionAt(Math.max(0, time - 1e-6))[i]) / (Math.min(duration, time + 1e-6) - Math.max(0, time - 1e-6)));
     return { time, position, velocity };
   });
+}
+
+function greatCircleBasis(start, end) {
+  const a = start.map((value) => value / Math.hypot(...start));
+  const b = end.map((value) => value / Math.hypot(...end));
+  const cosine = Math.max(-1, Math.min(1, a.reduce((sum, value, i) => sum + value * b[i], 0)));
+  const sine = Math.hypot(...[
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ]);
+  const angle = Math.atan2(sine, cosine);
+  if (sine > 1e-12) return { a, b, sine, angle };
+  const candidate = Math.abs(a[0]) < 0.8 ? [1, 0, 0] : [0, 1, 0];
+  const normal = [
+    a[1] * candidate[2] - a[2] * candidate[1],
+    a[2] * candidate[0] - a[0] * candidate[2],
+    a[0] * candidate[1] - a[1] * candidate[0],
+  ];
+  const normalLength = Math.hypot(...normal);
+  return {
+    a,
+    normal: normal.map((value) => value / normalLength),
+    sine: 0,
+    angle: Math.acos(cosine),
+  };
+}
+
+function greatCircleState(start, end, fraction, radius) {
+  const basis = greatCircleBasis(start, end);
+  const angle = basis.angle * fraction;
+  const cosine = Math.cos(angle);
+  const sine = Math.sin(angle);
+  let unit;
+  let tangent;
+  if (basis.sine > 1e-12) {
+    const coefficientA = Math.sin((1 - fraction) * basis.angle) / basis.sine;
+    const coefficientB = Math.sin(fraction * basis.angle) / basis.sine;
+    unit = basis.a.map((value, i) => coefficientA * value + coefficientB * basis.b[i]);
+    tangent = basis.a.map((value, i) =>
+      (-basis.angle * Math.cos((1 - fraction) * basis.angle) * value
+        + basis.angle * Math.cos(fraction * basis.angle) * basis.b[i]) / basis.sine);
+  } else {
+    unit = basis.a.map((value, i) => cosine * value + sine * basis.normal[i]);
+    tangent = basis.a.map((value, i) => -sine * value + cosine * basis.normal[i]);
+  }
+  return {
+    position: unit.map((value) => radius * value),
+    velocity: tangent.map((value) => radius * value),
+  };
+}
+
+/**
+ * Approximate a captured sphere polyline by geodesic arcs between successive
+ * positions. Times use cumulative arc length; interior samples make the
+ * Christoffel transport curve numerically faithful to those arcs.
+ */
+export function createPiecewiseGeodesicSpherePath({
+  radius,
+  positions,
+  subdivisions = 8,
+  close = false,
+}) {
+  assertRadius(radius);
+  if (!Array.isArray(positions) || positions.length < 2) {
+    throw new TypeError('A drawn path needs at least two positions.');
+  }
+  if (!Number.isInteger(subdivisions) || subdivisions < 1) {
+    throw new RangeError('subdivisions must be a positive integer.');
+  }
+  const captured = positions.map((position) => {
+    assertFiniteArray(position, 3, 'drawn path position');
+    const length = Math.hypot(...position);
+    if (Math.abs(length - radius) > 1e-6 * Math.max(1, radius)) {
+      throw new RangeError('Drawn path positions must lie on the sphere.');
+    }
+    return position.map((value) => value * radius / length);
+  });
+  if (close && distance(captured[0], captured.at(-1)) > 1e-8 * Math.max(1, radius)) {
+    captured.push([...captured[0]]);
+  }
+  const samples = [];
+  let currentTime = 0;
+  for (let segment = 1; segment < captured.length; segment += 1) {
+    const start = captured[segment - 1];
+    const end = captured[segment];
+    const basis = greatCircleBasis(start, end);
+    const segmentLength = radius * basis.angle;
+    for (let step = segment === 1 ? 0 : 1; step <= subdivisions; step += 1) {
+      const fraction = step / subdivisions;
+      const state = greatCircleState(start, end, fraction, radius);
+      samples.push({
+        time: currentTime + fraction * segmentLength,
+        position: state.position,
+        velocity: segmentLength === 0
+          ? [0, 0, 0]
+          : state.velocity.map((value) => value / (radius * basis.angle)),
+      });
+    }
+    currentTime += segmentLength;
+  }
+  return samples;
+}
+
+export function createLatitudeLoopSamples({ radius, theta, phi = 0, stepSize = 0.02 }) {
+  return sampleSphereCurve({
+    radius,
+    duration: 2 * Math.PI,
+    stepSize,
+    positionAt: (time) => [
+      radius * Math.sin(theta) * Math.cos(phi + time),
+      radius * Math.sin(theta) * Math.sin(phi + time),
+      radius * Math.cos(theta),
+    ],
+    velocityAt: (time) => [
+      -radius * Math.sin(theta) * Math.sin(phi + time),
+      radius * Math.sin(theta) * Math.cos(phi + time),
+      0,
+    ],
+  });
+}
+
+export function createEquatorLoopSamples({ radius, phi = 0, stepSize = 0.02 }) {
+  return createLatitudeLoopSamples({ radius, theta: Math.PI / 2, phi, stepSize });
+}
+
+export function createOctantTriangleSamples({ radius, reverse = false, subdivisions = 32 }) {
+  const positions = reverse
+    ? [[radius, 0, 0], [0, 0, radius], [0, radius, 0], [radius, 0, 0]]
+    : [[radius, 0, 0], [0, radius, 0], [0, 0, radius], [radius, 0, 0]];
+  return createPiecewiseGeodesicSpherePath({ radius, positions, subdivisions });
 }

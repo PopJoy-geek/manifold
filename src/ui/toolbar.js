@@ -1,5 +1,52 @@
 import { VECTOR_LIMIT, MAX_DURATION } from '../app/store.js';
 
+export function transportStatusCopy(transport, path) {
+  if (!transport) return { status: 'Select P and a nonzero tangent to transport.', detail: '', warning: false };
+  const charts = [...new Set(transport.chartIds)].map((id) => id === 'north' ? 'N₁' : 'N₂').join(' → ');
+  const sourcePartial = transport.sourcePathStatus && transport.sourcePathStatus !== 'completed';
+  let status;
+  if (transport.transportStatus !== 'completed') {
+    status = `Transport stopped · ${transport.transportStatus}`;
+    if (sourcePartial) status += ` · source ${transport.sourcePathStatus}`;
+  } else if (sourcePartial) {
+    status = `Transport solved over partial source · ${transport.sourcePathStatus}`;
+  } else {
+    status = transport.closed
+      ? `Closed path · holonomy ${transport.holonomyDegrees.toFixed(3)}°`
+      : 'Path completed · open endpoint';
+  }
+  const formatDiagnostic = (value, digits = 3) =>
+    value === null || value === undefined ? 'n/a' : Number(value).toFixed(digits);
+  const pathLabel = {
+    geodesic: 'Geodesic path',
+    latitude: 'Latitude Circle',
+    equator: 'Equator Loop',
+    octant: 'Spherical Octant Triangle',
+    'octant-reverse': 'Reversed Octant Triangle',
+    drawn: 'Drawn path',
+  }[path] ?? path;
+  let detail = `${pathLabel} · charts: ${charts}.`;
+  detail += ` norm ${formatDiagnostic(transport.initialMetricNorm, 6)} → ${formatDiagnostic(transport.finalMetricNorm, 6)};`;
+  detail += ` norm² ${formatDiagnostic(transport.initialNormSquared, 6)} → ${formatDiagnostic(transport.finalNormSquared, 6)};`;
+  detail += ` max |Δnorm²| ${transport.maxAbsoluteNormDrift?.toExponential(2) ?? 'n/a'};`;
+  detail += ` relative drift ${transport.relativeNormDrift?.toExponential(2) ?? 'n/a'};`;
+  detail += ` tangency residual ${transport.maxTangencyResidual?.toExponential(2) ?? 'n/a'};`;
+  detail += ` ${transport.acceptedSamples ?? transport.samples.length} accepted samples; length ${transport.pathLength.toFixed(4)}.`;
+  detail += ` Source: ${transport.sourcePathStatus ?? 'completed'}.`;
+  if (sourcePartial && transport.sourcePathMessage) detail += ` ${transport.sourcePathMessage}`;
+  if (transport.closed) {
+    detail += ` Signed area ${formatDiagnostic(transport.signedArea, 6)};`;
+    detail += ` Ω ${formatDiagnostic(transport.solidAngle, 6)};`;
+    detail += ` area/R² ${formatDiagnostic(transport.areaOverRadiusSquared, 6)};`;
+    detail += ` holonomy ${formatDiagnostic(transport.holonomyAngle, 6)} rad;`;
+    detail += ` Δ mod 2π ${formatDiagnostic(transport.holonomyDifferenceModuloTwoPi, 3)}.`;
+    detail += ` Closure error ${transport.closureDistance.toExponential(1)}.`;
+  } else {
+    detail += ` Endpoint mismatch ${transport.closureDistance.toFixed(4)}; holonomy is defined only for closed paths.`;
+  }
+  return { status, detail, warning: !transport.completed };
+}
+
 export function bindToolbar(root, store, getModel, getCoordinates) {
   const abort = new AbortController();
   const options = { signal: abort.signal };
@@ -47,7 +94,18 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     store.dispatch({ type: 'parallel/set', angle: input.valueAsNumber * Math.PI / 180 });
     input.value = Number((store.getState().parallel.angle * 180 / Math.PI).toPrecision(5));
   });
-  on('[data-parallel-path]', 'change', (input) => store.dispatch({ type: 'parallel/path', path: input.value }));
+  on('[data-parallel-path]', 'change', (input) => {
+    const state = store.getState();
+    if (['octant', 'octant-reverse'].includes(input.value)) {
+      store.dispatch({ type: 'point/set', theta: Math.PI / 2, phi: 0 });
+    } else if (input.value === 'equator') {
+      store.dispatch({ type: 'point/set', theta: Math.PI / 2, phi: state.point?.phi ?? 0 });
+    }
+    store.dispatch({ type: 'parallel/path', path: input.value });
+  });
+  on('[data-path-finish]', 'click', () => store.dispatch({ type: 'path/finish' }));
+  on('[data-path-close]', 'click', () => store.dispatch({ type: 'path/close' }));
+  on('[data-path-clear]', 'click', () => store.dispatch({ type: 'path/clear' }));
   const setText = (selector, text) => {
     const element = root.querySelector(selector);
     if (element.textContent !== text) element.textContent = text;
@@ -119,26 +177,21 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     parallelAngle.disabled = !model || model.speed < 1e-12;
     if (document.activeElement !== parallelAngle) parallelAngle.value = Number((state.parallel.angle * 180 / Math.PI).toPrecision(5));
     root.querySelector('[data-parallel-path]').value = state.parallel.path;
-    let transportStatus = 'Select P and a nonzero tangent to transport.';
-    let transportDetail = '';
-    if (model?.parallelTransport) {
-      const transport = model.parallelTransport;
-      transportStatus = transport.status === 'completed'
-        ? (transport.closed ? `Closed path · holonomy ${transport.holonomyDegrees.toFixed(3)}°` : 'Path completed · open endpoint')
-        : `Stopped · ${transport.status}`;
-      const charts = [...new Set(transport.chartIds)].map((id) => id === 'north' ? 'N₁' : 'N₂').join(' → ');
-      transportDetail = `${state.parallel.path === 'latitude' ? 'Latitude loop' : 'Geodesic path'} · charts: ${charts} · ${transport.samples.length} accepted samples · length ${transport.pathLength.toFixed(4)}.`;
-      if (transport.closed) {
-        transportDetail += ` Closure error ${transport.closureDistance.toExponential(1)}.`;
-      } else {
-        transportDetail += ` Endpoint mismatch ${transport.closureDistance.toFixed(4)}; holonomy is defined only for closed paths.`;
-      }
-    }
-    setText('[data-transport-status]', transportStatus);
-    setText('[data-transport-detail]', transportDetail);
-    root.querySelector('[data-transport-status]').dataset.warning = String(Boolean(
-      model?.parallelTransport && model.parallelTransport.status !== 'completed',
-    ));
+    const transportCopy = model?.parallelTransport
+      ? transportStatusCopy(model.parallelTransport, state.parallel.path)
+      : state.parallel.path === 'drawn'
+        ? { status: 'Finish or close the drawn path to transport.', detail: `${state.drawnPath.points.length} captured sphere positions.`, warning: false }
+        : transportStatusCopy(null, state.parallel.path);
+    setText('[data-transport-status]', transportCopy.status);
+    setText('[data-transport-detail]', transportCopy.detail);
+    root.querySelector('[data-transport-status]').dataset.warning = String(transportCopy.warning);
+    const pathPoints = state.drawnPath.points.length;
+    root.querySelector('[data-path-finish]').disabled = pathPoints < 2 || state.drawnPath.status === 'finished';
+    root.querySelector('[data-path-close]').disabled = pathPoints < 3 || state.drawnPath.status === 'finished';
+    root.querySelector('[data-path-clear]').disabled = pathPoints === 0;
+    setText('[data-drawn-path-status]', pathPoints
+      ? `${state.drawnPath.status} · ${pathPoints} sphere positions${state.drawnPath.closed ? ' · closed' : ''}`
+      : 'No drawn path. Choose Draw Path and drag on the sphere.');
     const radiusInput = root.querySelector('#radius');
     if (document.activeElement !== radiusInput || command.source === 'hand' || command.type === 'lab/reset') radiusInput.value = Number(state.geometry.radius.toPrecision(5));
     setText('[data-radius-legend]', `R = ${Number(state.geometry.radius.toPrecision(5))}`);

@@ -53,9 +53,10 @@ export function matrixVectorMultiply(matrix, vector) {
 
 export function determinant(matrix, tolerance = 1e-14) {
   const size = assertSquareMatrix(matrix);
-  const work = matrix.map((row) => [...row]);
-  const scale = Math.max(1, ...work.flat().map(Math.abs));
-  const threshold = tolerance * scale;
+  const scale = Math.max(...matrix.flat().map(Math.abs));
+  if (scale === 0) return 0;
+  const work = matrix.map((row) => row.map((value) => value / scale));
+  const threshold = tolerance;
   let result = 1;
   let sign = 1;
   for (let column = 0; column < size; column += 1) {
@@ -75,17 +76,18 @@ export function determinant(matrix, tolerance = 1e-14) {
       for (let j = column + 1; j < size; j += 1) work[row][j] -= factor * work[column][j];
     }
   }
-  return assertFinite(sign * result, 'determinant');
+  return assertFinite(sign * result * scale ** size, 'determinant');
 }
 
 export function inverseMatrix(matrix, tolerance = 1e-12) {
   const size = assertSquareMatrix(matrix);
+  const scale = Math.max(...matrix.flat().map(Math.abs));
+  if (scale === 0) throw new RangeError('Matrix is singular or numerically non-invertible.');
   const work = matrix.map((row, i) => [
-    ...row,
+    ...row.map((value) => value / scale),
     ...Array.from({ length: size }, (_, j) => Number(i === j)),
   ]);
-  const scale = Math.max(1, ...matrix.flat().map(Math.abs));
-  const threshold = tolerance * scale;
+  const threshold = tolerance;
   for (let column = 0; column < size; column += 1) {
     let pivot = column;
     for (let row = column + 1; row < size; row += 1) {
@@ -103,7 +105,7 @@ export function inverseMatrix(matrix, tolerance = 1e-12) {
       for (let j = 0; j < 2 * size; j += 1) work[row][j] -= factor * work[column][j];
     }
   }
-  const result = work.map((row) => row.slice(size));
+  const result = work.map((row) => row.slice(size).map((value) => value / scale));
   result.forEach((row, i) => row.forEach((value, j) => assertFinite(value, `inverse[${i}][${j}]`)));
   return result;
 }
@@ -112,16 +114,17 @@ export function inverseMatrix(matrix, tolerance = 1e-12) {
 // are sufficient for inertia/signature and avoid assuming a coordinate order.
 export function symmetricEigenvalues(matrix, { tolerance = 1e-12, maxSweeps = 100 } = {}) {
   const size = assertSquareMatrix(matrix);
-  const scale = Math.max(1, ...matrix.flat().map(Math.abs));
-  const work = matrix.map((row) => [...row]);
-  const threshold = tolerance * scale;
+  const scale = Math.max(...matrix.flat().map(Math.abs));
+  if (scale === 0) return Array(size).fill(0);
+  const work = matrix.map((row) => row.map((value) => value / scale));
+  const threshold = tolerance;
   for (let sweep = 0; sweep < maxSweeps; sweep += 1) {
     let largest = 0;
     for (let i = 0; i < size; i += 1) {
       for (let j = i + 1; j < size; j += 1) largest = Math.max(largest, Math.abs(work[i][j]));
     }
     if (largest <= threshold) {
-      return work.map((row, i) => assertFinite(row[i], `eigenvalue[${i}]`));
+      return work.map((row, i) => assertFinite(row[i] * scale, `eigenvalue[${i}]`));
     }
     for (let p = 0; p < size - 1; p += 1) {
       for (let q = p + 1; q < size; q += 1) {
@@ -153,17 +156,19 @@ export function symmetricEigenvalues(matrix, { tolerance = 1e-12, maxSweeps = 10
 
 export function classifyMetric(matrix, { tolerance = 1e-10 } = {}) {
   const size = assertSquareMatrix(matrix, null, 'metric');
+  const matrixScale = Math.max(...matrix.flat().map(Math.abs));
+  if (matrixScale === 0) throw new RangeError('Metric tensor is degenerate.');
   for (let i = 0; i < size; i += 1) {
     for (let j = i + 1; j < size; j += 1) {
-      const scale = Math.max(1, Math.abs(matrix[i][j]), Math.abs(matrix[j][i]));
-      if (Math.abs(matrix[i][j] - matrix[j][i]) > tolerance * scale * 10) {
+      if (Math.abs(matrix[i][j] - matrix[j][i]) > tolerance * matrixScale * 10) {
         throw new TypeError('Metric tensor must be symmetric.');
       }
     }
   }
   const eigenvalues = symmetricEigenvalues(matrix, { tolerance }).slice().sort((a, b) => b - a);
-  const scale = Math.max(1, ...eigenvalues.map(Math.abs));
-  const threshold = tolerance * scale;
+  const eigenvalueScale = Math.max(...eigenvalues.map(Math.abs));
+  if (eigenvalueScale === 0) throw new RangeError('Metric tensor is degenerate.');
+  const threshold = tolerance * eigenvalueScale;
   if (eigenvalues.some((value) => Math.abs(value) <= threshold)) {
     throw new RangeError('Metric tensor is degenerate.');
   }

@@ -114,21 +114,21 @@ export const MATH_HELP = {
     title: '平行移动 · Christoffel ODE',
     definition: '切向量 V 沿曲线 γ 的平行移动满足 ∇_γ̇ V=0。在局部坐标中，这写成 dVᵏ/dt+Γᵏᵢⱼ γ̇ⁱVʲ=0；离开出发点的向量由这个微分方程决定。',
     plain: '把一支箭头沿曲面上的路线搬动，同时让它尽量不“自己转动”。局部坐标基会改变，所以分量也要按联络规律连续变化。',
-    lab: '紫色箭头场由通用 Christoffel ODE 计算，不是把三维箭头绕某个轴旋转。初方向在 P 的切平面内以相对测地线切向的角度指定；改变角度会重新计算整条场。',
+    lab: '紫色箭头场由通用 Christoffel ODE 计算，不是把三维箭头绕某个轴旋转。初方向在路径起点的切平面内以相对路径切向的角度指定。可以选择测地线、纬线、赤道、八分之一球面三角形或直接绘制路径；改变角度会重新计算整条场。',
     formulas: [tex`\nabla_{\dot\gamma}V=0,\qquad \frac{dV^k}{dt}+\Gamma^k_{ij}\dot\gamma^iV^j=0`], related: ['connection','vector','holonomy','geodesic'],
   },
   holonomy: {
     title: '路径和乐 · Holonomy',
     definition: '沿闭合路径把切向量平行移动一周后，终点向量与起点向量在同一曲线切平面中的夹角称为和乐角。路径不闭合时，两个向量位于不同切空间，不能直接比较。',
     plain: '绕曲面上的一圈走回原处，手里的箭头可能与出发方向不同。差别不是计算误差，而是曲面弯曲造成的结果。',
-    lab: '只有起点与终点在数值容差内重合时界面才显示和乐角。普通测地线通常是开放路径，因此显示“端点不重合”；开放路径或部分积分不会伪造角度。',
+    lab: '只有起点与终点在数值容差内重合时界面才显示和乐角。普通测地线通常是开放路径，因此显示“端点不重合”；开放路径或部分积分不会伪造角度。赤道圈、纬线环与球面八分之一三角形使用有符号球面三角剖分计算面积；反向三角形会翻转面积与和乐符号。',
     formulas: [tex`\Omega=\operatorname{angle}_{T_{\gamma(0)}M}(V(0),V(T)),\qquad \gamma(0)=\gamma(T)`], related: ['parallelTransport','curvature','length'],
   },
   charts: {
     title: '重叠坐标图 · Chart atlas',
     definition: '一个坐标图不能无奇异地点覆盖整个球面。两张从相对极点投影的立体投影图在赤道附近重叠，并把向量通过 Jacobian 从一个图传到另一个图。',
     plain: '像用两张地图覆盖整个地球：每张图都在边缘有缺点，但把两张地图叠起来，就能连续描述整条路线。',
-    lab: 'v1.2 的球面平行移动按半球自动选择北或南立体投影图，并在 z=0 的重叠带切换。坐标数值在极点附近保持有限；球坐标 RK4 求解器本身仍保持 v1.1 的极点边界限制。',
+    lab: 'v1.2 的球面平行移动按半球自动选择北或南立体投影图，并在 z=0 的重叠带切换。坐标数值在极点附近保持有限；只显示北立体投影的二维图会在北极奇点处切断折线，不连接奇点两侧的无关点。球坐标 RK4 求解器本身仍保持 v1.1 的极点边界限制。',
     formulas: [tex`q_{\rm other}=\frac{R^2}{\lVert q\rVert^2}q,\qquad V_{\rm other}=\frac{\partial q_{\rm other}}{\partial q}V`], related: ['coordinates','parallelTransport','singularity'],
   },
   acceleration: {
@@ -227,6 +227,8 @@ const EN_LABELS = {
   '变换与 Jacobian 的定义':'Transformations & Jacobians', '如何理解同一条路径？':'The same path in two charts',
   '误差与容差的定义':'Differences & tolerances', '平行向量初方向':'Initial parallel direction',
   '平行移动状态':'Parallel transport status', '和乐角':'Holonomy angle',
+  '有符号球面面积':'Signed spherical area', '面积除以 R²':'Area divided by R²',
+  '和乐角与曲率面积之差':'Holonomy minus curvature area',
   '平行移动是什么？':'What is parallel transport?', '和乐角是什么？':'What is holonomy?',
   '为什么需要重叠坐标图？':'Why overlapping charts?',
 };

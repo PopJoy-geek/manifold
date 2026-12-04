@@ -15,7 +15,10 @@
 - No large-scale rewrite is permitted without explicit justification tied to a demonstrated requirement; preserve file ownership boundaries, central state, shared model and existing interaction routing where possible.
 - Keep Rodrigues rotation only as an independent sphere-specific validation method. It is not the production parallel-transport solver.
 - The mathematical metric and Christoffel engine must be dimension-independent and must accept non-degenerate Riemannian or Lorentzian metrics. Signature validation belongs at the metric/kernel boundary.
+- Matrix determinant, inverse, eigen and signature tolerances must be relative to the matrix scale; do not use an absolute floor that turns a positively rescaled metric into a degenerate one.
 - Implement the sphere experiment first, using overlapping coordinate charts to handle its coordinate singularities. Do not implement another manifold or General Relativity visualisation in v1.2.0.
+- User-drawn paths store actual sphere positions and are approximated by piecewise geodesic arcs. Transport completion and source-path completion are separate statuses, and partial source paths must never be presented as complete.
+- Closed sphere paths use signed solid-angle area. The 2D stereographic renderer must split at the selected chart singularity rather than connect points across it.
 - Do not refactor the existing Geodesic Solver unless a demonstrated requirement makes it absolutely necessary.
 - Do not update the application version number to 1.2.0 until the v1.2.0 acceptance tests pass.
 

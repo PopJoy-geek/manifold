@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { createStore } from '../src/app/store.js';
 import { createModelSelector } from '../src/app/model.js';
 import { createParallelView } from '../src/scene/parallelView.js';
+import { createDrawnPathView } from '../src/scene/drawnPathView.js';
+import { transportStatusCopy } from '../src/ui/toolbar.js';
 
 const selectedStore = () => {
   const store = createStore();
@@ -42,6 +44,19 @@ test('parallel field is orthogonal at 90 degrees and retains its metric norm alo
   const dotPath = initial.vector.reduce((sum, value, i) => sum + value * model.velocity[i], 0);
   assert.ok(Math.abs(dotPath) < 1e-8);
   nearNormDrift(transport.samples.map((sample) => sample.normSquared));
+  assert.equal(transport.acceptedSamples, transport.samples.length);
+  assert.ok(transport.initialMetricNorm > 0);
+  assert.ok(transport.finalMetricNorm > 0);
+  assert.ok(transport.maxAbsoluteNormDrift >= 0);
+  assert.ok(transport.relativeNormDrift >= 0);
+  assert.ok(transport.maxTangencyResidual < 1e-8);
+  assert.ok(transport.pathLength > 0);
+  const copy = transportStatusCopy(transport, 'geodesic');
+  assert.match(copy.detail, /norm .* →/);
+  assert.match(copy.detail, /relative drift/);
+  assert.match(copy.detail, /tangency residual/);
+  assert.match(copy.detail, /accepted samples/);
+  assert.match(copy.detail, /Source: completed/);
   const view = createParallelView();
   view.update(model, store.getState().display);
   assert.equal(view.group.visible, true);
@@ -88,6 +103,118 @@ test('zero velocity removes the parallel field and Transport mode returns to Orb
     object.geometry?.dispose();
     object.material?.dispose();
   });
+});
+
+test('partial source geodesics remain explicitly partial even when transport over accepted samples succeeds', () => {
+  const store = createStore();
+  store.dispatch({ type: 'point/set', theta: 0.2, phi: 0 });
+  store.dispatch({ type: 'vector/set', thetaDot: -1, phiDot: 0 });
+  store.dispatch({ type: 'geodesic/set', duration: 1 });
+  const model = createModelSelector()(store.getState());
+  assert.equal(model.trajectory.status, 'chart-boundary');
+  const transport = model.parallelTransport;
+  assert.equal(transport.transportStatus, 'completed');
+  assert.equal(transport.sourcePathStatus, 'chart-boundary');
+  assert.equal(transport.completed, false);
+  const copy = transportStatusCopy(transport, 'geodesic');
+  assert.match(copy.status, /partial source · chart-boundary/);
+  assert.doesNotMatch(copy.status, /Path completed/);
+  assert.equal(copy.warning, true);
+  assert.match(copy.detail, /Source: chart-boundary/);
+});
+
+test('drawn path state stores sphere positions, ignores duplicates, and closes into the production transport solver', () => {
+  const store = createStore();
+  store.dispatch({ type: 'point/set', theta: Math.PI / 2, phi: 0 });
+  store.dispatch({ type: 'interaction/mode', mode: 'draw' });
+  const vertices = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  store.dispatch({ type: 'path/begin', position: vertices[0] });
+  store.dispatch({ type: 'path/append', position: [1, 0, 0] });
+  assert.equal(store.getState().drawnPath.points.length, 1, 'duplicate captured position is ignored');
+  store.dispatch({ type: 'path/append', position: vertices[1] });
+  store.dispatch({ type: 'path/append', position: vertices[2] });
+  store.dispatch({ type: 'path/end' });
+  store.dispatch({ type: 'path/close' });
+  const state = store.getState();
+  assert.equal(state.parallel.path, 'drawn');
+  assert.equal(state.drawnPath.status, 'finished');
+  assert.equal(state.drawnPath.closed, true);
+  assert.equal(state.drawnPath.points.length, 4);
+  state.drawnPath.points.forEach((point) => assert.ok(Math.abs(Math.hypot(...point) - 1) < 1e-12));
+  const model = createModelSelector()(state);
+  assert.equal(model.parallelTransport.status, 'completed');
+  assert.equal(model.parallelTransport.closed, true);
+  assert.ok(Math.abs(Math.abs(model.parallelTransport.signedArea) - Math.PI / 2) < 1e-8);
+  assert.ok(Math.abs(model.parallelTransport.holonomyAngle) > 1);
+  assert.match(transportStatusCopy(model.parallelTransport, 'drawn').detail, /Signed area/);
+});
+
+test('drawn path rejects off-sphere positions without destroying the captured path', () => {
+  const store = createStore();
+  store.dispatch({ type: 'path/begin', position: [1, 0, 0] });
+  const valid = store.getState().drawnPath;
+  store.dispatch({ type: 'path/append', position: [2, 0, 0] });
+  assert.equal(store.getState().drawnPath, valid);
+  assert.match(store.getState().interaction.message, /sphere/);
+  store.dispatch({ type: 'path/finish' });
+  assert.equal(store.getState().drawnPath.points.length, 1);
+  assert.match(store.getState().interaction.message, /two points/);
+});
+
+test('drawn path view renders captured positions and respects the display layer', () => {
+  const store = createStore();
+  store.dispatch({ type: 'path/begin', position: [1, 0, 0] });
+  store.dispatch({ type: 'path/append', position: [0, 1, 0] });
+  store.dispatch({ type: 'path/end' });
+  const view = createDrawnPathView();
+  view.update(store.getState());
+  assert.equal(view.group.visible, true);
+  assert.equal(view.line.geometry.drawRange.count, 2);
+  const positions = view.line.geometry.attributes.position;
+  assert.ok(Math.abs(Math.hypot(positions.getX(1), positions.getY(1), positions.getZ(1)) - 1.004) < 1e-6);
+  store.dispatch({ type: 'display/set', key: 'drawnPath', value: false });
+  view.update(store.getState());
+  assert.equal(view.group.visible, false);
+  view.line.geometry.dispose();
+  view.line.material.dispose();
+});
+
+test('radius edits scale captured sphere positions so drawn paths remain on the current sphere', () => {
+  const store = createStore();
+  store.dispatch({ type: 'point/set', theta: Math.PI / 2, phi: 0 });
+  store.dispatch({ type: 'path/begin', position: [1, 0, 0] });
+  store.dispatch({ type: 'path/append', position: [0, 1, 0] });
+  store.dispatch({ type: 'path/end' });
+  store.dispatch({ type: 'geometry/radius', radius: 2 });
+  store.dispatch({ type: 'path/finish' });
+  const state = store.getState();
+  state.drawnPath.points.forEach((point) => assert.ok(Math.abs(Math.hypot(...point) - 2) < 1e-12));
+  const transport = createModelSelector()(state).parallelTransport;
+  assert.equal(transport.status, 'completed');
+  assert.ok(Math.abs(transport.initialNormSquared - 1) < 1e-8);
+  assert.ok(Math.abs(transport.pathLength - Math.PI) < 1e-8);
+});
+
+test('equator, latitude and octant presets calculate signed area and holonomy from geometry', () => {
+  const store = selectedStore();
+  store.dispatch({ type: 'parallel/path', path: 'equator' });
+  const equator = createModelSelector()(store.getState()).parallelTransport;
+  assert.ok(Math.abs(Math.abs(equator.signedArea) - 2 * Math.PI) < 1e-9);
+  assert.ok(Math.abs(equator.holonomyAngle) < 1e-8);
+  assert.ok(Math.abs(equator.holonomyDifferenceModuloTwoPi) < 1e-8);
+
+  store.dispatch({ type: 'parallel/path', path: 'octant' });
+  const octant = createModelSelector()(store.getState()).parallelTransport;
+  assert.ok(Math.abs(octant.solidAngle - Math.PI / 2) < 1e-10);
+  assert.ok(Math.abs(octant.areaOverRadiusSquared - Math.PI / 2) < 1e-10);
+  assert.ok(octant.holonomyAngle > 0);
+  assert.ok(Math.abs(octant.holonomyDifferenceModuloTwoPi) < 1e-3);
+
+  store.dispatch({ type: 'parallel/path', path: 'octant-reverse' });
+  const reversed = createModelSelector()(store.getState()).parallelTransport;
+  assert.ok(Math.abs(reversed.solidAngle + Math.PI / 2) < 1e-10);
+  assert.ok(reversed.holonomyAngle < 0);
+  assert.ok(Math.abs(reversed.holonomyDifferenceModuloTwoPi) < 1e-3);
 });
 
 function nearNormDrift(values) {

@@ -85,3 +85,44 @@ test('symmetric eigen-decomposition remains accurate for mixed-sign metrics', ()
   assert.ok(eigenvalues.some((value) => value < 0));
   assert.ok(eigenvalues.filter((value) => value > 0).length === 2);
 });
+
+test('metric classification and inversion are invariant under positive constant rescaling', () => {
+  const base = [[2, 0.5], [0.5, 1.5]];
+  const baseClassification = classifyMetric(base);
+  for (const scale of [1, 1e-10, 1e10]) {
+    const matrix = base.map((row) => row.map((value) => value * scale));
+    const classification = classifyMetric(matrix);
+    assert.equal(classification.kind, baseClassification.kind);
+    assert.deepEqual(classification.signature, baseClassification.signature);
+    classification.eigenvalues.forEach((value, i) =>
+      near(value / scale, baseClassification.eigenvalues[i], 1e-9));
+    near(classification.determinant / (scale ** 2), baseClassification.determinant, 1e-9);
+    const inverse = inverseMatrix(matrix);
+    matrixMultiply(matrix, inverse).flat().forEach((value, i) => near(value, Number(i % 3 === 0), 1e-10));
+  }
+  for (const scale of [1e-10, 1e10]) {
+    const physical = createMetricKernel(([x]) => [
+      [scale * (1 + x * x), 0],
+      [0, scale * 2],
+    ]).at([0.4, 0]);
+    assert.equal(physical.kind, 'riemannian');
+    assert.ok(physical.eigenvalues.every((value) => value > 0));
+  }
+});
+
+test('constant positive metric rescaling leaves Levi-Civita Christoffel symbols unchanged', () => {
+  const metricAt = ([x, y]) => [
+    [1 + x * x, 0.2 * x * y],
+    [0.2 * x * y, 2 + y * y],
+  ];
+  const reference = createChristoffelEngine(metricAt, { relativeStep: 1e-6, absoluteStep: 1e-7 })
+    .at([0.3, -0.4]).flat(2);
+  for (const scale of [1e-10, 1]) {
+    const scaled = createChristoffelEngine((coordinates) =>
+      metricAt(coordinates).map((row) => row.map((value) => value * scale)),
+    { relativeStep: 1e-6, absoluteStep: 1e-7 }).at([0.3, -0.4]).flat(2);
+    scaled.forEach((value, i) => near(value, reference[i], 2e-7));
+  }
+  const scaledLorentzian = createMetricKernel([[-1e10, 0], [0, 1e10]]).at([0, 0]);
+  assert.equal(scaledLorentzian.kind, 'lorentzian');
+});

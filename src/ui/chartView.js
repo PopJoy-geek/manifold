@@ -1,7 +1,36 @@
 import { VECTOR_DISPLAY_SCALE } from '../scene/tangentView.js';
-import { forwardJacobian, inverseJacobian, sphericalToStereographic } from '../math/coordinates.js';
-import { tangentComponents, tangentVelocity } from '../math/sphere.js';
+import { forwardJacobian, inverseJacobian, sphericalToStereographic, stereographicToSpherical } from '../math/coordinates.js';
+import { spherePosition, tangentComponents, tangentVelocity } from '../math/sphere.js';
 import { transformVector } from '../math/tensor.js';
+
+export function splitStereographicPath(positions, radius, { singularMargin = 1e-6, maxJump = 20 * radius } = {}) {
+  const runs = [];
+  let current = [];
+  const flush = () => {
+    if (current.length) runs.push(current);
+    current = [];
+  };
+  for (const position of positions) {
+    const theta = Math.acos(Math.max(-1, Math.min(1, position[2] / radius)));
+    if (!Number.isFinite(theta) || theta <= singularMargin || theta >= Math.PI - singularMargin) {
+      flush();
+      continue;
+    }
+    const phi = Math.atan2(position[1], position[0]);
+    const coordinates = sphericalToStereographic(radius, theta, phi);
+    if (!coordinates.every(Number.isFinite)) {
+      flush();
+      continue;
+    }
+    if (current.length && Math.hypot(
+      coordinates[0] - current.at(-1)[0],
+      coordinates[1] - current.at(-1)[1],
+    ) > maxJump) flush();
+    current.push(coordinates);
+  }
+  flush();
+  return runs;
+}
 
 // Canvas is only a view of the shared mathematical samples. Edits return to
 // central state through inverse coordinates/Jacobians in the store.
@@ -39,6 +68,7 @@ export function bindChartView(root,store,getCoordinates,getModel=null) {
       ctx.fillStyle='#c4e8af';ctx.fillText('u',width-20,Math.max(48,Math.min(height-50,origin[1]-6)));ctx.fillText('v',Math.max(8,Math.min(width-20,origin[0]+8)),48);
     }
     if(c){
+      let splitPath = false;
       if(state.display.geodesic&&c.samples.length>1){ctx.strokeStyle='#a3f2b9';ctx.lineWidth=2;ctx.beginPath();c.samples.forEach((sample,i)=>{const p=screen(sample.coordinates);if(i)ctx.lineTo(...p);else ctx.moveTo(...p);});ctx.stroke();}
       const p=screen(c.uv);
       if(state.display.tangentVector){
@@ -49,7 +79,8 @@ export function bindChartView(root,store,getCoordinates,getModel=null) {
       }
       if(model?.parallelTransport&&state.display.parallel){
         const field=model.parallelTransport.samples,stride=Math.max(1,Math.ceil(field.length/36));
-        const transportPath=[];
+        const transportRuns=splitStereographicPath(field.map(sample=>sample.position),state.geometry.radius);
+        splitPath ||= transportRuns.length>1;
         ctx.strokeStyle='#d3a6ff';ctx.fillStyle='#f0c8ff';ctx.lineWidth=1.5;
         field.forEach((sample,index)=>{
           if(index!==0&&index!==field.length-1&&index%stride!==0)return;
@@ -57,7 +88,6 @@ export function bindChartView(root,store,getCoordinates,getModel=null) {
           if(theta<=1e-6||theta>=Math.PI-1e-6)return;
           const phi=Math.atan2(sample.position[1],sample.position[0]);
           const coordinates=sphericalToStereographic(state.geometry.radius,theta,phi);
-          transportPath.push(screen(coordinates));
           const sphericalVector=tangentComponents(state.geometry.radius,theta,phi,sample.vector);
           const local=transformVector(forwardJacobian(state.geometry.radius,theta,phi),sphericalVector);
           const origin=screen(coordinates);
@@ -65,15 +95,25 @@ export function bindChartView(root,store,getCoordinates,getModel=null) {
           ctx.beginPath();ctx.moveTo(...origin);ctx.lineTo(...end);ctx.stroke();
           ctx.beginPath();ctx.arc(...end,2.5,0,2*Math.PI);ctx.fill();
         });
-        if(transportPath.length>1){
+        for(const run of transportRuns.filter(run=>run.length>1)){
           ctx.strokeStyle='#b88be7';ctx.globalAlpha=.48;ctx.lineWidth=1.5;ctx.beginPath();
-          transportPath.forEach((point,index)=>{if(index)ctx.lineTo(...point);else ctx.moveTo(...point);});
+          run.forEach((coordinates,index)=>{const point=screen(coordinates);if(index)ctx.lineTo(...point);else ctx.moveTo(...point);});
           ctx.stroke();ctx.globalAlpha=1;
+        }
+      }
+      if(state.display.drawnPath&&state.drawnPath.points.length>1){
+        const runs=splitStereographicPath(state.drawnPath.points,state.geometry.radius);
+        splitPath ||= runs.length>1;
+        ctx.strokeStyle='#ffd37a';ctx.lineWidth=2;
+        for(const run of runs.filter(run=>run.length>1)){
+          ctx.beginPath();
+          run.forEach((coordinates,index)=>{const point=screen(coordinates);if(index)ctx.lineTo(...point);else ctx.moveTo(...point);});
+          ctx.stroke();
         }
       }
       ctx.fillStyle='#ffce80';ctx.beginPath();ctx.arc(...p,6,0,2*Math.PI);ctx.fill();ctx.fillText('P',p[0]+10,p[1]-10);
       const outside=p[0]<0||p[0]>width||p[1]<0||p[1]>height;
-      note.textContent=`${outside?'P is outside this window — use Fit chart. ':''}Same accepted curve · u,v units · arrow = 0.6 V′. Wheel: zoom; drag background: pan.`;
+      note.textContent=`${outside?'P is outside this window — use Fit chart. ':''}${splitPath?'Chart segments crossing the north-pole singularity are split; no false connecting line is drawn. ':''}Same accepted curve · u,v units · arrow = 0.6 V′. Wheel: zoom; drag background: pan.`;
     }else note.textContent='Select P on either view. North pole is at infinity. No physical hole in the sphere.';
   }
   function fit(){const c=getCoordinates(store.getState()),r=store.getState().geometry.radius;center=[0,0];halfSpan=c?Math.max(r*1.5,...c.samples.map(p=>Math.max(...p.coordinates.map(Math.abs))*1.15)):3*r;invalidate();}
@@ -91,8 +131,15 @@ export function bindChartView(root,store,getCoordinates,getModel=null) {
     const binormal=[normal[1]*tangent[2]-normal[2]*tangent[1],normal[2]*tangent[0]-normal[0]*tangent[2],normal[0]*tangent[1]-normal[1]*tangent[0]];
     const angle=Math.atan2(candidate.reduce((s,v,i)=>s+v*binormal[i],0),candidate.reduce((s,v,i)=>s+v*tangent[i],0));
     store.dispatch({type:'parallel/set',source,angle});
+  }else if(kind==='draw'){
+    const {theta,phi}=stereographicToSpherical(state.geometry.radius,...uv);
+    const position=spherePosition(state.geometry.radius,theta,phi);
+    if(state.drawnPath.status!=='drawing'){
+      store.dispatch({type:'point/set',source,theta,phi});
+      store.dispatch({type:'path/begin',source,position});
+    }else store.dispatch({type:'path/append',source,position});
   }else store.dispatch({type:'point/stereographic',source,u:uv[0],v:uv[1]});}
-  function pick(x,y){const state=store.getState(),c=getCoordinates(state);if(c&&state.interaction.mode==='transport')return 'transport';if(c&&state.interaction.mode==='vector')return 'vector';
+  function pick(x,y){const state=store.getState(),c=getCoordinates(state);if(state.interaction.mode==='draw')return 'draw';if(c&&state.interaction.mode==='transport')return 'transport';if(c&&state.interaction.mode==='vector')return 'vector';
     if(c){const p=screen(c.uv),end=screen(c.uv.map((a,i)=>a+VECTOR_DISPLAY_SCALE*c.vector[i]));if(Math.hypot(x-p[0],y-p[1])<14)return 'point';if(state.display.tangentVector&&Math.hypot(x-end[0],y-end[1])<14)return 'vector';}
     return state.interaction.mode==='point'?'point':'pan';}
   const eventPoint=e=>{const rect=canvas.getBoundingClientRect();return [e.clientX-rect.left,e.clientY-rect.top];};
@@ -101,15 +148,19 @@ export function bindChartView(root,store,getCoordinates,getModel=null) {
   function cancelPointer(){cancelAnimationFrame(pointerFrame);pointerFrame=0;pendingPointer=null;}
   canvas.addEventListener('pointerdown',e=>{if(e.button!==0||drag)return;handDrag=null;const [x,y]=eventPoint(e);drag={id:e.pointerId,x,y,startX:x,startY:y,kind:pick(x,y),moved:false};canvas.setPointerCapture(e.pointerId);if(drag.kind!=='pan')apply(drag.kind,x,y);},options);
   canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const[x,y]=eventPoint(e);if(Math.hypot(x-drag.startX,y-drag.startY)>4)drag.moved=true;pendingPointer=[x,y];if(!pointerFrame)pointerFrame=requestAnimationFrame(flushPointer);},options);
-  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(!drag||drag.id!==e.pointerId)return;cancelPointer();if(type==='pointerup'){if(!drag.moved&&drag.kind==='pan')apply('point',...eventPoint(e));else move(drag,...eventPoint(e));}const id=drag.id;drag=null;if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);},options);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(!drag||drag.id!==e.pointerId)return;cancelPointer();if(type==='pointerup'){if(!drag.moved&&drag.kind==='pan')apply('point',...eventPoint(e));else move(drag,...eventPoint(e));}if(drag.kind==='draw')store.dispatch({type:'path/end',source:drag.source});const id=drag.id;drag=null;if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);},options);
   canvas.addEventListener('wheel',e=>{e.preventDefault();halfSpan=Math.min(store.getState().geometry.radius*1e8,Math.max(store.getState().geometry.radius*.02,halfSpan*Math.exp(Math.sign(e.deltaY)*.12)));invalidate();},{...options,passive:false});
   root.querySelector('[data-chart-fit]').addEventListener('click',fit,options);
-  function release(){handDrag=null;cancelPointer();const id=drag?.id;drag=null;if(id!==undefined&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}
+  function release(){
+    handDrag=null;cancelPointer();
+    if(store.getState().drawnPath.status==='drawing')store.dispatch({type:'path/end',source:'release'});
+    const id=drag?.id;drag=null;if(id!==undefined&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+  }
   function update(state,command={}){
     if(['coordinates/chart','coordinates/view','interaction/mode','view/reset','lab/reset','point/clear','hand/status','camera/preset','parallel/path'].includes(command.type)||(command.type==='geometry/radius'&&command.source!=='hand'))release();
     if(['view/reset','lab/reset'].includes(command.type)){center=[0,0];halfSpan=3*state.geometry.radius;}
     if(command.type==='hand/frame'&&state.coordinates.view==='chart'){
-      const action=state.hand.action;if(!action||action.phase==='end'||(action.kind==='orbit'&&state.interaction.mode!=='orbit')){handDrag=null;}else if(!drag&&width&&height){
+      const action=state.hand.action;if(!action||action.phase==='end'||(action.kind==='orbit'&&state.interaction.mode!=='orbit')){if(handDrag?.kind==='draw')store.dispatch({type:'path/end',source:'hand'});handDrag=null;}else if(!drag&&width&&height){
         const x=action.x*width,y=action.y*height;
         if(action.phase==='begin'){
           const picked=pick(x,y);
@@ -119,7 +170,7 @@ export function bindChartView(root,store,getCoordinates,getModel=null) {
       }
     }
     const c=getCoordinates(state);
-    if(c!==lastCoordinates||state.display!==lastDisplay||state.coordinates!==lastView||state.geometry.radius!==lastRadius||['view/reset','lab/reset','parallel/set','parallel/path'].includes(command.type))invalidate();
+    if(c!==lastCoordinates||state.display!==lastDisplay||state.coordinates!==lastView||state.geometry.radius!==lastRadius||['view/reset','lab/reset','parallel/set','parallel/path','path/begin','path/append','path/end','path/finish','path/close','path/clear'].includes(command.type))invalidate();
     lastCoordinates=c;lastDisplay=state.display;lastView=state.coordinates;lastRadius=state.geometry.radius;
   }
   const observer=new ResizeObserver(()=>{const rect=canvas.getBoundingClientRect();width=rect.width;height=rect.height;const dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx?.setTransform(dpr,0,0,dpr,0,0);invalidate();});observer.observe(canvas);

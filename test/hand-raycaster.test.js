@@ -20,7 +20,6 @@ function harness(t) {
   const unsubscribe = store.subscribe(state => tangent.update(getModel(state), state.display));
   const unbind = bindRaycaster({ canvas, camera, controls, store, getModel, tangent });
   store.dispatch({ type: 'hand/status', status: 'tracking', message: 'Synthetic command test' });
-  t.mock.method(globalThis, 'cancelAnimationFrame', () => {}, { times: Infinity });
   t.after(() => {
     unbind(); unsubscribe();
     const geometries = new Set(), materials = new Set();
@@ -85,6 +84,25 @@ test('hand Transport mode changes only the initial parallel-vector angle', t => 
   assert.equal(h.controls.enabled,false);
   h.hand('end');
   assert.equal(h.controls.enabled,true);
+});
+
+test('hand Draw Path mode stores sphere positions and feeds the drawn-path transport preset', t => {
+  const h = harness(t);
+  h.store.dispatch({ type: 'interaction/mode', mode: 'draw' });
+  h.hand('begin', 0.5, 0.5);
+  h.hand('move', 0.53, 0.5);
+  h.hand('move', 0.56, 0.52);
+  h.hand('end');
+  const state = h.store.getState();
+  assert.ok(state.drawnPath.points.length >= 3);
+  assert.equal(state.drawnPath.status, 'captured');
+  state.drawnPath.points.forEach((point) =>
+    assert.ok(Math.abs(Math.hypot(...point) - state.geometry.radius) < 1e-9));
+  h.store.dispatch({ type: 'path/finish' });
+  assert.equal(h.store.getState().parallel.path, 'drawn');
+  const model = h.getModel(h.store.getState());
+  assert.equal(model.parallelTransport.status, 'completed');
+  assert.equal(model.parallelTransport.sourcePathStatus, 'completed');
 });
 
 test('pointer ownership interrupts a hand drag and prevents hand movement during orbit', t => {
