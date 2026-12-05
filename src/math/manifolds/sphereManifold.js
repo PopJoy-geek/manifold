@@ -27,7 +27,7 @@ export const sphereManifold = registerManifold({
   contains: ([theta, phi]) => Number.isFinite(phi) && theta > 1e-6 && theta < Math.PI - 1e-6,
   periodicCoordinates: [false, true],
   domain: { polesExcluded: true, poleMargin: 1e-6 },
-  experiments: ['geodesic', 'parallel-transport', 'holonomy', 'charts', 'drawn-path'],
+  experiments: ['geodesic', 'parallel-transport', 'holonomy', 'charts', 'drawn-path', 'curvature'],
   explanations: {},
   renderer: 'sphere',
 });

@@ -211,9 +211,23 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
       else appendDraw(event);
     }
   }
+  function releasePointer() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    pending = null;
+    const previous = gesture;
+    gesture = null;
+    activePointers.clear();
+    if (previous?.kind === 'draw') store.dispatch({ type: 'path/end', source: 'pointer' });
+    if (previous && canvas.hasPointerCapture(previous.pointerId)) canvas.releasePointerCapture(previous.pointerId);
+    controls.enabled = true;
+  }
   const unsubscribeHand = store.subscribe((state, command) => {
     if (command.type === 'hand/frame' || command.type === 'hand/status') handleHand(state.hand.action);
-    if (['view/reset', 'lab/reset', 'point/clear', 'camera/preset', 'interaction/mode', 'coordinates/chart', 'coordinates/view', 'parallel/path', 'manifold/select'].includes(command.type)) releaseHand();
+    if (['view/reset', 'lab/reset', 'point/clear', 'camera/preset', 'interaction/mode', 'coordinates/chart', 'coordinates/view', 'parallel/path', 'manifold/select'].includes(command.type)) {
+      releaseHand();
+      releasePointer();
+    }
   });
   // Capture precedes OrbitControls' bubbling listeners, avoiding camera drag
   // when a mathematical object is being manipulated.
@@ -221,12 +235,7 @@ export function bindRaycaster({ canvas, camera, controls, store, getModel, tange
   return () => {
     unsubscribeHand();
     releaseHand();
-    cancelAnimationFrame(frame);
     listeners.forEach(([name, listener]) => canvas.removeEventListener(name, listener, true));
-    if (gesture && canvas.hasPointerCapture(gesture.pointerId)) canvas.releasePointerCapture(gesture.pointerId);
-    pending = null;
-    gesture = null;
-    controls.enabled = true;
-    activePointers.clear();
+    releasePointer();
   };
 }

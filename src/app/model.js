@@ -34,8 +34,9 @@ function createDrawnCoordinateSamples(state, runtime, subdivisions = 10) {
     const end = coordinates[segment];
     const metric = runtime.metric.at(start).components;
     const delta = end.map((value, i) => value - start[i]);
-    const length = Math.sqrt(Math.max(0, inner(metric, delta, delta)));
-    const velocity = length > 1e-14 ? delta.map((value) => value / length) : delta.map(() => 0);
+    const length = Math.sqrt(inner(metric, delta, delta));
+    if (!(length > 0 && Number.isFinite(length))) throw new RangeError('Drawn path segment has invalid metric length.');
+    const velocity = delta.map(value => value / length);
     for (let step = segment === 1 ? 0 : 1; step <= subdivisions; step += 1) {
       const fraction = step / subdivisions;
       const point = start.map((value, i) => value + fraction * delta[i]);
@@ -45,7 +46,7 @@ function createDrawnCoordinateSamples(state, runtime, subdivisions = 10) {
         velocity,
         position: runtime.embedding(point),
         ambientVelocity: runtime.tangentVelocity(point, velocity),
-        speedSquared: inner(metric, velocity, velocity),
+        speedSquared: metricSpeedSquared(runtime, point, velocity),
       });
     }
     time += length;
@@ -78,7 +79,7 @@ function genericParallelTransport(state, runtime, pointModel, trajectory, drawnS
     Math.cos(state.parallel.angle) * value + Math.sin(state.parallel.angle) * (orthogonal[i] / length));
   const raw = solveParallelTransport({
     christoffel: runtime.christoffel,
-    curve: (time) => curve.at(curve.start + time),
+    curve,
     initialVector,
     duration: curve.end - curve.start,
     stepSize: 0.01,

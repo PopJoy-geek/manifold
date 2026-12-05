@@ -4,9 +4,6 @@ import { registerManifold } from './registry.js';
  * Hyperbolic paraboloid
  *
  * X(u,v) = (u, v, (u^2 - v^2) / (2a)).
- *
- * This module is intentionally not imported by the production manifold
- * selector until the Stage 3 interactive scene is implemented.
  */
 export const saddleManifold = registerManifold({
   id: 'saddle',
@@ -51,7 +48,7 @@ export const saddleManifold = registerManifold({
     renderWindow: [-4, 4, -4, 4],
     renderWindowIsMathematicalBoundary: false,
   },
-  experiments: ['geodesic', 'parallel-transport', 'curvature'],
+  experiments: ['geodesic', 'parallel-transport', 'curvature', 'drawn-path', 'holonomy'],
   explanations: {},
   renderer: 'saddle',
 });

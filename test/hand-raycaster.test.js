@@ -192,3 +192,17 @@ test('switching away from Sphere releases a latched pinch before further hand mo
   assert.equal(h.store.getState().point, null);
   assert.equal(h.store.getState().interaction.message, message);
 });
+
+test('Reset Lab releases an active sphere pointer edit and ignores its later pointerup', t => {
+  const h = harness(t);
+  h.store.dispatch({ type: 'interaction/mode', mode: 'point' });
+  const event = { button: 0, pointerId: 1, clientX: 400, clientY: 400,
+    preventDefault() {}, stopImmediatePropagation() {} };
+  h.listeners.get('pointerdown')(event);
+  assert.ok(h.store.getState().point);
+  assert.equal(h.controls.enabled, false);
+  h.store.dispatch({ type: 'lab/reset' });
+  assert.equal(h.controls.enabled, true);
+  h.listeners.get('pointerup')({ ...event, type: 'pointerup' });
+  assert.equal(h.store.getState().point, null);
+});

@@ -220,19 +220,21 @@ export function parallelTransportSpherePath({
   const closureDistance = distance(start, end);
   const closedTolerance = 1e-7 * Math.max(1, radius);
   const closed = closureDistance <= closedTolerance;
-  const angle = closed && transported.length
+  const transportCompleted = status === 'completed';
+  const sourcePathCompleted = sourcePathStatus === 'completed';
+  const completeLoop = closed && sourcePathCompleted;
+  const angle = completeLoop && transportCompleted && transported.length
+    && Math.hypot(...initialAmbientVector) > 0 && Math.hypot(...transported.at(-1).vector) > 0
     ? signedParallelTransportAngle(initialAmbientVector, transported.at(-1).vector, start)
     : null;
-  const area = closed && path.path.length >= 3
+  const area = completeLoop && path.path.length >= 3
     ? signedSphericalPolygonArea({ positions: path.path.map((sample) => sample.position), radius })
-    : closed
+    : completeLoop
       ? { solidAngle: 0, signedArea: 0, absoluteArea: 0, areaOverRadiusSquared: 0 }
       : null;
   const holonomyDifferenceModuloTwoPi = angle === null || area === null
     ? null
     : angleDifferenceModuloTwoPi(angle, area.areaOverRadiusSquared);
-  const transportCompleted = status === 'completed';
-  const sourcePathCompleted = sourcePathStatus === 'completed';
   const initialNormSquared = transported[0]?.normSquared ?? null;
   const finalNormSquared = transported.at(-1)?.normSquared ?? initialNormSquared;
   const maxAbsoluteNormDrift = initialNormSquared === null

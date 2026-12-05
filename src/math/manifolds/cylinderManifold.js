@@ -24,7 +24,7 @@ export const cylinderManifold = registerManifold({
   contains: ([theta, z]) => Number.isFinite(theta) && Number.isFinite(z),
   periodicCoordinates: [true, false],
   domain: { periodicAngular: true, axialUnbounded: true, renderHeightParameter: 'height' },
-  experiments: ['geodesic', 'parallel-transport', 'drawn-path', 'seam', 'intrinsic-extrinsic'],
+  experiments: ['geodesic', 'parallel-transport', 'drawn-path', 'seam', 'intrinsic-extrinsic', 'curvature', 'holonomy'],
   explanations: {},
   renderer: 'cylinder',
 });

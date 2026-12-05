@@ -134,3 +134,17 @@ test('moving P across the cylinder seam follows P even with a saved path on the 
   }
   assert.equal(h.store.getState().drawnPath, saved);
 });
+
+test('generic camera presets aim along the selected axis and reset restores perspective', t => {
+  const h = mount(t, 'torus');
+  const initial = h.observed.camera.position.clone();
+  h.send('camera/preset', { preset: 'Front' });
+  h.settle();
+  assert.ok(h.observed.camera.position.clone().normalize().distanceTo(new Vector3(0, -1, 0)) < 1e-6);
+  h.send('camera/preset', { preset: 'Top' });
+  h.settle();
+  assert.ok(h.observed.camera.position.clone().normalize().z > 0.999);
+  h.send('view/reset');
+  h.settle();
+  assert.ok(initial.distanceTo(h.observed.camera.position) < 1e-8);
+});

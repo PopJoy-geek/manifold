@@ -149,7 +149,8 @@ export function solveGenericGeodesic({
       stepSize,
       initialSpeedSquared,
       maxAbsoluteSpeedSquaredDrift: samples.length ? maxSpeedDrift : null,
-      maxRelativeSpeedSquaredDrift: samples.length ? maxRelativeDrift : null,
+      maxRelativeSpeedSquaredDrift: samples.length && (initialSpeedSquared !== 0 || initialVelocity.every(v => v === 0))
+        ? maxRelativeDrift : null,
     },
   });
   try {

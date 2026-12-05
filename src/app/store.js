@@ -76,7 +76,8 @@ function reduce(state, command) {
         throw new RangeError(`${specification.label} must be between ${specification.min} and ${specification.max}.`);
       }
       const nextParameters = Object.freeze({ ...state.geometry.parameters, [command.key]: command.value });
-      if (definition.validateParameters) definition.validateParameters(nextParameters);
+      const runtime = createManifoldRuntime(state.manifoldId, nextParameters);
+      if (state.point) runtime.metric.at(state.point.coordinates);
       return {
         ...state,
         geometry: Object.freeze({
@@ -135,7 +136,8 @@ function reduce(state, command) {
     case 'point/coordinates': {
       if (sphereState(state)) throw new RangeError('Sphere points use spherical coordinates.');
       const runtime = createManifoldRuntime(state.manifoldId, state.geometry.parameters);
-      const coordinates = runtime.validateCoordinates(command.coordinates);
+      runtime.metric.at(command.coordinates);
+      const coordinates = command.coordinates;
       return { ...state, point: Object.freeze({ coordinates: Object.freeze([...coordinates]) }),
         interaction: interaction(state, { selectedObject: 'Point P', message: 'Point selected from manifold coordinates.' }) };
     }

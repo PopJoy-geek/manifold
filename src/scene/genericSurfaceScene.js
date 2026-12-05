@@ -612,8 +612,14 @@ export function createGenericSurfaceScene(container, store, getModel,
     geodesic.update(model, state.display.geodesic);
     parallel.update(model, state.display);
     drawnPath.update(state);
-    if (['view/reset', 'lab/reset'].includes(command.type)) {
-      camera.position.set(6, -8, 6);
+    if (['camera/preset', 'view/reset', 'lab/reset'].includes(command.type)) {
+      controls.enableDamping = false;
+      controls.update();
+      controls.enableDamping = true;
+      const distance = camera.position.distanceTo(controls.target);
+      if (state.camera.preset === 'Front') camera.position.set(0, -distance, 0);
+      else if (state.camera.preset === 'Top') camera.position.set(0, -0.0001, distance);
+      else camera.position.set(6, -8, 6);
       controls.target.set(0, 0, 0);
       controls.update();
     }
@@ -664,6 +670,7 @@ export function createGenericSurfaceScene(container, store, getModel,
       materials.forEach((material) => { material.map?.dispose(); material.dispose(); });
       renderer.dispose();
       renderer.domElement.remove();
+      renderer.forceContextLoss?.();
     },
   };
 }

@@ -18,19 +18,21 @@ export function metricSignedAngle(initialVector, finalVector, metric) {
     throw new TypeError('A two-dimensional metric is required for a signed holonomy angle.');
   }
   metric.forEach((row, i) => assertFiniteArray(row, 2, `metric row ${i}`));
-  const initialNormSquared = bilinearForm(metric, initialVector, initialVector);
-  const finalNormSquared = bilinearForm(metric, finalVector, finalVector);
-  if (!(initialNormSquared > 0) || !(finalNormSquared > 0)) {
-    throw new RangeError('Holonomy angle requires non-null initial and final vectors.');
+  // The angle is homogeneous in each vector and in the metric. Scale local
+  // copies before multiplying so even extreme magnitudes retain their angle.
+  const initialScale = Math.max(...initialVector.map(Math.abs));
+  const finalScale = Math.max(...finalVector.map(Math.abs));
+  if (!initialScale || !finalScale) throw new RangeError('Holonomy angle requires non-null vectors.');
+  const scale = Math.max(...metric.flat().map(Math.abs));
+  if (!scale) throw new RangeError('Holonomy requires a positive-definite metric.');
+  const g = metric.map(row => row.map(entry => entry / scale));
+  const det = determinant(g);
+  if (!(g[0][0] > 0 && det > 0)) {
+    throw new RangeError('Holonomy requires a positive-definite metric.');
   }
-  const det = determinant(metric);
-  if (!(det > 0) || !Number.isFinite(det)) {
-    throw new RangeError('A positively oriented Riemannian metric is required for signed holonomy.');
-  }
-  const denominator = Math.sqrt(initialNormSquared * finalNormSquared);
-  const dot = bilinearForm(metric, initialVector, finalVector);
-  const orientedArea = initialVector[0] * finalVector[1] - initialVector[1] * finalVector[0];
-  return Math.atan2(Math.sqrt(det) * orientedArea / denominator, dot / denominator);
+  const a = initialVector.map(value => value / initialScale);
+  const b = finalVector.map(value => value / finalScale);
+  return Math.atan2(Math.sqrt(det) * (a[0] * b[1] - a[1] * b[0]), bilinearForm(g, a, b));
 }
 
 function pathPeriodicity(runtime) {

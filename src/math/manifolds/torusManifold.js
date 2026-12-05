@@ -7,9 +7,7 @@ const TAU = 2 * Math.PI;
  *
  * X(u,v) = ((R + r cos v) cos u, (R + r cos v) sin u, r sin v).
  *
- * Both coordinates are 2π-periodic. This module is intentionally not imported
- * by the production manifold selector until the Stage 5 interactive scene is
- * implemented.
+ * Both coordinates are 2π-periodic.
  */
 export const torusManifold = registerManifold({
   id: 'torus',
@@ -65,7 +63,7 @@ export const torusManifold = registerManifold({
     unbounded: false,
     ringTorusOnly: true,
   },
-  experiments: ['geodesic', 'parallel-transport', 'holonomy', 'curvature', 'periodicity'],
+  experiments: ['geodesic', 'parallel-transport', 'holonomy', 'curvature', 'periodicity', 'drawn-path'],
   explanations: {},
   renderer: 'torus',
 });

@@ -211,7 +211,6 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     root.querySelector('[data-visualization-control]').hidden = !sphere;
     root.querySelector('[data-chart-panel]').hidden = !sphere || state.coordinates.view === 'sphere';
     root.querySelector('.transformation-panel').hidden = !sphere;
-    root.querySelectorAll('[data-depth-control], [data-coordinate-system-control]').forEach(() => {});
     const radiusControls = root.querySelectorAll('[data-radius-control]');
     radiusControls.forEach((element) => { element.hidden = !['sphere', 'cylinder'].includes(state.manifoldId); });
     const shapeControls = root.querySelectorAll('[data-shape-control]');
@@ -327,7 +326,7 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     if (model) {
       const path = model.trajectory;
       status = path.status === 'completed' ? (model.speed === 0 ? 'Stationary · zero velocity' : state.geodesic.duration === 0 ? 'Initial point only · duration 0' : `Completed · ${path.diagnostics.steps} steps`) : `Stopped · ${path.status}`;
-      detail = path.status === 'completed' ? `t = ${path.diagnostics.integratedDuration.toFixed(3)}. Relative speed² drift: ${path.diagnostics.maxRelativeSpeedSquaredDrift.toExponential(1)}.` : `t = ${path.diagnostics.integratedDuration.toFixed(3)} / ${state.geodesic.duration}. ${path.message}`;
+      detail = path.status === 'completed' ? `t = ${path.diagnostics.integratedDuration.toFixed(3)}. Relative speed² drift: ${path.diagnostics.maxRelativeSpeedSquaredDrift?.toExponential(1) ?? 'n/a'}.` : `t = ${path.diagnostics.integratedDuration.toFixed(3)} / ${state.geodesic.duration}. ${path.message}`;
     }
     setText('[data-solver-status]', status);
     setText('[data-solver-detail]', detail);

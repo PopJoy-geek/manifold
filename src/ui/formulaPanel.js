@@ -68,19 +68,19 @@ export function inspectorValues(model, radius) {
     : false;
   const transportFields = transport ? {
     parallelAngle: tex`\theta_P\approx ${formatNumber(model.parallelAngle)}\ \mathrm{rad}\quad({${formatNumber(model.parallelAngle * 180 / Math.PI)}}^\circ)`,
-    parallelStatus: tex`\operatorname{${transport.status}}\quad ${transport.closed ? '\mathrm{closed}' : '\mathrm{open}'}`,
+    parallelStatus: tex`\operatorname{${transport.status}}\quad ${transport.closed ? tex`\mathrm{closed}` : tex`\mathrm{open}`}`,
     holonomy: closedHolonomy
       ? tex`\Omega\approx {${formatNumber(transport.holonomyDegrees)}}^\circ\quad(${formatNumber(transport.holonomyAngle)}\ \mathrm{rad})`
       : transport.closed
         ? tex`\text{Holonomy unavailable for the partial result}`
         : tex`\text{Not defined for an open path}`,
-    signedArea: transport.closed
+    signedArea: Number.isFinite(transport.signedArea) && Number.isFinite(transport.areaOverRadiusSquared)
       ? tex`A\approx ${formatNumber(transport.signedArea)},\quad A/R^2\approx ${formatNumber(transport.areaOverRadiusSquared)}`
       : tex`\text{Requires a closed path}`,
-    areaRatio: transport.closed
+    areaRatio: Number.isFinite(transport.solidAngle)
       ? tex`\Omega_A\approx ${formatNumber(transport.solidAngle)}`
       : tex`\text{Requires a closed path}`,
-    holonomyDifference: transport.closed
+    holonomyDifference: Number.isFinite(transport.holonomyDifferenceModuloTwoPi)
       ? tex`\Delta_{2\pi}\approx ${formatNumber(transport.holonomyDifferenceModuloTwoPi)}`
       : tex`\text{Requires a closed path}`,
   } : {
@@ -228,6 +228,14 @@ export function manifoldFormulaSections(manifoldId) {
   }
   const plane = manifoldId === 'plane';
   const replacements = {
+    parallel: {
+      reference: FORMULA_SECTIONS.find(section => section.id === 'parallel').reference,
+      note: 'The shared transport solver measures vectors in the surface coordinate basis.',
+    },
+    holonomy: {
+      reference: [tex`\Omega=\operatorname{angle}_g(V(0),V(T)),\quad \gamma(0)=\gamma(T)`],
+      note: 'A completed closed path on the Euclidean plane or flat cylinder preserves the vector orientation.',
+    },
     coordinates: {
       title: plane ? 'Cartesian Coordinates' : 'Cylindrical Coordinates',
       symbol: plane ? '(x, y)' : '(θ, z)',

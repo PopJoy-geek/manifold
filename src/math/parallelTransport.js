@@ -66,7 +66,16 @@ export function solveParallelTransport({
   if (!Array.isArray(initialVector) || initialVector.length === 0) {
     throw new TypeError('initialVector must be a non-empty array.');
   }
-  const evaluate = curveEvaluator(curve);
+  const piecewise = typeof curve?.atSegment === 'function' && Array.isArray(curve.samples);
+  let segment = 0;
+  let segmentStep = 0;
+  // Keep all four stages on the same side of a corner, including k4.
+  const evaluate = piecewise && curve.samples.length > 1
+    ? time => curve.atSegment(segment, curve.start + time)
+    : curveEvaluator(curve);
+  if (piecewise && duration !== curve.end - curve.start) {
+    throw new RangeError('Piecewise transport duration must match the sampled path.');
+  }
   const atStart = evaluateCurve(evaluate, 0, initialVector.length);
   const initial = [...initialVector];
   assertFiniteArray(initial, atStart.coordinates.length, 'initial vector');
@@ -84,6 +93,7 @@ export function solveParallelTransport({
       sum + component * g[i].reduce((rowSum, entry, j) => rowSum + entry * value[j], 0), 0);
   };
   const initialNormSquared = normSquared(atStart.coordinates, vector);
+  if (initialNormSquared !== null) assertFinite(initialNormSquared, 'initial metric norm squared');
   let maxNormDrift = 0;
   const samples = [{
     ...atStart,
@@ -106,9 +116,11 @@ export function solveParallelTransport({
   }
   for (let index = 0; time < duration; index += 1) {
     if (index >= maxSteps) return finish('step-limit', 'Maximum number of transport steps reached.');
-    const scheduledTime = (index + 1) * stepSize;
-    const nextTime = scheduledTime >= duration || duration - scheduledTime <= 4 * Number.EPSILON * duration
-      ? duration
+    const start = piecewise ? curve.samples[segment].time - curve.start : 0;
+    const end = piecewise ? curve.samples[segment + 1].time - curve.start : duration;
+    const scheduledTime = start + (++segmentStep) * stepSize;
+    const nextTime = scheduledTime >= end || end - scheduledTime <= 4 * Number.EPSILON * Math.abs(end)
+      ? end
       : scheduledTime;
     const h = nextTime - time;
     if (time + h === time) return finish('numerical-failure', 'Step is too small to advance floating-point time.');
@@ -121,15 +133,20 @@ export function solveParallelTransport({
           stageVector,
         );
       };
-      vector = rk4Vector(step, h, time, vector);
+      const candidate = rk4Vector(step, h, time, vector);
+      const point = evaluateCurve(evaluate, nextTime, candidate.length);
+      const nextNorm = normSquared(point.coordinates, candidate);
+      if (nextNorm !== null) assertFinite(nextNorm, 'transported metric norm squared');
+      const drift = nextNorm === null ? 0 : assertFinite(Math.abs(nextNorm - initialNormSquared), 'metric norm drift');
+      vector = candidate;
       time = nextTime;
-      const point = evaluateCurve(evaluate, time, vector.length);
-      const nextNorm = normSquared(point.coordinates, vector);
+      if (piecewise && nextTime === end) {
+        segment++;
+        segmentStep = 0;
+      }
       const pointSample = { ...point, time, vector: [...vector], normSquared: nextNorm };
       samples.push(pointSample);
-      if (initialNormSquared !== null && nextNorm !== null) {
-        maxNormDrift = Math.max(maxNormDrift, Math.abs(nextNorm - initialNormSquared));
-      }
+      maxNormDrift = Math.max(maxNormDrift, drift);
     } catch (error) {
       if (error instanceof RangeError) return finish('numerical-failure', error.message);
       throw error;

@@ -307,7 +307,15 @@ export function bindMathHelp(root, store) {
     currentKey = key;
     field('topic').value = key;
     const state = store.getState();
-    field('context').textContent = language === 'zh'
+    const surface = {
+      plane: ['欧氏平面 (x, y)', 'Euclidean plane (x, y)'],
+      cylinder: ['圆柱面 (θ, z)', 'Cylinder (θ, z)'],
+      saddle: ['鞍面 (u, v)', 'Saddle (u, v)'],
+      torus: ['环面 (u, v)', 'Torus (u, v)'],
+    }[state.manifoldId];
+    field('context').textContent = surface
+      ? (language === 'zh' ? `当前坐标：${surface[0]} · 三维视图` : `Coordinates: ${surface[1]} · 3D view`)
+      : language === 'zh'
       ? `当前坐标：${state.coordinates.chart === 'spherical' ? '球坐标 θ/φ' : '立体投影 u/v'} · 当前视图：${{sphere:'3D 球面',chart:'2D 坐标图',split:'分屏'}[state.coordinates.view]}`
       : `Coordinates: ${state.coordinates.chart === 'spherical' ? 'Spherical θ/φ' : 'Stereographic u/v'} · View: ${{sphere:'3D Sphere',chart:'2D Coordinate Chart',split:'Split View'}[state.coordinates.view]}`;
     dialog.querySelector('#math-help-title').textContent = item.title;

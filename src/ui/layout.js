@@ -1,3 +1,4 @@
+import packageInfo from '../../package.json' with { type: 'json' };
 const sphereIcon = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="15"/><ellipse cx="20" cy="20" rx="7" ry="15"/><ellipse cx="20" cy="20" rx="15" ry="6"/><path d="M5 20h30M20 5v30"/></svg>`;
 
 import { FORMULA_SECTIONS } from './formulaPanel.js';
@@ -18,7 +19,7 @@ function inspectorSection(section) {
     <p class="formula-note">${section.note}</p>${helpButton(helpId)}
     ${local ? '<p class="formula-empty" data-point-empty>Select P to evaluate here.</p>' : ''}
     <div class="formula-values" ${local ? 'data-point-values hidden' : ''}>
-      <span class="formula-caption">${local ? 'AT P · t = 0' : 'CURRENT SPHERE'}</span>
+      <span class="formula-caption">${local ? 'AT P · t = 0' : 'CURVATURE'}</span>
       ${section.fields.map((key) => `<div class="formula-row" data-formula="${key}" tabindex="0" role="region" aria-label="${section.title} current ${key}"></div>${FIELD_HELP[key] ? helpButton(FIELD_HELP[key], {angles:"坐标说明",position:"X(P) 是什么？",velocity:"速度分量",speed:"模长是什么？",acceleration:"加速度是什么？",parallelAngle:"平行向量初方向",parallelStatus:"平行移动状态",holonomy:"和乐角",signedArea:"有符号球面面积",areaRatio:"面积除以 R²",holonomyDifference:"和乐角与曲率面积之差"}[key]) : ""}`).join('')}
     </div>
   </details>`;
@@ -28,7 +29,7 @@ export function mountLayout(root) {
   root.innerHTML = `
     <header class="app-header">
       <a class="brand" href="./" aria-label="MANIFOLD home"><span class="brand-mark">${sphereIcon}</span><span>MANIFOLD<span class="brand-subtitle">RIEMANNIAN GEOMETRY LABORATORY</span></span></a>
-      <div class="header-meta"><span class="version">v1.3.1</span><span class="foundation-badge">v1.3.1 <span>/</span> Unified Gestures</span></div>
+      <div class="header-meta"><span class="version">v${packageInfo.version}</span></div>
     </header>
     <main class="workspace">
       <aside class="sidebar" aria-label="Laboratory controls">
@@ -39,7 +40,7 @@ export function mountLayout(root) {
           <div class="geometry-card"><span class="geometry-icon">${sphereIcon}</span><div><strong data-manifold-name>2-sphere</strong><span data-manifold-description>Round sphere · S²</span></div><span class="selection-dot" aria-hidden="true"></span></div>
           <div class="property" data-radius-control><label for="radius">Radius <i>R</i></label><span class="fixed-tag" data-radius-range>0.5–2.5</span></div>
           <div class="fixed-value" data-radius-control><input id="radius" name="radius" type="number" min="0.5" max="2.5" step="any" aria-describedby="radius-help" value="1" /><span>unit</span></div>
-          <p class="field-help" id="radius-help">Edit R with the input. Two-hand gestures zoom the camera; they do not change geometry.</p>${helpButton("sphere", "球面与半径说明")}
+          <p class="field-help" data-radius-control id="radius-help">Edit R with the input. Two-hand gestures zoom the camera; they do not change geometry.</p><span data-sphere-controls>${helpButton("sphere", "球面与半径说明")}</span>
           <div class="property" data-shape-control><label for="shapeParameter">Shape parameter <i>a</i></label><span class="fixed-tag" data-shape-range>0.1–10</span></div>
           <div class="fixed-value" data-shape-control><input id="shapeParameter" name="shapeParameter" type="number" min="0.1" max="10" step="any" value="1" /><span>a</span></div>
           <p class="field-help" data-shape-control>Edit a to change the Saddle curvature and geometry. Camera zoom never changes a.</p>${helpButton("saddle", "鞍面与形状参数说明")}
@@ -53,7 +54,7 @@ export function mountLayout(root) {
           <label class="number-label" data-coordinate-system-control>Coordinate system<select name="coordinate-system" data-coordinate-system><option value="spherical">Spherical Coordinates</option><option value="stereographic">Stereographic Coordinates</option></select></label>
           <div class="help-links">${helpButton("spherical", "球坐标说明")}${helpButton("stereographic", "立体投影说明")}</div>
           <label class="number-label" data-visualization-control>Visualization<select name="visualization" data-visualization><option value="sphere">3D Sphere</option><option value="chart">2D Coordinate Chart</option><option value="split">Split View</option></select></label>
-          ${helpButton("coordinates", "坐标系与显示方式有什么区别？")}<p class="field-help" data-chart-limitation>Spherical coordinates have pole singularities and a periodic longitude seam; the sphere is smooth.</p>
+          ${helpButton("coordinates", "坐标系与显示方式有什么区别？")}<p class="field-help" data-chart-limitation data-sphere-controls>Spherical coordinates have pole singularities and a periodic longitude seam; the sphere is smooth.</p>
         </section>
         <section class="tool-section">
           <div class="section-heading"><h2>Point <i>P</i></h2><span class="panel-meta" data-point-status>NOT SELECTED</span></div>
@@ -69,7 +70,7 @@ export function mountLayout(root) {
             <div class="number-pair"><label><span data-generic-coordinate-label="0">x</span><input name="coordinate0" type="number" step="any" value="0" required /></label><label><span data-generic-coordinate-label="1">y</span><input name="coordinate1" type="number" step="any" value="0" required /></label></div>
             <button class="action-button" type="submit">Apply coordinates</button>
           </form>
-          <p class="field-help">Click the sphere to select. Drag the gold point to move it.</p>${helpButton("point", "点 P 与位置说明")}
+          <p class="field-help">Click the surface to select. Drag the gold point to move it.</p>${helpButton("point", "点 P 与位置说明")}
         </section>
         <section class="tool-section">
           <div class="section-heading"><h2>Tangent Vector</h2><span class="panel-meta">AT P</span></div>
@@ -81,7 +82,7 @@ export function mountLayout(root) {
         <section class="tool-section">
           <div class="section-heading"><h2>Geodesic</h2><span class="panel-meta">RK4</span></div>
           <label class="number-label">Affine duration<input name="duration" data-duration type="number" min="0" max="20" step="any" value="6" /></label>
-          <p class="field-help">Fixed step 0.01. Recomputed when R, P or v changes.</p>
+          <p class="field-help">Fixed step 0.01. Recomputed when geometry, P or v changes.</p>
           <p class="solver-status" data-solver-status role="status">Select P to trace a geodesic.</p>
           <p class="field-help" data-solver-detail></p><div class="help-links">${helpButton("geodesic", "测地线说明")}${helpButton("time", "仿射时长")}${helpButton("rk4", "RK4 与误差")}</div>
         </section>
@@ -91,14 +92,14 @@ export function mountLayout(root) {
           <div class="button-pair"><button type="button" class="action-button" data-path-finish disabled>Finish path</button><button type="button" class="quiet-button" data-path-close disabled>Close path</button><button type="button" class="quiet-button" data-path-clear disabled>Clear path</button></div>
           <p class="field-help" data-drawn-path-status>Choose Draw Path, then drag on the sphere. Captured points are actual sphere positions.</p>
           <label class="number-label">Initial vector angle · degrees<input name="parallel-angle" data-parallel-angle type="number" min="0" max="360" step="any" value="90" disabled /></label>
-          <p class="field-help">Measured in the tangent plane from the current path tangent. The latitude loop closes around the polar axis and makes its nonzero holonomy observable.</p>
+          <p class="field-help">Measured in the tangent plane from the current path tangent. Positive angles follow the oriented tangent basis.</p>
           <p class="solver-status" data-transport-status role="status">Select P and a nonzero tangent to transport.</p>
           <p class="field-help" data-transport-detail></p>
           <div class="help-links">${helpButton("parallelTransport", "平行移动是什么？")}${helpButton("holonomy", "和乐角是什么？")}${helpButton("charts", "为什么需要重叠坐标图？")}</div>
         </section>
         <section class="tool-section display-section">
           <div class="section-heading"><h2>Display</h2><span class="panel-meta">LAYERS</span></div>
-          <label class="toggle-row"><span><span class="layer-dot surface-dot"></span>Sphere surface</span><input type="checkbox" role="switch" name="display-surface" data-display="surface" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("sphere", "解释此图层")}
+          <label class="toggle-row"><span><span class="layer-dot surface-dot"></span>Surface</span><input type="checkbox" role="switch" name="display-surface" data-display="surface" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("embedding", "解释此图层")}
           <label class="toggle-row"><span><span class="layer-dot grid-dot"></span>Coordinate grid</span><input type="checkbox" role="switch" name="display-grid" data-display="grid" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("grid", "解释此图层")}
           <label class="toggle-row"><span><span class="layer-dot axes-dot"></span>Coordinate axes</span><input type="checkbox" role="switch" name="display-axes" data-display="axes" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("axes", "解释此图层")}
           <label class="toggle-row"><span><span class="layer-dot grid-dot"></span>Tangent plane</span><input type="checkbox" role="switch" name="display-tangentPlane" data-display="tangentPlane" checked /><span class="switch" aria-hidden="true"></span></label>${helpButton("plane", "解释此图层")}
@@ -114,10 +115,10 @@ export function mountLayout(root) {
           <p class="field-help" data-hand-detail role="status">Camera is off.</p>
           <div class="hand-preview" data-hand-preview hidden><video data-hand-video autoplay muted playsinline aria-label="Mirrored camera preview"></video><canvas data-hand-landmarks aria-label="Detected hand landmarks"></canvas></div>
           <p class="field-help" data-hand-count></p>
-          <p class="field-help">Point with your index finger. Open your hand, then pinch to grab the sphere or orange handle. Use Edit v for easier vector editing.</p>
+          <p class="field-help">Point with your index finger. Open your hand, then pinch to grab a point or the vector handle. Use Edit v for easier vector editing.</p>
           <p class="field-help">Rotate: select Orbit, show one open palm with fingers extended for a moment, then move your hand. A green ring means rotation is active. Curl your middle, ring and little fingers to stop.</p>
           <p class="field-help">Show two hands and spread them to zoom in, or bring them together to zoom out. In 2D this zooms the coordinate chart. Move either hand out of view to finish.</p>
-          <p class="field-help">Draw Path mode uses the same single pinch stream: pinch and drag on the sphere, release, then use Finish path or Close path. No second MediaPipe instance is created.</p>
+          <p class="field-help">Draw Path mode uses the same single pinch stream: pinch and drag on the surface, release, then use Finish path or Close path. No second MediaPipe instance is created.</p>
         </section>
         <div class="sidebar-foot"><button class="quiet-button" data-lab-reset>Reset lab</button></div>
       </aside>

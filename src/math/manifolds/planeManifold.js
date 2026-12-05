@@ -21,7 +21,7 @@ export const planeManifold = registerManifold({
   contains: ([x, y]) => Number.isFinite(x) && Number.isFinite(y),
   periodicCoordinates: [false, false],
   domain: { unbounded: true, renderWindow: [-5, 5, -5, 5] },
-  experiments: ['geodesic', 'parallel-transport', 'drawn-path', 'curvature'],
+  experiments: ['geodesic', 'parallel-transport', 'drawn-path', 'curvature', 'holonomy'],
   explanations: {},
   renderer: 'plane',
 });

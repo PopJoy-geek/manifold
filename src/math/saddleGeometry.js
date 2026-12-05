@@ -6,19 +6,18 @@ function quadraticRoots(A, B, C) {
   const a = A / scale;
   const b = B / scale;
   const c = C / scale;
-  const linearTolerance = 1e-12 * Math.max(Math.abs(a), Math.abs(c), 1);
-  if (Math.abs(a) <= linearTolerance) {
-    if (Math.abs(b) <= linearTolerance) return [];
+  if (a === 0) {
+    if (b === 0) return [];
     return [-c / b];
   }
   const discriminant = b * b - 4 * a * c;
-  if (discriminant < 0) return [];
-  if (discriminant <= 1e-12 * Math.max(b * b, Math.abs(4 * a * c), 1)) {
+  const roundoff = 4 * Number.EPSILON * (b * b + Math.abs(4 * a * c));
+  if (discriminant < -roundoff) return [];
+  if (Math.abs(discriminant) <= roundoff) {
     return [-b / (2 * a)];
   }
   const root = Math.sqrt(discriminant);
-  const q = -(b + Math.sign(b) * root) / 2;
-  if (Math.abs(q) <= 1e-14) return [];
+  const q = -(b + (b < 0 ? -root : root)) / 2;
   const first = q / a;
   const second = c / q;
   return [Math.min(first, second), Math.max(first, second)];

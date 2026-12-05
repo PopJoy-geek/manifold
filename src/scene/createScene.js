@@ -181,6 +181,7 @@ export function createScene(container, store, getModel) {
       materials.forEach((material) => { material.map?.dispose(); material.dispose(); });
       renderer.dispose();
       renderer.domElement.remove();
+      renderer.forceContextLoss?.();
     },
   };
 }
