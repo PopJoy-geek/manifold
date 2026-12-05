@@ -14,6 +14,12 @@ export const MATH_HELP_EN = {
     plain: 'It is shaped like a horse saddle: one direction bends upward and the other bends downward. The parameter a controls the bending scale; larger a makes the surface near the origin flatter.',
     lab: 'Changing a updates the surface mesh, normals, metric, Christoffel symbols, curvature, geodesic and parallel transport together. Tangent vectors must be mapped through the embedding differential. The u and v directions are generally not perpendicular.',
   },
+  torus: {
+    title: 'Torus and radii · T² / R,r',
+    definition: 'The standard ring torus is defined by X(u,v) = ((R+r cos v) cos u, (R+r cos v) sin u, r sin v), with R > r > 0. Both coordinates u and v are 2π-periodic, so the mathematical domain is the product S¹×S¹.',
+    plain: 'It is shaped like a donut surface. The coordinate u travels around the large circle, while v travels around the tube cross-section. Both angles return to the same physical point after one turn, but continuous coordinates remember how many turns were made.',
+    lab: 'Moving P or drawing a path across the u or v seam preserves continuous unwrapped coordinates rather than resetting them to the principal interval. Closed paths therefore retain two independent winding numbers.',
+  },
   coordinates: {
     title: 'Coordinate charts and systems',
     definition: 'A coordinate chart smoothly identifies a region of a surface with an open region of the plane, with a smooth inverse. Two numbers label each point in that region. Coordinate transformations relate different descriptions of the same point.',

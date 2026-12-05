@@ -91,6 +91,14 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     store.dispatch({ type: 'geometry/parameter', key: 'a', value: input.valueAsNumber });
     input.value = Number(store.getState().geometry.parameters.a.toPrecision(5));
   });
+  on('#torusR', 'change', (input) => {
+    store.dispatch({ type: 'geometry/parameter', key: 'R', value: input.valueAsNumber });
+    input.value = Number(store.getState().geometry.parameters.R.toPrecision(5));
+  });
+  on('#torusr', 'change', (input) => {
+    store.dispatch({ type: 'geometry/parameter', key: 'r', value: input.valueAsNumber });
+    input.value = Number(store.getState().geometry.parameters.r.toPrecision(5));
+  });
   on('[data-manifold-height]', 'change', (input) => {
     store.dispatch({ type: 'geometry/parameter', key: 'height', value: input.valueAsNumber });
     input.value = Number(store.getState().geometry.parameters.height.toPrecision(5));
@@ -173,6 +181,7 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
       plane: 'E²',
       cylinder: 'S¹ × ℝ',
       saddle: 'z = (u² − v²) / 2a',
+      torus: 'T²',
     }[state.manifoldId]);
     setText('[data-manifold-name]', definition.name.en);
     setText('[data-manifold-description]', {
@@ -180,6 +189,7 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
       plane: 'Euclidean plane · E²',
       cylinder: 'Flat cylinder · S¹ × ℝ',
       saddle: 'Hyperbolic paraboloid · K < 0',
+      torus: 'Ring torus · T²',
     }[state.manifoldId]);
     setText('[data-workspace-title]', `${definition.name.en} workspace`);
     setText('[data-scene-eyebrow]', `GEOMETRY / ${definition.name.en.toUpperCase()}`);
@@ -188,6 +198,7 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
       plane: 'The plane<span>.</span>',
       cylinder: 'The cylinder<span>.</span>',
       saddle: 'The saddle<span>.</span>',
+      torus: 'The torus<span>.</span>',
     }[state.manifoldId];
     setText('[data-scene-description]', sphere
       ? 'Select a point. Follow its direction.'
@@ -205,6 +216,8 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     radiusControls.forEach((element) => { element.hidden = !['sphere', 'cylinder'].includes(state.manifoldId); });
     const shapeControls = root.querySelectorAll('[data-shape-control]');
     shapeControls.forEach((element) => { element.hidden = state.manifoldId !== 'saddle'; });
+    const torusControls = root.querySelectorAll('[data-torus-control]');
+    torusControls.forEach((element) => { element.hidden = state.manifoldId !== 'torus'; });
     const heightControls = root.querySelectorAll('[data-height-control]');
     heightControls.forEach((element) => { element.hidden = state.manifoldId !== 'cylinder'; });
     const radiusSpec = definition.parameterDefinitions.find((item) => item.id === 'radius');
@@ -220,6 +233,19 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
       shapeInput.min = shapeSpec.min;
       shapeInput.max = shapeSpec.max;
       setText('[data-shape-range]', `${shapeSpec.min}–${shapeSpec.max}`);
+    }
+    const torusSpecs = {
+      R: definition.parameterDefinitions.find((item) => item.id === 'R'),
+      r: definition.parameterDefinitions.find((item) => item.id === 'r'),
+    };
+    if (torusSpecs.R && torusSpecs.r) {
+      const torusR = root.querySelector('#torusR');
+      const torusr = root.querySelector('#torusr');
+      torusR.min = torusSpecs.R.min;
+      torusR.max = torusSpecs.R.max;
+      torusr.min = torusSpecs.r.min;
+      torusr.max = torusSpecs.r.max;
+      setText('[data-torus-range]', `R > r > 0`);
     }
     if (state.manifoldId === 'cylinder') {
       const heightInput = root.querySelector('[data-manifold-height]');
@@ -333,10 +359,20 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     if (document.activeElement !== shapeInput || command.source === 'hand' || command.type === 'lab/reset') {
       shapeInput.value = Number(shapeValue.toPrecision(5));
     }
+    const torusRInput = root.querySelector('#torusR');
+    const torusrInput = root.querySelector('#torusr');
+    if (document.activeElement !== torusRInput || command.type === 'lab/reset') {
+      torusRInput.value = Number((state.geometry.parameters.R ?? 2).toPrecision(5));
+    }
+    if (document.activeElement !== torusrInput || command.type === 'lab/reset') {
+      torusrInput.value = Number((state.geometry.parameters.r ?? 0.75).toPrecision(5));
+    }
     setText('[data-radius-legend]', state.manifoldId === 'cylinder'
       ? `R = ${Number(radiusValue.toPrecision(5))}`
       : state.manifoldId === 'plane' ? 'E²'
-        : state.manifoldId === 'saddle' ? `a = ${Number(shapeValue.toPrecision(5))}` : `R = ${Number(radiusValue.toPrecision(5))}`);
+        : state.manifoldId === 'saddle' ? `a = ${Number(shapeValue.toPrecision(5))}`
+          : state.manifoldId === 'torus' ? `R = ${Number((state.geometry.parameters.R ?? 2).toPrecision(5))}, r = ${Number((state.geometry.parameters.r ?? 0.75).toPrecision(5))}`
+            : `R = ${Number(radiusValue.toPrecision(5))}`);
     root.querySelector('[data-grid-legend]').hidden = !state.display.grid;
     root.querySelector('[data-point-legend]').hidden = !model;
     root.querySelector('[data-vector-legend]').hidden = !model || !state.display.tangentVector;

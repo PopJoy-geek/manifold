@@ -148,6 +148,45 @@ export function coordinateInspectorValues(model,radius,chart,comparison) {
 
 export function manifoldFormulaSections(manifoldId) {
   if (manifoldId === 'sphere') return coordinateSections('spherical');
+  if (manifoldId === 'torus') {
+    const replacements = {
+      coordinates: {
+        title: 'Torus Coordinates',
+        symbol: '(u, v)',
+        reference: [tex`X(u,v)=\begin{pmatrix}(R+r\cos v)\cos u\\(R+r\cos v)\sin u\\r\sin v\end{pmatrix}`],
+        note: 'Both u and v are 2π-periodic. Continuous unwrapped coordinates preserve winding history.',
+      },
+      metric: {
+        reference: [tex`g=\begin{pmatrix}(R+r\cos v)^2&0\\0&r^2\end{pmatrix}`],
+        note: 'The coordinate basis is orthogonal; the metric remains nonconstant along the v direction.',
+      },
+      inverse: {
+        reference: [tex`g^{-1}=\begin{pmatrix}(R+r\cos v)^{-2}&0\\0&r^{-2}\end{pmatrix}`],
+        note: 'The inverse is computed by the shared matrix kernel and verified against this analytic formula.',
+      },
+      connection: {
+        reference: [tex`\Gamma^u_{uv}=\Gamma^u_{vu}=-\frac{r\sin v}{R+r\cos v}`,tex`\Gamma^v_{uu}=\frac{(R+r\cos v)\sin v}{r}`],
+        note: 'All other components vanish; lower-index symmetry is preserved by the shared engine.',
+      },
+      curvature: {
+        reference: [tex`K(u,v)=\frac{\cos v}{r(R+r\cos v)}`],
+        note: 'The outer equator is positive, the top and bottom have zero curvature, and the inner equator is negative.',
+      },
+      geodesic: {
+        reference: [tex`\ddot u-\frac{2r\sin v}{R+r\cos v}\dot u\dot v=0`,tex`\ddot v+\frac{(R+r\cos v)\sin v}{r}\dot u^2=0`],
+        note: 'The production solver is the shared generic Christoffel RK4 engine.',
+      },
+      parallel: {
+        reference: [tex`\nabla_{\dot\gamma}V=0`,tex`\frac{dV^k}{dt}+\Gamma^k_{ij}\dot\gamma^iV^j=0`],
+        note: 'Vectors are mapped through the embedding differential and measured with the full torus metric.',
+      },
+      holonomy: {
+        reference: [tex`\Omega=\operatorname{angle}_{T_{\gamma(0)}M}(V(0),V(T)),\quad\gamma(0)=\gamma(T)`],
+        note: 'A physically closed torus path may carry two independent winding numbers (m,n).',
+      },
+    };
+    return FORMULA_SECTIONS.map((section) => ({ ...section, ...replacements[section.id] }));
+  }
   if (manifoldId === 'saddle') {
     const replacements = {
       coordinates: {
@@ -240,10 +279,13 @@ export function genericManifoldInspectorValues(model) {
   const closedHolonomy = transport
     ? Number.isFinite(transport.holonomyAngle) && Number.isFinite(transport.holonomyDegrees)
     : false;
+  const canonical = point.coordinates.map((value) => ((value % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
   return {
     curvature: tex`K(P)\approx ${formatNumber(model.curvature.gaussianCurvature)}`
       + (model.curvature.warnings.length ? tex`\quad\text{Limited numerical precision}` : ''),
-    angles: column(point.coordinates),
+    angles: model.manifoldId === 'torus'
+      ? tex`\begin{pmatrix}u\\v\end{pmatrix}\approx ${column(point.coordinates)}\quad\text{canonical}\approx ${column(canonical)}`
+      : column(point.coordinates),
     position: tex`X(P)\approx ${column(point.position)}`,
     metric: tex`g(P)\approx ${matrix(point.metric)}`,
     inverse: tex`g^{-1}(P)\approx ${matrix(point.inverseMetric)}`,
@@ -255,7 +297,9 @@ export function genericManifoldInspectorValues(model) {
     parallelAngle: tex`\theta_P\approx ${formatNumber(model.parallelAngle)}\ \mathrm{rad}`,
     parallelStatus: tex`\operatorname{${transport?.transportStatus ?? 'unavailable'}}`,
     holonomy: closedHolonomy
-      ? tex`\Omega\approx {${formatNumber(transport.holonomyDegrees)}}^\circ`
+      ? model.manifoldId === 'torus'
+        ? tex`\Omega\approx {${formatNumber(transport.holonomyDegrees)}}^\circ\quad(m,n)=(${transport.windingNumbers.join(',')})`
+        : tex`\Omega\approx {${formatNumber(transport.holonomyDegrees)}}^\circ`
       : transport?.closed
         ? tex`\text{Holonomy unavailable for the partial result}`
         : tex`\text{Not defined for an open path}`,

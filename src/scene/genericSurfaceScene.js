@@ -9,6 +9,7 @@ import { rotateHandOrbit } from './handOrbit.js';
 import { VECTOR_DISPLAY_SCALE } from './tangentView.js';
 import { createCameraGestureController } from './cameraGestures.js';
 import { createSaddleGridGeometry, nearestSaddleRayIntersection } from '../math/saddleGeometry.js';
+import { createTorusGridGeometry } from '../math/torusGeometry.js';
 
 import { unwrapManifoldCoordinates } from '../math/manifolds/periodicity.js';
 export { unwrapManifoldCoordinates };
@@ -96,6 +97,27 @@ function samplingDomain(state) {
 }
 
 function createSurface(runtime, state) {
+  if (state.manifoldId === 'torus') {
+    const { positions, normals, indices } = createTorusGridGeometry({
+      R: runtime.parameters.R,
+      r: runtime.parameters.r,
+      nu: 96,
+      nv: 48,
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    geometry.setIndex(indices);
+    const material = new THREE.MeshStandardMaterial({
+      color: 0x2a5d73,
+      roughness: 0.68,
+      metalness: 0.1,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = 'torus surface';
+    return mesh;
+  }
   if (state.manifoldId === 'saddle') {
     const { positions, normals, indices } = createSaddleGridGeometry({
       a: runtime.parameters.a,
@@ -157,6 +179,36 @@ function createSurface(runtime, state) {
 function createGrid(runtime, state) {
   const group = new THREE.Group();
   const material = new THREE.LineBasicMaterial({ color: 0x83d9e9, transparent: true, opacity: 0.48 });
+  if (state.manifoldId === 'torus') {
+    const materialU = new THREE.LineBasicMaterial({ color: 0x83d9e9, transparent: true, opacity: 0.6 });
+    const materialV = new THREE.LineBasicMaterial({ color: 0xffd0a1, transparent: true, opacity: 0.56 });
+    const samples = 160;
+    for (const v of Array.from({ length: 8 }, (_, index) => 2 * Math.PI * index / 8)) {
+      const line = Array.from({ length: samples + 1 }, (_, i) => {
+        const u = 2 * Math.PI * i / samples;
+        const coordinates = [u, v];
+        const normal = new THREE.Vector3().crossVectors(
+          new THREE.Vector3(...runtime.basis(coordinates)[0]),
+          new THREE.Vector3(...runtime.basis(coordinates)[1]),
+        ).normalize();
+        return new THREE.Vector3(...runtime.embedding(coordinates)).addScaledVector(normal, 0.008);
+      });
+      group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(line), materialU));
+    }
+    for (const u of Array.from({ length: 8 }, (_, index) => 2 * Math.PI * index / 8)) {
+      const line = Array.from({ length: samples + 1 }, (_, i) => {
+        const v = 2 * Math.PI * i / samples;
+        const coordinates = [u, v];
+        const normal = new THREE.Vector3().crossVectors(
+          new THREE.Vector3(...runtime.basis(coordinates)[0]),
+          new THREE.Vector3(...runtime.basis(coordinates)[1]),
+        ).normalize();
+        return new THREE.Vector3(...runtime.embedding(coordinates)).addScaledVector(normal, 0.008);
+      });
+      group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(line), materialV));
+    }
+    return group;
+  }
   if (state.manifoldId === 'saddle') {
     const materialU = new THREE.LineBasicMaterial({ color: 0x83d9e9, transparent: true, opacity: 0.62 });
     const materialV = new THREE.LineBasicMaterial({ color: 0xffd0a1, transparent: true, opacity: 0.58 });
@@ -300,6 +352,10 @@ export function createGenericSurfaceScene(container, store, getModel,
     if (state.manifoldId === 'plane') {
       controls.minDistance = 2;
       controls.maxDistance = 30;
+    } else if (state.manifoldId === 'torus') {
+      const boundingRadius = runtime.parameters.R + runtime.parameters.r;
+      controls.minDistance = Math.max(2.4, boundingRadius + camera.near);
+      controls.maxDistance = Math.max(15, boundingRadius * 6);
     } else if (state.manifoldId === 'saddle') {
       controls.minDistance = 2.4;
       controls.maxDistance = 30;

@@ -14,7 +14,8 @@ export function createGeodesicView() {
     if (trajectory !== previous) {
       previous = trajectory;
       // A 0.4% radial lift avoids z-fighting; mathematical samples are intact.
-      const points = trajectory?.samples.flatMap((sample) => model?.manifoldId === 'saddle'
+      const points = trajectory?.samples.flatMap((sample) =>
+        model?.manifoldId === 'saddle' || model?.manifoldId === 'torus'
         ? sample.position
         : sample.position.map((value) => value * 1.004)) ?? [];
       const geometry = new LineGeometry();

@@ -75,12 +75,14 @@ function reduce(state, command) {
       if (command.value < specification.min || command.value > specification.max) {
         throw new RangeError(`${specification.label} must be between ${specification.min} and ${specification.max}.`);
       }
+      const nextParameters = Object.freeze({ ...state.geometry.parameters, [command.key]: command.value });
+      if (definition.validateParameters) definition.validateParameters(nextParameters);
       return {
         ...state,
         geometry: Object.freeze({
           ...state.geometry,
           [command.key]: command.value,
-          parameters: Object.freeze({ ...state.geometry.parameters, [command.key]: command.value }),
+          parameters: nextParameters,
         }),
         drawnPath: createInitialState().drawnPath,
         interaction: interaction(state, { message: `${specification.label} updated; manifold-specific drawn path cleared.` }),

@@ -26,7 +26,7 @@ function workspace() {
   };
   return { store, canvases, history, dispose, select, reset, check };
 }
-for (const id of ['cylinder', 'plane', 'saddle']) {
+for (const id of ['cylinder', 'plane', 'saddle', 'torus']) {
   test(`Reset lab replaces ${id} with Sphere`, async () => {
     const w = workspace();
     w.select(id); await Promise.resolve(); w.check(id);
@@ -39,7 +39,7 @@ for (const id of ['cylinder', 'plane', 'saddle']) {
 test('repeated switches dispose old scenes and their gesture subscriptions', async () => {
   const w = workspace();
   w.store.dispatch({ type: 'hand/status', status: 'tracking', message: 'synthetic' });
-  for (const id of ['plane', 'sphere', 'cylinder', 'saddle', 'plane']) {
+  for (const id of ['plane', 'sphere', 'cylinder', 'saddle', 'torus', 'plane']) {
     const old = w.history.at(-1);
     w.store.dispatch({ type: 'hand/frame', pointers: [], action: { phase: 'begin' }, detectedHands: 1 });
     const count = old.gestures;

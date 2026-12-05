@@ -19,7 +19,7 @@ const near = (actual, expected, tolerance = 1e-8) =>
 
 test('v1.3 registry exposes Sphere, Euclidean Plane and Cylinder through one definition API', () => {
   const definitions = listManifoldDefinitions();
-  assert.deepEqual(definitions.map((definition) => definition.id).sort(), ['cylinder', 'plane', 'saddle', 'sphere']);
+  assert.deepEqual(definitions.map((definition) => definition.id).sort(), ['cylinder', 'plane', 'saddle', 'sphere', 'torus']);
   definitions.forEach((definition) => {
     assert.equal(definition.dimension, 2);
     assert.ok(definition.metric);

@@ -52,7 +52,7 @@ export function createParallelView() {
       setPathCapacity(selected.length);
       const positions = geometry.attributes.position;
       const pathPositions = pathGeometry.attributes.position;
-      const lift = model?.manifoldId === 'saddle' ? 0 : 0.004;
+      const lift = model?.manifoldId === 'saddle' || model?.manifoldId === 'torus' ? 0 : 0.004;
       selected.forEach((sample, index) => {
         const start = sample.position.map((value) => value * (1 + lift));
         const end = sample.position.map((value, dimension) =>

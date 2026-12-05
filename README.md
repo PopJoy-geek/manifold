@@ -4,7 +4,7 @@
 
 > Don't just observe geometry. Interact with it.
 
-当前实现：**MANIFOLD v1.4.0 Stage 3 — Saddle Interactive Scene**。Sphere、Euclidean Plane、Cylinder 和 Saddle 现在通过同一个注册表、数学内核、场景、Raycaster、手势与 Inspector 工作。Saddle 使用解析双曲抛物面嵌入、非正交坐标基、负曲率诊断与可编辑形状参数 `a`。此前 v1.3.x 的数值稳定化、注册表、Metric、Christoffel、测地线、曲率、平行移动、绘制路径与统一手势完整保留。项目位于独立 `manifold/` 目录。
+当前实现：**MANIFOLD v1.4.0 Stage 5 — Torus Interactive Scene**。Sphere、Euclidean Plane、Cylinder、Saddle 和 Torus 现在通过同一个注册表、数学内核、场景、Raycaster、手势与 Inspector 工作。Torus 保留两个周期坐标的连续展开与 winding 历史，使用解析环面嵌入和可编辑 R/r 参数。此前 v1.3.x 的数值稳定化、Saddle 场景、Metric、Christoffel、测地线、曲率、平行移动、绘制路径与统一手势完整保留。项目位于独立 `manifold/` 目录。
 
 ## 安装与运行
 
@@ -284,7 +284,7 @@ v1.2 的平行移动求解器与上述测地线求解器分离。平行移动沿
 | v1.1 | 球坐标 / 立体投影、二维图、不变量对照、3D / 2D / 分屏 | 已完成，v1.1.2 回归保留 |
 | v1.2.0 | 任意维 Metric / Christoffel、Christoffel ODE 平行移动、重叠球面图与和乐 | 已实现；自动验收通过，真人摄像头仍需单独复核 |
 
-未来扩展：Torus、一般流形和其他 Lorentzian Geometry 可视化；通用内核已支持非退化 Riemannian / Lorentzian 度量。Saddle 已在 v1.4.0 Stage 3 交付；每次开发仅执行用户授权的阶段。
+未来扩展：一般流形和其他 Lorentzian Geometry 可视化；通用内核已支持非退化 Riemannian / Lorentzian 度量。Saddle 与 Torus 已分别在 Stage 3 和 Stage 5 交付；每次开发仅执行用户授权的阶段。
 
 ## 验收方法
 
@@ -552,7 +552,30 @@ A=R² Σ Ω△,   Δ₂π=wrap[-π,π)(holonomy−A/R²)
 
 - Saddle 交互代码与自动测试已完成；未执行真实摄像头或移动实机手势验收。
 - 曲率诊断仍使用通用数值微分，大坐标处会显示有限精度警告。
-- Torus 尚未作为用户可见流形实现。
+- Torus 已由 v1.4.0 Stage 5 交付为可见交互流形，见下文。
+
+## v1.4.0 Stage 5 — Torus Interactive Scene
+
+### 已实现
+
+- Torus 作为第五个 Manifold 加入 Selector，默认 `R=2`、`r=0.75`，跨参数约束 `R>r>0`。
+- 使用解析嵌入与解析向外法线生成完整闭合环面网格，u/v 两族坐标曲线区分显示。
+- P 选择、Move P、Draw Path、向量编辑、Geodesic、Parallel Transport 和 Holonomy 复用通用场景。
+- u/v 两个周期接缝均保留连续展开坐标，不强行截回 `[0,2π)`；闭合路径保留两个独立 winding。
+- R/r 参数更新同步重建网格、法线、切平面、测地线、Transport 和 Inspector。
+- 场景切换、reset、手势释放和资源销毁沿用五流形统一生命周期。
+
+### 验证
+
+- Node.js 24：**261 项通过，0 失败**。
+- Node.js 22.16：**261 项通过，0 失败**。
+- `npm run build` 成功，79 个模块；主 JS 约 `1,084 kB`。
+
+### 限制
+
+- Torus 交互代码与自动测试已完成；未执行真实摄像头或移动实机手势验收。
+- 曲率诊断仍使用通用数值微分。
+- 极高绕数坐标仍受 JavaScript 双精度浮点表示限制。
 
 ## v1.3.0 Multi-Manifold Geometry Explorer — Milestone A
 
@@ -626,7 +649,7 @@ R^ρ_{σμν} = ∂_μΓ^ρ_{νσ} − ∂_νΓ^ρ_{μσ}
 
 ### 限制
 
-- v1.3.0 里程碑只实现 Sphere、Euclidean Plane、Cylinder；Saddle 已由 v1.4.0 Stage 3 交付，Torus、Hyperbolic Plane 和 Comparison Lab 按路线图留到后续版本。
+- v1.3.0 里程碑只实现 Sphere、Euclidean Plane、Cylinder；Saddle 与 Torus 已分别由 v1.4.0 Stage 3 和 Stage 5 交付，Hyperbolic Plane 和 Comparison Lab 按路线图留到后续版本。
 - Plane 的有限网格不是数学边界；Cylinder 的显示高度也不是轴向数学边界。
 - 通用曲率使用 Christoffel 数值导数；尚未提供自适应曲率误差控制。
 - 未执行真人摄像头、移动实机、低光/遮挡或长时间性能验收。Plane/Cylinder 手势只完成合成命令和代码路径验证。

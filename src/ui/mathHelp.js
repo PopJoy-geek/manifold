@@ -19,6 +19,13 @@ export const MATH_HELP = {
     lab: '修改 a 会同时更新曲面网格、法线、度量、Christoffel 符号、曲率、测地线和平行移动。切向量必须通过嵌入微分映射到三维；u 方向与 v 方向通常不垂直。',
     formulas: [tex`X(u,v)=\begin{pmatrix}u\\v\\(u^2-v^2)/(2a)\end{pmatrix}`,tex`K(u,v)=-\frac{a^2}{(a^2+u^2+v^2)^2}`], related: ['curvature','metric','coordinates','embedding'],
   },
+  torus: {
+    title: '环面与半径 · T² / R,r',
+    definition: '标准环面由 X(u,v)=((R+r cos v)cos u,(R+r cos v)sin u,r sin v) 给出，要求 R>r>0。两个坐标 u 和 v 都按 2π 周期变化，数学域是圆与圆的乘积 S¹×S¹。',
+    plain: '像甜甜圈表面：沿大圆周走用 u，沿管子的截面圆走用 v。两套角度都绕一整圈回到同一个物理位置，但连续角度记录走过的圈数。',
+    lab: '移动 P 或绘制路径跨过 u 或 v 接缝时，应用保留连续展开坐标，不会强行截回 [0,2π)。闭合路径因此可以记录两个独立的绕数。',
+    formulas: [tex`X(u,v)=\begin{pmatrix}(R+r\cos v)\cos u\\(R+r\cos v)\sin u\\r\sin v\end{pmatrix}`,tex`K=\frac{\cos v}{r(R+r\cos v)}`], related: ['curvature','metric','coordinates','embedding'],
+  },
   coordinates: {
     title: '坐标图与坐标系 · Coordinates',
     definition: '坐标图把曲面的一块区域与平面中的一块开区域光滑地一一对应，用两个数给这块区域内的点编号。不同坐标图可通过坐标变换描述同一个点。',
@@ -223,7 +230,7 @@ const COPY = {
   en: { brand:'MANIFOLD · Math guide', close:'Close', closeLabel:'Close math guide', topic:'Browse concepts', definition:'Mathematical definition', plain:'In plain language', lab:'In this laboratory', related:'Explore related concepts', relatedLabel:'Related concepts', formula:'Definition formula' },
 };
 const EN_LABELS = {
-  '定义与解释':'Definition & explanation', '解释':'Explain', '球面与半径说明':'Sphere & radius', '鞍面与形状参数说明':'Saddle & shape parameter',
+  '定义与解释':'Definition & explanation', '解释':'Explain', '球面与半径说明':'Sphere & radius', '鞍面与形状参数说明':'Saddle & shape parameter', '环面与半径说明':'Torus & radii',
   '球坐标说明':'Spherical coordinates', '立体投影说明':'Stereographic coordinates',
   '坐标系与显示方式有什么区别？':'Coordinates vs. visualization', '点 P 与位置说明':'Point P & position',
   '切向量说明':'Tangent vector', '速度与模长':'Speed & norm', '测地线说明':'Geodesics',

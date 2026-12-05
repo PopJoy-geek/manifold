@@ -78,11 +78,11 @@ test('formatting preserves tiny nonzero values and large near-pole terms without
   for (const value of [NaN, Infinity, -Infinity]) assert.throws(() => formatNumber(value), RangeError);
 });
 
-test('plane, cylinder and Saddle inspector formulas and live values render from shared manifold data', () => {
-  for (const manifoldId of ['plane', 'cylinder', 'saddle']) {
+test('plane, cylinder, Saddle and Torus inspector formulas and live values render from shared manifold data', () => {
+  for (const manifoldId of ['plane', 'cylinder', 'saddle', 'torus']) {
     const store = createStore();
     store.dispatch({ type: 'manifold/select', id: manifoldId });
-    store.dispatch({ type: 'point/coordinates', coordinates: manifoldId === 'plane' ? [0.3, -0.2] : manifoldId === 'cylinder' ? [1.2, 0.4] : [1.2, -0.8] });
+    store.dispatch({ type: 'point/coordinates', coordinates: manifoldId === 'plane' ? [0.3, -0.2] : manifoldId === 'cylinder' ? [1.2, 0.4] : manifoldId === 'saddle' ? [1.2, -0.8] : [0.4, 1.1] });
     const model = createModelSelector()(store.getState());
     const expressions = [
       ...manifoldFormulaSections(manifoldId).flatMap((section) => section.reference),

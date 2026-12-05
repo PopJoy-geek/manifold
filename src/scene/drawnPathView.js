@@ -24,7 +24,7 @@ export function createDrawnPathView() {
     previousRevision = state.drawnPath.revision;
     ensureCapacity(points.length);
     const positions = line.geometry.attributes.position;
-    const lift = state.manifoldId === 'saddle' ? 0 : 0.004;
+    const lift = state.manifoldId === 'saddle' || state.manifoldId === 'torus' ? 0 : 0.004;
     points.forEach((point, index) =>
       positions.setXYZ(index, ...point.map((value) => value * (1 + lift))));
     positions.needsUpdate = true;

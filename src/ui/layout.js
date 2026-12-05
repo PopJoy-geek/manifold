@@ -35,7 +35,7 @@ export function mountLayout(root) {
         <div class="panel-heading"><span>EXPLORER</span><span class="panel-meta" data-manifold-symbol>S²</span></div>
         <section class="tool-section">
           <div class="section-heading"><h2>Manifold</h2><span class="active-tag">ACTIVE</span></div>
-          <label class="number-label">Select manifold<select name="manifold" data-manifold-select><option value="sphere">Sphere</option><option value="plane">Euclidean Plane</option><option value="cylinder">Cylinder</option><option value="saddle">Saddle</option></select></label>
+          <label class="number-label">Select manifold<select name="manifold" data-manifold-select><option value="sphere">Sphere</option><option value="plane">Euclidean Plane</option><option value="cylinder">Cylinder</option><option value="saddle">Saddle</option><option value="torus">Torus</option></select></label>
           <div class="geometry-card"><span class="geometry-icon">${sphereIcon}</span><div><strong data-manifold-name>2-sphere</strong><span data-manifold-description>Round sphere · S²</span></div><span class="selection-dot" aria-hidden="true"></span></div>
           <div class="property" data-radius-control><label for="radius">Radius <i>R</i></label><span class="fixed-tag" data-radius-range>0.5–2.5</span></div>
           <div class="fixed-value" data-radius-control><input id="radius" name="radius" type="number" min="0.5" max="2.5" step="any" aria-describedby="radius-help" value="1" /><span>unit</span></div>
@@ -43,6 +43,12 @@ export function mountLayout(root) {
           <div class="property" data-shape-control><label for="shapeParameter">Shape parameter <i>a</i></label><span class="fixed-tag" data-shape-range>0.1–10</span></div>
           <div class="fixed-value" data-shape-control><input id="shapeParameter" name="shapeParameter" type="number" min="0.1" max="10" step="any" value="1" /><span>a</span></div>
           <p class="field-help" data-shape-control>Edit a to change the Saddle curvature and geometry. Camera zoom never changes a.</p>${helpButton("saddle", "鞍面与形状参数说明")}
+          <div class="property" data-torus-control><label for="torusR">Major radius <i>R</i></label><span class="fixed-tag" data-torus-range>R &gt; r</span></div>
+          <div class="number-pair" data-torus-control>
+            <label>R<input id="torusR" name="torusR" type="number" min="0.4" max="5" step="any" value="2" /></label>
+            <label>r<input id="torusr" name="torusr" type="number" min="0.1" max="2.4" step="any" value="0.75" /></label>
+          </div>
+          <p class="field-help" data-torus-control>Edit R and r with the ring-torus constraint R &gt; r &gt; 0. Camera zoom never changes them.</p>${helpButton("torus", "环面与半径说明")}
           <div data-height-control hidden><label class="number-label">Display height<input name="height" data-manifold-height type="number" min="1" max="8" step="any" value="3" /></label></div>
           <label class="number-label" data-coordinate-system-control>Coordinate system<select name="coordinate-system" data-coordinate-system><option value="spherical">Spherical Coordinates</option><option value="stereographic">Stereographic Coordinates</option></select></label>
           <div class="help-links">${helpButton("spherical", "球坐标说明")}${helpButton("stereographic", "立体投影说明")}</div>
