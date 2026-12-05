@@ -4,7 +4,7 @@
 
 > Don't just observe geometry. Interact with it.
 
-当前实现：**MANIFOLD v1.3.1 — Unified Gesture Interaction**。Sphere、Euclidean Plane 和 Cylinder 现在共享一致的单手移动 P、单手张掌 Orbit 与双手相机 zoom 词汇；双手不再修改任何几何参数。此前 v1.3.0 的注册表、Metric、Christoffel、测地线、曲率、平行移动、绘制路径与数学面板完整保留。项目位于独立 `manifold/` 目录。
+当前实现：**MANIFOLD v1.4.0 Stage 3 — Saddle Interactive Scene**。Sphere、Euclidean Plane、Cylinder 和 Saddle 现在通过同一个注册表、数学内核、场景、Raycaster、手势与 Inspector 工作。Saddle 使用解析双曲抛物面嵌入、非正交坐标基、负曲率诊断与可编辑形状参数 `a`。此前 v1.3.x 的数值稳定化、注册表、Metric、Christoffel、测地线、曲率、平行移动、绘制路径与统一手势完整保留。项目位于独立 `manifold/` 目录。
 
 ## 安装与运行
 
@@ -284,7 +284,7 @@ v1.2 的平行移动求解器与上述测地线求解器分离。平行移动沿
 | v1.1 | 球坐标 / 立体投影、二维图、不变量对照、3D / 2D / 分屏 | 已完成，v1.1.2 回归保留 |
 | v1.2.0 | 任意维 Metric / Christoffel、Christoffel ODE 平行移动、重叠球面图与和乐 | 已实现；自动验收通过，真人摄像头仍需单独复核 |
 
-未来扩展：环面与鞍面、一般流形和其他 Lorentzian Geometry 可视化；通用内核已支持非退化 Riemannian / Lorentzian 度量，但 v1.2 仅交付球面实验。每次开发仅执行用户授权的阶段。
+未来扩展：Torus、一般流形和其他 Lorentzian Geometry 可视化；通用内核已支持非退化 Riemannian / Lorentzian 度量。Saddle 已在 v1.4.0 Stage 3 交付；每次开发仅执行用户授权的阶段。
 
 ## 验收方法
 
@@ -531,6 +531,29 @@ A=R² Σ Ω△,   Δ₂π=wrap[-π,π)(holonomy−A/R²)
 5. 在 Orbit / Draw Path / Transport 模式分别验证鼠标、触摸与单次捏合手势；切换模式、隐藏页面或按 Reset lab 时活动路径捕获必须结束并释放抓取。
 6. 打开浏览器控制台，确认无未处理异常；最后运行 `npm test` 与 `npm run build`。
 
+## v1.4.0 Stage 3 — Saddle Interactive Scene
+
+### 已实现
+
+- Saddle 作为第四个 Manifold 加入 Selector，默认形状参数 `a=1`，可编辑范围 `0.1–10`。
+- 解析双曲抛物面表面、实际嵌入法线、u/v 双色坐标网格和负曲率 Inspector。
+- 解析二次隐式射线交点，不依赖有限网格；点拾取、移动、Draw Path、向量编辑和 Transport 均复用通用场景。
+- Tangent plane 使用实际嵌入基；非正交 `g_uv` 始终可见，向量经 `dX(V)=V^u X_u+V^v X_v` 映射到三维。
+- Geodesic、Parallel Transport、Holonomy 和参数更新继续使用共享数学引擎。
+- 切换 Sphere/Plane/Cylinder/Saddle 时只保留一个 WebGL canvas，旧场景资源完整释放。
+
+### 验证
+
+- Node.js 24：**236 项通过，0 失败**。
+- Node.js 22.16：**236 项通过，0 失败**。
+- `npm run build` 成功，77 个模块；主 JS 约 `1,075 kB`。
+
+### 限制
+
+- Saddle 交互代码与自动测试已完成；未执行真实摄像头或移动实机手势验收。
+- 曲率诊断仍使用通用数值微分，大坐标处会显示有限精度警告。
+- Torus 尚未作为用户可见流形实现。
+
 ## v1.3.0 Multi-Manifold Geometry Explorer — Milestone A
 
 ### 已实现
@@ -539,6 +562,7 @@ A=R² Σ Ω△,   Δ₂π=wrap[-π,π)(holonomy−A/R²)
   - Sphere `S²`
   - Euclidean Plane `E²`
   - Cylinder `S¹ × ℝ`
+  - Saddle `z=(u²−v²)/(2a)`
 - Sphere 通过适配器注册，继续使用经过验收的原球面场景与球坐标求解器，不重写 Sphere。
 - Plane 与 Cylinder 使用同一个 Metric Kernel、Christoffel Engine、Generic Geodesic Solver 和 Parallel Transport Solver。
 - 新增通用 Riemann 张量引擎，采用：
@@ -602,7 +626,7 @@ R^ρ_{σμν} = ∂_μΓ^ρ_{νσ} − ∂_νΓ^ρ_{μσ}
 
 ### 限制
 
-- 本里程碑只实现 Sphere、Euclidean Plane、Cylinder；Saddle、Torus、Hyperbolic Plane 和 Comparison Lab 按路线图留到后续版本。
+- v1.3.0 里程碑只实现 Sphere、Euclidean Plane、Cylinder；Saddle 已由 v1.4.0 Stage 3 交付，Torus、Hyperbolic Plane 和 Comparison Lab 按路线图留到后续版本。
 - Plane 的有限网格不是数学边界；Cylinder 的显示高度也不是轴向数学边界。
 - 通用曲率使用 Christoffel 数值导数；尚未提供自适应曲率误差控制。
 - 未执行真人摄像头、移动实机、低光/遮挡或长时间性能验收。Plane/Cylinder 手势只完成合成命令和代码路径验证。

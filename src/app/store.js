@@ -138,7 +138,10 @@ function reduce(state, command) {
         interaction: interaction(state, { selectedObject: 'Point P', message: 'Point selected from manifold coordinates.' }) };
     }
     case 'point/clear':
-      return { ...state, point: null, interaction: interaction(state, { mode: 'orbit', selectedObject: 'None', message: 'Selection cleared. Click the sphere to select P.' }) };
+      return { ...state, point: null, interaction: interaction(state, {
+        mode: 'orbit', selectedObject: 'None',
+        message: sphereState(state) ? 'Selection cleared. Click the sphere to select P.' : 'Selection cleared. Click the surface to select P.',
+      }) };
     case 'vector/set':
       if (!sphereState(state)) throw new RangeError('Use manifold vector components for this surface.');
       if (!state.point) throw new RangeError('Select a point before editing its tangent vector.');
@@ -187,7 +190,10 @@ function reduce(state, command) {
         status: 'drawing',
         closed: false,
         revision: state.drawnPath.revision + 1,
-      }), interaction: interaction(state, { selectedObject: 'Drawn path', message: 'Drawing path on the sphere. Finish or close the path when ready.' }) };
+      }), interaction: interaction(state, {
+        selectedObject: 'Drawn path',
+        message: sphereState(state) ? 'Drawing path on the sphere. Finish or close the path when ready.' : 'Drawing path on the surface. Finish or close the path when ready.',
+      }) };
     }
     case 'path/append': {
       if (state.drawnPath.status !== 'drawing') return state;
@@ -245,7 +251,18 @@ function reduce(state, command) {
       if (!['orbit', 'point', 'vector', 'transport', 'draw'].includes(command.mode)) return state;
       if (command.mode === 'vector' && !state.point) throw new RangeError('Select P before editing a vector.');
       if (command.mode === 'transport' && !state.point) throw new RangeError('Select P before editing parallel transport.');
-      return { ...state, interaction: interaction(state, { mode: command.mode, message: command.mode === 'orbit' ? 'Drag empty space or move one open palm to orbit. Click or pinch the sphere to select P.' : command.mode === 'point' ? 'Drag on the sphere to move P. Outside the sphere, drag to orbit.' : command.mode === 'vector' ? 'Drag on the tangent plane to edit v. The orange handle is draggable in every mode.' : command.mode === 'draw' ? 'Draw directly on the sphere with pointer or pinch, then finish or close the path.' : 'Drag in the tangent plane to set the initial parallel vector direction; the path remains fixed.' }) };
+      return { ...state, interaction: interaction(state, {
+        mode: command.mode,
+        message: command.mode === 'orbit'
+          ? (sphereState(state) ? 'Drag empty space or move one open palm to orbit. Click or pinch the sphere to select P.' : 'Drag empty space or move one open palm to orbit. Click or pinch the surface to select P.')
+          : command.mode === 'point'
+            ? (sphereState(state) ? 'Drag on the sphere to move P. Outside the sphere, drag to orbit.' : 'Drag on the surface to move P. Outside the surface, drag to orbit.')
+            : command.mode === 'vector'
+              ? 'Drag on the tangent plane to edit v. The orange handle is draggable in every mode.'
+              : command.mode === 'draw'
+                ? (sphereState(state) ? 'Draw directly on the sphere with pointer or pinch, then finish or close the path.' : 'Draw directly on the surface with pointer or pinch, then finish or close the path.')
+                : 'Drag in the tangent plane to set the initial parallel vector direction; the path remains fixed.',
+      }) };
     case 'interaction/message':
       return { ...state, interaction: interaction(state, { message: String(command.message) }) };
     case 'display/set':

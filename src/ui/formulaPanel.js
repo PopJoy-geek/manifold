@@ -148,6 +148,45 @@ export function coordinateInspectorValues(model,radius,chart,comparison) {
 
 export function manifoldFormulaSections(manifoldId) {
   if (manifoldId === 'sphere') return coordinateSections('spherical');
+  if (manifoldId === 'saddle') {
+    const replacements = {
+      coordinates: {
+        title: 'Graph Coordinates',
+        symbol: '(u, v)',
+        reference: [tex`X(u,v)=\begin{pmatrix}u\\v\\(u^2-v^2)/(2a)\end{pmatrix}`],
+        note: 'The graph chart covers the whole plane. The finite rendering window is not a mathematical boundary.',
+      },
+      metric: {
+        reference: [tex`g=\begin{pmatrix}1+u^2/a^2&-uv/a^2\\-uv/a^2&1+v^2/a^2\end{pmatrix}`],
+        note: 'The coordinate basis is generally non-orthogonal because the off-diagonal component is nonzero.',
+      },
+      inverse: {
+        reference: [tex`g^{-1}=\frac1{a^2+u^2+v^2}\begin{pmatrix}a^2+v^2&uv\\uv&a^2+u^2\end{pmatrix}`],
+        note: 'The inverse is computed by the shared matrix kernel and verified against this analytic formula.',
+      },
+      connection: {
+        reference: [tex`\Gamma^u=\frac1q\begin{pmatrix}u&0\\0&-u\end{pmatrix},\quad\Gamma^v=\frac1q\begin{pmatrix}-v&0\\0&v\end{pmatrix}`,tex`q=a^2+u^2+v^2`],
+        note: 'All mixed lower-index components vanish; each matrix fixes the upper index.',
+      },
+      curvature: {
+        reference: [tex`K(u,v)=-\frac{a^2}{(a^2+u^2+v^2)^2}`],
+        note: 'Gaussian curvature is strictly negative and approaches zero at infinity.',
+      },
+      geodesic: {
+        reference: [tex`\ddot u+\frac{u}{q}(\dot u^2-\dot v^2)=0`,tex`\ddot v+\frac{v}{q}(\dot v^2-\dot u^2)=0`],
+        note: 'The production solver is the shared generic Christoffel RK4 engine; no Saddle-specific solver exists.',
+      },
+      parallel: {
+        reference: [tex`\nabla_{\dot\gamma}V=0`,tex`\frac{dV^k}{dt}+\Gamma^k_{ij}\dot\gamma^iV^j=0`],
+        note: 'Vectors are mapped to 3D through the embedding differential and the full non-diagonal metric.',
+      },
+      holonomy: {
+        reference: [tex`\Omega=\operatorname{angle}_{T_{\gamma(0)}M}(V(0),V(T)),\quad\gamma(0)=\gamma(T)`],
+        note: 'Holonomy is reported only for a physically closed path. Open or partial paths show no fabricated angle.',
+      },
+    };
+    return FORMULA_SECTIONS.map((section) => ({ ...section, ...replacements[section.id] }));
+  }
   const plane = manifoldId === 'plane';
   const replacements = {
     coordinates: {

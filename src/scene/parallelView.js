@@ -52,10 +52,11 @@ export function createParallelView() {
       setPathCapacity(selected.length);
       const positions = geometry.attributes.position;
       const pathPositions = pathGeometry.attributes.position;
+      const lift = model?.manifoldId === 'saddle' ? 0 : 0.004;
       selected.forEach((sample, index) => {
-        const start = sample.position.map((value) => value * 1.004);
+        const start = sample.position.map((value) => value * (1 + lift));
         const end = sample.position.map((value, dimension) =>
-          (value + VECTOR_DISPLAY_SCALE * sample.vector[dimension]) * 1.004);
+          (value + VECTOR_DISPLAY_SCALE * sample.vector[dimension]) * (1 + lift));
         positions.setXYZ(index * 2, ...start);
         positions.setXYZ(index * 2 + 1, ...end);
         pathPositions.setXYZ(index, ...start);
@@ -67,7 +68,7 @@ export function createParallelView() {
       pathGeometry.setDrawRange(0, selected.length);
       pathGeometry.computeBoundingSphere();
       const last = transport.samples.at(-1);
-      endpoint.position.fromArray(last.position.map((value) => value * 1.004));
+      endpoint.position.fromArray(last.position.map((value) => value * (1 + lift)));
     }
   }
 

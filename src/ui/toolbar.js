@@ -87,6 +87,10 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     }
     input.value = Number((store.getState().geometry.radius ?? store.getState().geometry.parameters.radius).toPrecision(5));
   });
+  on('#shapeParameter', 'change', (input) => {
+    store.dispatch({ type: 'geometry/parameter', key: 'a', value: input.valueAsNumber });
+    input.value = Number(store.getState().geometry.parameters.a.toPrecision(5));
+  });
   on('[data-manifold-height]', 'change', (input) => {
     store.dispatch({ type: 'geometry/parameter', key: 'height', value: input.valueAsNumber });
     input.value = Number(store.getState().geometry.parameters.height.toPrecision(5));
@@ -168,12 +172,14 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
       sphere: 'S²',
       plane: 'E²',
       cylinder: 'S¹ × ℝ',
+      saddle: 'z = (u² − v²) / 2a',
     }[state.manifoldId]);
     setText('[data-manifold-name]', definition.name.en);
     setText('[data-manifold-description]', {
       sphere: 'Round sphere · S²',
       plane: 'Euclidean plane · E²',
       cylinder: 'Flat cylinder · S¹ × ℝ',
+      saddle: 'Hyperbolic paraboloid · K < 0',
     }[state.manifoldId]);
     setText('[data-workspace-title]', `${definition.name.en} workspace`);
     setText('[data-scene-eyebrow]', `GEOMETRY / ${definition.name.en.toUpperCase()}`);
@@ -181,6 +187,7 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
       sphere: 'The sphere<span>.</span>',
       plane: 'The plane<span>.</span>',
       cylinder: 'The cylinder<span>.</span>',
+      saddle: 'The saddle<span>.</span>',
     }[state.manifoldId];
     setText('[data-scene-description]', sphere
       ? 'Select a point. Follow its direction.'
@@ -195,7 +202,9 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     root.querySelector('.transformation-panel').hidden = !sphere;
     root.querySelectorAll('[data-depth-control], [data-coordinate-system-control]').forEach(() => {});
     const radiusControls = root.querySelectorAll('[data-radius-control]');
-    radiusControls.forEach((element) => { element.hidden = state.manifoldId === 'plane'; });
+    radiusControls.forEach((element) => { element.hidden = !['sphere', 'cylinder'].includes(state.manifoldId); });
+    const shapeControls = root.querySelectorAll('[data-shape-control]');
+    shapeControls.forEach((element) => { element.hidden = state.manifoldId !== 'saddle'; });
     const heightControls = root.querySelectorAll('[data-height-control]');
     heightControls.forEach((element) => { element.hidden = state.manifoldId !== 'cylinder'; });
     const radiusSpec = definition.parameterDefinitions.find((item) => item.id === 'radius');
@@ -204,6 +213,13 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
       radiusInput.min = radiusSpec.min;
       radiusInput.max = radiusSpec.max;
       setText('[data-radius-range]', `${radiusSpec.min}–${radiusSpec.max}`);
+    }
+    const shapeSpec = definition.parameterDefinitions.find((item) => item.id === 'a');
+    if (shapeSpec) {
+      const shapeInput = root.querySelector('#shapeParameter');
+      shapeInput.min = shapeSpec.min;
+      shapeInput.max = shapeSpec.max;
+      setText('[data-shape-range]', `${shapeSpec.min}–${shapeSpec.max}`);
     }
     if (state.manifoldId === 'cylinder') {
       const heightInput = root.querySelector('[data-manifold-height]');
@@ -222,11 +238,11 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     setText('[data-vector-label="0"]', stereo
       ? 'vᵘ · units/t'
       : state.manifoldId === 'plane' ? 'vx · units/t'
-        : state.manifoldId === 'cylinder' ? 'vθ · rad/t' : 'vθ · rad/t');
+        : state.manifoldId === 'cylinder' ? 'vθ · rad/t' : 'vu · units/t');
     setText('[data-vector-label="1"]', stereo
       ? 'vᵛ · units/t'
       : state.manifoldId === 'plane' ? 'vy · units/t'
-        : state.manifoldId === 'cylinder' ? 'vz · units/t' : 'vφ · rad/t');
+        : state.manifoldId === 'cylinder' ? 'vz · units/t' : 'vv · units/t');
     setText('[data-vector-help]', stereo ? 'Components in the u,v basis. Converted spherical velocities must remain within ±2 rad/t. Arrow = 0.6 × velocity.' : 'Coordinate components, not unit-basis components. Arrow length = 0.6 × speed.');
     if (comparison && ['point/set','point/stereographic','geometry/radius','coordinates/chart'].includes(command.type)) {
       stereoForm.elements.u.value = Number(comparison.uv[0].toPrecision(7));
@@ -264,7 +280,8 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
       genericPointForm.elements.coordinate0.value = state.point.coordinates[0];
       genericPointForm.elements.coordinate1.value = state.point.coordinates[1];
     }
-    const genericLabels = state.manifoldId === 'plane' ? ['x', 'y'] : ['θ · rad', 'z'];
+    const genericLabels = state.manifoldId === 'plane' ? ['x', 'y']
+      : state.manifoldId === 'cylinder' ? ['θ · rad', 'z'] : ['u', 'v'];
     root.querySelectorAll('[data-generic-coordinate-label]').forEach((element, index) => {
       element.textContent = genericLabels[index];
     });
@@ -296,7 +313,7 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     const transportCopy = model?.parallelTransport
       ? transportStatusCopy(model.parallelTransport, state.parallel.path)
       : state.parallel.path === 'drawn'
-        ? { status: 'Finish or close the drawn path to transport.', detail: `${state.drawnPath.points.length} captured sphere positions.`, warning: false }
+        ? { status: 'Finish or close the drawn path to transport.', detail: `${state.drawnPath.points.length} captured ${sphere ? 'sphere' : 'surface'} positions.`, warning: false }
         : transportStatusCopy(null, state.parallel.path);
     setText('[data-transport-status]', transportCopy.status);
     setText('[data-transport-detail]', transportCopy.detail);
@@ -306,14 +323,20 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     root.querySelector('[data-path-close]').disabled = pathPoints < 3 || state.drawnPath.status === 'finished';
     root.querySelector('[data-path-clear]').disabled = pathPoints === 0;
     setText('[data-drawn-path-status]', pathPoints
-      ? `${state.drawnPath.status} · ${pathPoints} sphere positions${state.drawnPath.closed ? ' · closed' : ''}`
-      : 'No drawn path. Choose Draw Path and drag on the sphere.');
+      ? `${state.drawnPath.status} · ${pathPoints} ${sphere ? 'sphere' : 'surface'} positions${state.drawnPath.closed ? ' · closed' : ''}`
+      : `No drawn path. Choose Draw Path and drag on the ${sphere ? 'sphere' : 'surface'}.`);
     const radiusInput = root.querySelector('#radius');
     const radiusValue = state.geometry.radius ?? state.geometry.parameters.radius ?? 1;
     if (document.activeElement !== radiusInput || command.source === 'hand' || command.type === 'lab/reset') radiusInput.value = Number(radiusValue.toPrecision(5));
+    const shapeInput = root.querySelector('#shapeParameter');
+    const shapeValue = state.geometry.parameters.a ?? 1;
+    if (document.activeElement !== shapeInput || command.source === 'hand' || command.type === 'lab/reset') {
+      shapeInput.value = Number(shapeValue.toPrecision(5));
+    }
     setText('[data-radius-legend]', state.manifoldId === 'cylinder'
       ? `R = ${Number(radiusValue.toPrecision(5))}`
-      : state.manifoldId === 'plane' ? 'E²' : `R = ${Number(radiusValue.toPrecision(5))}`);
+      : state.manifoldId === 'plane' ? 'E²'
+        : state.manifoldId === 'saddle' ? `a = ${Number(shapeValue.toPrecision(5))}` : `R = ${Number(radiusValue.toPrecision(5))}`);
     root.querySelector('[data-grid-legend]').hidden = !state.display.grid;
     root.querySelector('[data-point-legend]').hidden = !model;
     root.querySelector('[data-vector-legend]').hidden = !model || !state.display.tangentVector;

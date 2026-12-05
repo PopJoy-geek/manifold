@@ -8,6 +8,7 @@ import { createDrawnPathView } from './drawnPathView.js';
 import { rotateHandOrbit } from './handOrbit.js';
 import { VECTOR_DISPLAY_SCALE } from './tangentView.js';
 import { createCameraGestureController } from './cameraGestures.js';
+import { createSaddleGridGeometry, nearestSaddleRayIntersection } from '../math/saddleGeometry.js';
 
 import { unwrapManifoldCoordinates } from '../math/manifolds/periodicity.js';
 export { unwrapManifoldCoordinates };
@@ -39,6 +40,13 @@ export function manifoldCoordinatesFromRay(runtime, ray, reference = null) {
   if (runtime.definition.id === 'plane') {
     const hit = ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), new THREE.Vector3());
     if (hit) position = hit.toArray();
+  } else if (runtime.definition.id === 'saddle') {
+    const hit = nearestSaddleRayIntersection(
+      ray.origin.toArray(),
+      ray.direction.toArray(),
+      runtime.parameters.a,
+    );
+    if (hit) position = hit.position;
   } else if (runtime.definition.id === 'cylinder') {
     const radius = runtime.parameters.radius;
     const origin = ray.origin;
@@ -74,6 +82,9 @@ function samplingDomain(state) {
   if (state.manifoldId === 'plane') {
     return { u0: -5, u1: 5, v0: -5, v1: 5, nu: 48, nv: 48 };
   }
+  if (state.manifoldId === 'saddle') {
+    return { u0: -4, u1: 4, v0: -4, v1: 4, nu: 64, nv: 64 };
+  }
   return {
     u0: 0,
     u1: 2 * Math.PI,
@@ -85,6 +96,30 @@ function samplingDomain(state) {
 }
 
 function createSurface(runtime, state) {
+  if (state.manifoldId === 'saddle') {
+    const { positions, normals, indices } = createSaddleGridGeometry({
+      a: runtime.parameters.a,
+      u0: -4,
+      u1: 4,
+      v0: -4,
+      v1: 4,
+      nu: 64,
+      nv: 64,
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    geometry.setIndex(indices);
+    const material = new THREE.MeshStandardMaterial({
+      color: 0x205a74,
+      roughness: 0.72,
+      metalness: 0.08,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = 'saddle surface';
+    return mesh;
+  }
   const { u0, u1, v0, v1, nu, nv } = samplingDomain(state);
   const geometry = new THREE.BufferGeometry();
   const positions = [];
@@ -122,6 +157,41 @@ function createSurface(runtime, state) {
 function createGrid(runtime, state) {
   const group = new THREE.Group();
   const material = new THREE.LineBasicMaterial({ color: 0x83d9e9, transparent: true, opacity: 0.48 });
+  if (state.manifoldId === 'saddle') {
+    const materialU = new THREE.LineBasicMaterial({ color: 0x83d9e9, transparent: true, opacity: 0.62 });
+    const materialV = new THREE.LineBasicMaterial({ color: 0xffd0a1, transparent: true, opacity: 0.58 });
+    const samples = 120;
+    const levels = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
+    for (const fixed of levels) {
+      const line = Array.from({ length: samples + 1 }, (_, i) => {
+        const v = -4 + 8 * i / samples;
+        const coordinates = [fixed, v];
+        const basis = runtime.basis(coordinates);
+        const normal = new THREE.Vector3().crossVectors(
+          new THREE.Vector3(...basis[0]),
+          new THREE.Vector3(...basis[1]),
+        ).normalize();
+        return new THREE.Vector3(...runtime.embedding(coordinates))
+          .addScaledVector(normal, 0.006);
+      });
+      group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(line), materialU));
+    }
+    for (const fixed of levels) {
+      const line = Array.from({ length: samples + 1 }, (_, i) => {
+        const u = -4 + 8 * i / samples;
+        const coordinates = [u, fixed];
+        const basis = runtime.basis(coordinates);
+        const normal = new THREE.Vector3().crossVectors(
+          new THREE.Vector3(...basis[0]),
+          new THREE.Vector3(...basis[1]),
+        ).normalize();
+        return new THREE.Vector3(...runtime.embedding(coordinates))
+          .addScaledVector(normal, 0.006);
+      });
+      group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(line), materialV));
+    }
+    return group;
+  }
   const { u0, u1, v0, v1, nu, nv } = samplingDomain(state);
   const samples = 80;
   const levels = state.manifoldId === 'plane' ? [-4, -3, -2, -1, 0, 1, 2, 3, 4] : [-1, -0.5, 0, 0.5, 1];
@@ -172,8 +242,11 @@ function updateTangent(tangent, model, display) {
   if (!model) return;
   const p = new THREE.Vector3(...model.point.position);
   const e0 = new THREE.Vector3(...model.point.basis[0]).normalize();
-  const e1 = new THREE.Vector3(...model.point.basis[1]).normalize();
-  const normal = new THREE.Vector3().crossVectors(e0, e1).normalize();
+  const normal = new THREE.Vector3().crossVectors(
+    new THREE.Vector3(...model.point.basis[0]),
+    new THREE.Vector3(...model.point.basis[1]),
+  ).normalize();
+  const e1 = normal.clone().cross(e0).normalize();
   tangent.point.position.copy(p);
   tangent.plane.position.copy(p);
   tangent.plane.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(e0, e1, normal));
@@ -227,6 +300,9 @@ export function createGenericSurfaceScene(container, store, getModel,
     if (state.manifoldId === 'plane') {
       controls.minDistance = 2;
       controls.maxDistance = 30;
+    } else if (state.manifoldId === 'saddle') {
+      controls.minDistance = 2.4;
+      controls.maxDistance = 30;
     } else {
       const { radius, height } = runtime.parameters;
       const boundingRadius = Math.hypot(radius, height / 2);
@@ -273,6 +349,9 @@ export function createGenericSurfaceScene(container, store, getModel,
   function surfaceCoordinates(screenX, screenY, reference = state.point?.coordinates) {
     setRay(screenX, screenY);
     if (sceneManifoldId === 'plane' || sceneManifoldId === 'cylinder') {
+      return manifoldCoordinatesFromRay(runtime, raycaster.ray, reference);
+    }
+    if (sceneManifoldId === 'saddle') {
       return manifoldCoordinatesFromRay(runtime, raycaster.ray, reference);
     }
     const hit = raycaster.intersectObject(surface, false)[0];

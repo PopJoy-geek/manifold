@@ -1,6 +1,7 @@
 import './sphereManifold.js';
 import './planeManifold.js';
 import './cylinderManifold.js';
+import './saddleManifold.js';
 
 export {
   createManifoldRuntime,
@@ -9,3 +10,4 @@ export {
   listManifoldDefinitions,
   registerManifold,
 } from './registry.js';
+export { saddleManifold } from './saddleManifold.js';

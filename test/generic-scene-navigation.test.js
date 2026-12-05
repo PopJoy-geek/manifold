@@ -69,7 +69,7 @@ function mount(t, id) {
   return { store, send, canvas, observed, settle, dispose };
 }
 
-for (const id of ['plane', 'cylinder']) {
+for (const id of ['plane', 'cylinder', 'saddle']) {
   test(`idle ${id} redraws for wheel zoom and releases its controls on disposal`, t => {
     const h = mount(t, id);
     const wheel = () => h.canvas.dispatchEvent(Object.assign(new Event('wheel', { cancelable: true }),

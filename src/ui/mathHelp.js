@@ -12,6 +12,13 @@ export const MATH_HELP = {
     lab: '修改 R 会改变球面的真实大小、曲率和物理速度；滚轮缩放或旋转视角只改变观察方式。',
     formulas: [tex`S_R^2=\{(x,y,z):x^2+y^2+z^2=R^2\},\quad R>0`], related: ['curvature','coordinates'],
   },
+  saddle: {
+    title: '鞍面与形状参数 · Hyperbolic Paraboloid',
+    definition: '双曲抛物面由 X(u,v)=(u,v,(u²−v²)/(2a)) 给出，其中 a>0。它是处处具有负高斯曲率的嵌入曲面，坐标 (u,v) 覆盖整个平面，渲染窗口不是数学边界。',
+    plain: '形状像马鞍：一个方向向上弯，另一个方向向下弯。a 控制弯曲尺度；增大 a 会让原点附近的曲面变得更平缓。',
+    lab: '修改 a 会同时更新曲面网格、法线、度量、Christoffel 符号、曲率、测地线和平行移动。切向量必须通过嵌入微分映射到三维；u 方向与 v 方向通常不垂直。',
+    formulas: [tex`X(u,v)=\begin{pmatrix}u\\v\\(u^2-v^2)/(2a)\end{pmatrix}`,tex`K(u,v)=-\frac{a^2}{(a^2+u^2+v^2)^2}`], related: ['curvature','metric','coordinates','embedding'],
+  },
   coordinates: {
     title: '坐标图与坐标系 · Coordinates',
     definition: '坐标图把曲面的一块区域与平面中的一块开区域光滑地一一对应，用两个数给这块区域内的点编号。不同坐标图可通过坐标变换描述同一个点。',
@@ -216,7 +223,7 @@ const COPY = {
   en: { brand:'MANIFOLD · Math guide', close:'Close', closeLabel:'Close math guide', topic:'Browse concepts', definition:'Mathematical definition', plain:'In plain language', lab:'In this laboratory', related:'Explore related concepts', relatedLabel:'Related concepts', formula:'Definition formula' },
 };
 const EN_LABELS = {
-  '定义与解释':'Definition & explanation', '解释':'Explain', '球面与半径说明':'Sphere & radius',
+  '定义与解释':'Definition & explanation', '解释':'Explain', '球面与半径说明':'Sphere & radius', '鞍面与形状参数说明':'Saddle & shape parameter',
   '球坐标说明':'Spherical coordinates', '立体投影说明':'Stereographic coordinates',
   '坐标系与显示方式有什么区别？':'Coordinates vs. visualization', '点 P 与位置说明':'Point P & position',
   '切向量说明':'Tangent vector', '速度与模长':'Speed & norm', '测地线说明':'Geodesics',

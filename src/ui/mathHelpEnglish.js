@@ -8,6 +8,12 @@ export const MATH_HELP_EN = {
     plain: 'Think of the skin of a basketball, rather than its interior. R sets its size. The superscript 2 denotes dimension, not radius squared.',
     lab: 'Changing R changes the actual sphere, its curvature and physical speed. Zooming or rotating the camera only changes your view.',
   },
+  saddle: {
+    title: 'Saddle surface and shape parameter · Hyperbolic Paraboloid',
+    definition: 'The hyperbolic paraboloid is defined by X(u,v) = (u, v, (u²−v²)/(2a)) with a > 0. It is an embedded surface with strictly negative Gaussian curvature. Its coordinates cover the whole plane, and the rendering window is not a mathematical boundary.',
+    plain: 'It is shaped like a horse saddle: one direction bends upward and the other bends downward. The parameter a controls the bending scale; larger a makes the surface near the origin flatter.',
+    lab: 'Changing a updates the surface mesh, normals, metric, Christoffel symbols, curvature, geodesic and parallel transport together. Tangent vectors must be mapped through the embedding differential. The u and v directions are generally not perpendicular.',
+  },
   coordinates: {
     title: 'Coordinate charts and systems',
     definition: 'A coordinate chart smoothly identifies a region of a surface with an open region of the plane, with a smooth inverse. Two numbers label each point in that region. Coordinate transformations relate different descriptions of the same point.',
