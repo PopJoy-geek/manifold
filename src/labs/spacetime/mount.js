@@ -9,7 +9,7 @@ const label = (zh, en) => `<span data-zh="${zh}" data-en="${en}"></span>`;
 export function mount(root, { session, language, current }) {
   const controls = new AbortController();
   root.innerHTML = `<header class="st-header"><a href="#/geometry" class="st-wordmark">MANIFOLD</a>
-    <nav aria-label="Laboratories"><a href="#/geometry">${label('几何实验室', 'Geometry Lab')}</a><strong aria-current="page">${label('时空实验室', 'Spacetime Lab')}</strong></nav>
+    <nav aria-label="Laboratories"><a href="#/geometry">${label('几何实验室', 'Geometry Lab')}</a><strong aria-current="page">${label('时空实验室', 'Spacetime Lab')}</strong><a href="#/spacetime/navigator">${label('时空导航','Navigator')}</a></nav>
     <button type="button" data-language></button></header>
     <main class="st-main"><div class="st-inner"><h1>${label('闵可夫斯基探索器', 'Minkowski Explorer')}</h1>
       <p class="st-lead">${label('比较两个惯性系中的同一事件，读取沿世界线运行的时钟。', 'Compare one event in two inertial frames and read the clocks along their worldlines.')}</p>

@@ -1,0 +1,19 @@
+.nv { color:#e4edf6; background:#0b1420; min-height:100vh; }
+.nv[data-language=en] [lang=zh],.nv[data-language=zh] [lang=en] {display:none}
+.nv main { max-width:1500px; margin:auto; padding:clamp(16px,3vw,40px); }
+.nv h1 {font-size:clamp(28px,4vw,42px);letter-spacing:-.035em;margin:0 0 22px}
+.nv-grid {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr);gap:16px;align-items:start}
+.nv h2 {margin:0 0 14px}.nv p,.nv output,.nv label {font-size:.86rem}.nv p {color:#adc1d3;line-height:1.5}
+.nv button,.nv select,.nv input:not([type=checkbox]):not([type=range]) {color:inherit;background:#132434;border:1px solid #415569;border-radius:5px;padding:7px 10px;max-width:100%;min-width:0;font:inherit}
+.nv button[aria-pressed=true]{color:#a2f1df;border-color:#72c5b3;background:#193b3c}
+.nv .nv-tabs,.nv .nv-tools,.nv [data-candidates]{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.nv .nv-plot{height:clamp(285px,47vh,550px);position:relative;overflow:hidden;background:#091521;border:1px solid #35495a;touch-action:none;border-radius:6px}
+.nv-plot canvas,.nv-plot svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nv-fields{display:flex;gap:10px;flex-wrap:wrap}.nv-fields label{flex:1 1 75px}
+.nv label{display:block;margin:.45rem 0}.nv label select,.nv label input:not([type=checkbox]){display:block;width:100%;margin-top:.3rem}
+.nv input[type=checkbox]{margin-right:6px}.nv input[type=range]{accent-color:#76d4c0;touch-action:none}
+.nv pre{font: .83rem/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#c5dded}
+.nv fieldset{min-width:0;border:1px solid #324658;border-radius:5px;margin:12px 0;padding:8px}.nv legend,.nv summary{color:#9dd6cf;font-size:.87rem}
+.nv [data-error]:not([hidden]){position:sticky;bottom:12px;background:#411f25;color:#ffe3db;padding:12px;border-radius:5px}
+.nv [data-layers]{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0}.nv .nv-legend{font-size:.78rem}
+@media(max-width:740px){.nv-grid{grid-template-columns:minmax(0,1fr)}.nv .st-header{gap:12px;padding:8px 12px}.nv .st-header nav{gap:8px}.nv .st-card{padding:14px}.nv .st-header button{padding:5px}.nv .nv-tools button,.nv .nv-tabs button{font-size:.83rem}}
