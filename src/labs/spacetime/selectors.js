@@ -70,7 +70,11 @@ export function representations(rt, experiment, selected) {
   // for the sampled worldlines, retaining all four coordinates in both charts.
   const worldline = (clock, boosted) => clock.samples.map(({ event: e }) =>
     boosted ? matrixVectorMultiply(moved.jacobian, e.q) : e.q);
+  const arrival = experiment.moving.samples.at(-1).event;
+  const total = { baseEvent: event, components: arrival.q.map((x, i) => x - start.q[i]) };
+  const arrivalInterval = selected === arrival ? interval : unwrap(signedProduct(rt, event, total, total));
   return {
+    arrivalInterval,
     interval, boostedInterval, causal, transition: moved.diagnostics,
     cartesian: { event: event.q, velocity: vector, moving: worldline(experiment.moving, false), stationary: worldline(experiment.stationary, false) },
     boosted: { event: moved.event.q, velocity: moved.vectorList[0].components, moving: worldline(experiment.moving, true), stationary: worldline(experiment.stationary, true) }

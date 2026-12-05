@@ -21,7 +21,7 @@ export function createSpacetimeStore() {
   return createLabStore(build(defaults, 0.6, 'arrival'), (state, action) => {
     switch (action.type) {
       case 'experiment':
-        return build({ initial: [...action.initial], speed: action.speed, duration: action.duration }, action.beta, state.selected, state);
+        return build({ initial: [...action.initial], speed: action.speed, duration: action.duration }, action.beta, 'arrival', state);
       case 'boost': return build(state.config, action.beta, state.selected, state);
       case 'select':
         requireValue(['departure', 'arrival'].includes(action.selected), 'event', 'Unknown event.');

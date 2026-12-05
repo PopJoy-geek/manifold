@@ -1,3 +1,4 @@
+import { clockSnapshot } from '../../src/labs/spacetime/clockPlayback.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { boostMatrix, inertialEndpoint, minkowskiRuntime } from '../../src/math/lorentzian/spacetimes/minkowski.js';
@@ -86,4 +87,21 @@ test('frame, boost and event selection retain canonical physical identity and re
   assert.equal(store.update({ type: 'boost', beta: Infinity }).ok, false); assert.equal(store.getState(), changed);
   ok(store.update({ type: 'select', selected: 'departure' })); near(store.getState().frames.interval, 0);
   ok(store.update({ type: 'select', selected: 'arrival' })); assert.equal(store.getState().canonicalEvent, initial.canonicalEvent);
+});
+
+test('clock playback compares the same lab-time events in both charts and interpolates accepted samples', () => {
+  const store = createSpacetimeStore();
+  ok(store.update({ type: 'experiment', speed: -.8, duration: 10, beta: .6, initial: [2, 3, 0, 0] }));
+  ok(store.update({ type: 'select', selected: 'departure' }));
+  const state = store.getState();
+  const p = clockSnapshot(state, .37);
+  near(p.elapsed, 3.7);
+  near(p.moving.cartesian[0], 5.7); near(p.moving.cartesian[1], .04);
+  near(p.stationary.cartesian[0], 5.7); near(p.stationary.cartesian[1], 3);
+  near(p.moving.boosted[0], 1.25 * (5.7 - .6 * .04));
+  near(p.stationary.boosted[0], 1.25 * (5.7 - .6 * 3));
+  near(p.moving.properSeconds, 2.22); near(p.stationary.properSeconds, 3.7);
+  near(state.frames.arrivalInterval * .37 ** 2, -(2.22 ** 2));
+  assert.deepEqual(clockSnapshot(state, 0).moving.cartesian, [2,3,0,0]);
+  assert.deepEqual(clockSnapshot(state, 1).moving.boosted, state.frames.boosted.moving.at(-1));
 });

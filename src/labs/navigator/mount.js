@@ -1,3 +1,4 @@
+import { fitVisibleViewport } from '../spacetime/viewport.js';
 import { layout } from './layout.js';
 import { createNavigatorStore, viewAxes } from '../spacetime/navigatorStore.js';
 import { sampleRefs } from '../spacetime/timeNavigation.js';
@@ -13,6 +14,7 @@ import './navigator.css';
 export const createSession = createNavigatorStore;
 export function mount(root, { session, language, devices, current }) {
   layout(root);
+  const unfit = fitVisibleViewport(root);
   const $ = q => root.querySelector(q), control = n => $('[name="' + n + '"]'), plot = $('.nv-plot');
   const state = session.getState, listeners = new AbortController(), opts = { signal: listeners.signal };
   let disposed = false, scene, renderer, mode, screen, generation = 0, revision, formLine, candidates = [], overlaps = [], input;
@@ -56,7 +58,11 @@ export function mount(root, { session, language, devices, current }) {
     if (!screen || !scene) return;
     const result = pickEvent(point, scene.pickIndex, { screen, tolerance: 8 });
     candidates = result.candidates; overlaps = result.ranges;
-    if (candidates.length === 1) choose(candidates[0]); else showCandidates();
+    if (candidates.length === 1) choose(candidates[0]);
+    else {
+      showCandidates();
+      if (candidates.length) $('[data-candidates]').scrollIntoView({ block: 'nearest' });
+    }
   }
   function draw() { if (live() && renderer && scene) screen = renderer.draw(scene, state().camerasByView[state().viewMode]); }
   function display(s) {
@@ -198,5 +204,5 @@ export function mount(root, { session, language, devices, current }) {
   input = bindNavigatorInput({ root, plot, slider: control('time'), devices, current, getState: state, update: send, move, pick, status: (code, msg) => { $('[data-camera]').textContent = msg; $('[data-camera]').dataset.status = code; } });
   render(state());
   const stop = session.subscribe(render), size = new ResizeObserver(draw); size.observe(plot);
-  return { dispose() { if (disposed) return; disposed = true; generation++; stop(); listeners.abort(); size.disconnect(); input.dispose(); renderer?.dispose(); root.replaceChildren(); } };
+  return { dispose() { if (disposed) return; disposed = true; generation++; stop(); listeners.abort(); size.disconnect(); unfit(); input.dispose(); renderer?.dispose(); root.replaceChildren(); } };
 }

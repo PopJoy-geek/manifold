@@ -32,9 +32,11 @@ try {
   await page.reload(); await page.locator('.nv-plot svg polyline').first().waitFor({ state: 'attached' });
   const plot = page.locator('.nv-plot');
   const diagramBounds = await plot.boundingBox();
-  await page.mouse.move(diagramBounds.x + 60, diagramBounds.y + 50);
+  await page.locator('.lab-settings').hover();
   await page.mouse.wheel(0, 5000);
-  await page.waitForFunction(() => scrollY > 0 && document.querySelector('[data-action=delete]').getBoundingClientRect().bottom <= innerHeight);
+  await page.waitForFunction(() => document.querySelector('.lab-settings').scrollTop > 0);
+  assert.deepEqual(await plot.boundingBox(), diagramBounds);
+  assert.equal(await page.evaluate(() => scrollY), 0);
   const concepts = page.locator('[data-concept="views"]');
   await concepts.locator('summary').click();
   assert.match(await concepts.locator('dl').innerText(), /Ray C/);
@@ -121,12 +123,14 @@ try {
   mobile.on('pageerror', e => errors.push(e.message)); await mobile.goto(base + '#/spacetime/navigator');
   const swipe = await mobile.context().newCDPSession(mobile);
   await mobile.locator('.nv-plot').waitFor();
+  const pinned = await mobile.locator('.nv-plot').boundingBox();
   await swipe.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x:10,y:690,id:1}]});
   for (const y of [630,550,460,350]) {
     await swipe.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[{x:10,y,id:1}]});
   }
   await swipe.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
-  await mobile.waitForFunction(() => scrollY > 100);
+  await mobile.waitForFunction(() => document.querySelector('.lab-panels').scrollTop > 100);
+  assert.deepEqual(await mobile.locator('.nv-plot').boundingBox(), pinned);
   await swipe.detach();
   await mobile.locator('.nv-plot').scrollIntoViewIfNeeded();
   const c = await mobile.locator('.nv-plot circle').last().boundingBox();

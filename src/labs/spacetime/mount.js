@@ -1,6 +1,8 @@
 import { createSpacetimeStore } from './store.js';
 import { format, renderDiagram } from './diagram.js';
 import { conceptHelp } from './conceptHelp.js';
+import { clockSnapshot } from './clockPlayback.js';
+import { fitVisibleViewport } from './viewport.js';
 import { renderInspector } from './inspector.js';
 import './spacetime.css';
 
@@ -12,18 +14,15 @@ export function mount(root, { session, language, current }) {
   root.innerHTML = `<header class="st-header"><a href="#/geometry" class="st-wordmark">MANIFOLD</a>
     <nav aria-label="Laboratories"><a href="#/geometry">${label('几何实验室', 'Geometry Lab')}</a><strong aria-current="page">${label('时空实验室', 'Spacetime Lab')}</strong><a href="#/spacetime/navigator">${label('时空导航','Navigator')}</a></nav>
     <button type="button" data-language></button></header>
-    <main class="st-main"><div class="st-inner"><h1>${label('闵可夫斯基探索器', 'Minkowski Explorer')}</h1>
-      <p class="st-lead">${label('比较两个惯性系中的同一事件，读取沿世界线运行的时钟。', 'Compare one event in two inertial frames and read the clocks along their worldlines.')}</p>
-      <div class="st-work"><section class="st-card st-plot"><header><h2>${label('时空图', 'Spacetime diagram')}</h2>
+    <main class="st-main lab-workspace">
+      <section class="lab-stage st-plot"><header><h1>${label('闵可夫斯基探索器', 'Minkowski Explorer')}</h1>
         <div class="st-tabs" role="group" aria-label="Reference frame"><button data-frame="cartesian">${label('实验室系', 'Lab frame')} S</button><button data-frame="boosted">${label('运动系', 'Moving frame')} S′</button></div></header>
-        <div class="st-legend"><span class="st-key moving"></span>${label('运动钟', 'Moving clock')}<span class="st-key rest"></span>${label('实验室静止钟', 'Lab rest clock')}</div>
-        <div data-diagram></div><p class="st-note">${label('从 A 沿运动钟的线读到 B：两点的高度差给出当前系的经过时间，横向距离给出位置变化。切到 S′ 后，再比较检查器里的四个坐标。','Follow the moving clock from A to B. The height change gives elapsed time in the plotted frame; the horizontal change gives displacement. Switch to S′ and compare the four coordinates in the inspector.')}</p>${conceptHelp('diagram')}
-        <div class="st-events"><span>${label('选中事件', 'Selected event')}</span><div class="st-tabs"><button data-select="departure">A · ${label('出发', 'Departure')}</button><button data-select="arrival">B · ${label('到达', 'Arrival')}</button></div></div>
-        <p class="st-note">${label('图中投影出 x 和 ct，另两轴见检查器。1 光秒（ls）是光在 1 秒中传播的距离。', 'The plot shows x and ct. All four coordinates appear in the inspector. One light-second (ls) is the distance light travels in one second.')}</p>
-        <div class="st-meters"><div><span>${label('实验室坐标时差', 'Lab coordinate duration')} Δt</span><strong data-duration></strong></div><div><span>${label('运动钟固有时', 'Moving clock proper time')} τ</span><strong data-proper></strong></div><div><span>${label('静止钟固有时', 'Rest clock proper time')}</span><strong data-stationary></strong></div></div>
+        <div class="st-legend"><span class="st-key moving"></span>${label('运动钟','Moving clock')}<span class="st-key rest"></span>${label('实验室静止钟','Lab rest clock')}</div>
+        <div data-diagram></div>
+        <div class="st-playback"><button type="button" data-play></button><label>${label('实验进度','Experiment progress')}<input data-progress type="range" min="0" max="1" step="0.001" value="1"></label></div>
+        <div class="st-meters"><div><span>${label('实验室已过时间', 'Elapsed lab time')} Δt</span><strong data-duration></strong></div><div><span>${label('运动钟固有时', 'Moving clock proper time')} τ</span><strong data-proper></strong></div><div><span>${label('静止钟固有时', 'Rest clock proper time')}</span><strong data-stationary></strong></div></div>
       </section>
-      <aside class="st-card st-inspector"><div data-inspector></div>${conceptHelp('causal')}</aside>
-      <section class="st-card st-controls"><h2>${label('实验设置', 'Experiment settings')}</h2>
+      <div class="lab-panels"><section class="lab-panel lab-settings st-card st-controls"><h2>${label('实验设置', 'Experiment settings')}</h2>
         <div class="st-boost"><label for="frame-beta">${label('运动参考系的速度', 'Moving frame speed')} β</label><output for="frame-beta" data-beta-value></output>
         <input id="frame-beta" type="range" min="-0.99" max="0.99" step="0.01"></div>
         <form novalidate><div class="st-fields"><label>${label('时钟速度', 'Clock speed')} vₓ/c<input required name="speed" type="number" step="any"></label>
@@ -39,7 +38,7 @@ export function mount(root, { session, language, current }) {
         <p>ct′ = γ(ct − βx), x′ = γ(x − βct), γ = 1/√(1 − β²).</p>
         <p class="st-note">${label('β 是 S′ 相对 S 沿 x 方向的速度除以光速。调节 β 可以从另一个参考系观察同一次实验。时钟速度决定钟从 A 出发后经过哪些事件。', 'β is the velocity of S′ along x relative to S, divided by the speed of light. Adjust β to observe the same experiment from another frame. The clock speed determines which events the clock passes after A.')}</p></details>
         <details><summary>${label('数值诊断', 'Numerical diagnostics')}</summary><p class="st-note">${label('RK4 把世界线分成小步计算。范数漂移表示本应守恒的量改变了多少；其余差值把数值结果与解析公式或另一参考系对照。越接近零，一致性越好。','RK4 computes a worldline in small steps. Norm drift measures change in a conserved quantity. The other differences compare the numerical result with a formula or the other frame. Values near zero indicate close agreement.')}</p><dl data-diagnostics></dl></details>
-      </section></div></div></main>`;
+      </section><aside class="lab-panel lab-inspection st-card st-inspector"><div data-inspector></div><div class="st-events"><span>${label('选中事件', 'Selected event')}</span><div class="st-tabs"><button data-select="departure">A · ${label('出发', 'Departure')}</button><button data-select="arrival">B · ${label('到达', 'Arrival')}</button></div></div><p class="st-note">${label('从 A 沿运动钟的线读到 B：两点的高度差给出当前系的经过时间，横向距离给出位置变化。切到 S′ 后，再比较检查器里的四个坐标。','Follow the moving clock from A to B. The height change gives elapsed time in the plotted frame; the horizontal change gives displacement. Switch to S′ and compare the four coordinates in the inspector.')}</p>${conceptHelp('diagram')}<p class="st-note">${label('图中投影出 x 和 ct，另两轴见检查器。1 光秒（ls）是光在 1 秒中传播的距离。', 'The plot shows x and ct. All four coordinates appear in the inspector. One light-second (ls) is the distance light travels in one second.')}</p>${conceptHelp('causal')}</aside></div></main>`;
   const query = selector => root.querySelector(selector);
   const form = query('form');
   const slider = query('#frame-beta');
@@ -47,6 +46,47 @@ export function mount(root, { session, language, current }) {
   form.elements.speed.value = config.speed;
   form.elements.duration.value = config.duration;
   config.initial.forEach((v, i) => { form.elements['q' + i].value = v; });
+  const unfit = fitVisibleViewport(root);
+  const progress = query('[data-progress]'), play = query('[data-play]');
+  const meters = ['duration', 'proper', 'stationary'].map(key => query('[data-' + key + ']'));
+  const endpoints = [...root.querySelectorAll('[data-select]')];
+  let fraction = session.getState().selected === 'departure' ? 0 : 1;
+  let drawClocks, readInspector, animation = null;
+
+  function paint() {
+    const state = session.getState();
+    const snapshot = clockSnapshot(state, fraction);
+    drawClocks(snapshot);
+    readInspector(snapshot);
+    const values = [snapshot.elapsed, snapshot.moving.properSeconds, snapshot.stationary.properSeconds];
+    values.forEach((seconds, i) => { meters[i].textContent = format(seconds, fraction === 1 ? 6 : 2) + ' s'; });
+    progress.value = fraction;
+    progress.setAttribute('aria-valuetext', format(snapshot.elapsed, 2) + ' s');
+    for (const button of endpoints) {
+      button.setAttribute('aria-pressed', String(fraction === (button.dataset.select === 'arrival' ? 1 : 0)));
+    }
+    const en = language.get() === 'en';
+    play.textContent = animation !== null ? (en ? 'Pause' : '暂停') :
+      fraction === 1 ? (en ? 'Replay' : '重播') : (en ? 'Play' : '播放');
+  }
+  function stopPlayback() {
+    if (animation !== null) cancelAnimationFrame(animation);
+    animation = null;
+  }
+  function startPlayback(from) {
+    stopPlayback();
+    fraction = from;
+    const started = performance.now();
+    const span = Math.max(1200, Math.min(6000, session.getState().config.duration * 1000));
+    function tick(now) {
+      if (!current() || controls.signal.aborted) return;
+      fraction = Math.min(1, from + Math.max(0, now - started) / span);
+      animation = fraction < 1 ? requestAnimationFrame(tick) : null;
+      paint();
+    }
+    animation = requestAnimationFrame(tick);
+    paint();
+  }
   let runCount = 0;
   let edited = false;
   let issue = null;
@@ -65,7 +105,7 @@ export function mount(root, { session, language, current }) {
     const rest = format(state.experiment.stationary.properSeconds);
     const speed = format(state.config.speed);
     const difference = format(Math.abs(state.experiment.stationary.properSeconds - state.experiment.moving.properSeconds));
-    const title = runCount ? (en ? `Run ${runCount} complete.` : `第 ${runCount} 次实验完成。`) : (en ? 'Current readings.' : '当前读数。');
+    const title = runCount ? (en ? `Run ${runCount} totals.` : `第 ${runCount} 次实验完整结果。`) : (en ? 'Current readings.' : '当前读数。');
     status.textContent = en
       ? `${title} At v/c = ${speed}, the lab clock records ${rest} s and the travelling clock records ${moving} s. Difference: ${difference} s.`
       : `${title}速度 v/c = ${speed} 时，实验室静止钟走过 ${rest} 秒，运动钟走过 ${moving} 秒，两钟相差 ${difference} 秒。`;
@@ -80,11 +120,7 @@ export function mount(root, { session, language, current }) {
     slider.value = state.beta;
     query('[data-beta-value]').textContent = state.beta.toFixed(2);
     for (const btn of root.querySelectorAll('[data-frame]')) btn.setAttribute('aria-pressed', String(btn.dataset.frame === state.chartId));
-    for (const btn of root.querySelectorAll('[data-select]')) btn.setAttribute('aria-pressed', String(btn.dataset.select === state.selected));
     const clock = state.experiment.moving;
-    query('[data-duration]').textContent = format(clock.coordinateSeconds) + ' s';
-    query('[data-proper]').textContent = format(clock.properSeconds) + ' s';
-    query('[data-stationary]').textContent = format(state.experiment.stationary.properSeconds) + ' s';
     const d = clock.diagnostics;
     const diag = [[en ? 'Accepted RK4 steps' : '已接受 RK4 步数', d.acceptedSteps],
     [en ? 'Maximum signed-norm drift' : '带符号范数最大漂移', d.maxAbsoluteDrift],
@@ -92,8 +128,9 @@ export function mount(root, { session, language, current }) {
     [en ? 'Endpoint residual (ls)' : '终点残差（光秒）', d.endpointResidual],
     [en ? 'Interval difference S / S′ (ls²)' : '两参考系的间隔差（光秒²）', Math.abs(state.frames.interval - state.frames.boostedInterval)]];
     query('[data-diagnostics]').innerHTML = diag.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + format(v) + '</dd></div>').join('');
-    renderDiagram(query('[data-diagram]'), state, en);
-    renderInspector(query('[data-inspector]'), state, en);
+    drawClocks = renderDiagram(query('[data-diagram]'), state, en);
+    readInspector = renderInspector(query('[data-inspector]'), state, en);
+    paint();
     showFeedback(state);
     document.title = en ? 'Minkowski Explorer · MANIFOLD' : '闵可夫斯基探索器 · MANIFOLD';
   }
@@ -107,6 +144,11 @@ export function mount(root, { session, language, current }) {
       issue = null;
       edited = false;
       runCount++;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        stopPlayback();
+        fraction = 1;
+        paint();
+      } else startPlayback(0);
     }
     showFeedback(session.getState());
   }
@@ -116,7 +158,20 @@ export function mount(root, { session, language, current }) {
     if (!button || !current()) return;
     if (button.hasAttribute('data-language')) { language.set(language.get() === 'en' ? 'zh' : 'en'); render(session.getState()); }
     if (button.dataset.frame) submit({ type: 'frame', chartId: button.dataset.frame });
-    if (button.dataset.select) submit({ type: 'select', selected: button.dataset.select });
+    if (button.dataset.select) {
+      stopPlayback();
+      fraction = button.dataset.select === 'arrival' ? 1 : 0;
+      submit({ type: 'select', selected: button.dataset.select });
+    }
+    if (button === play) {
+      if (animation === null) startPlayback(fraction === 1 ? 0 : fraction);
+      else { stopPlayback(); paint(); }
+    }
+  }, options);
+  progress.addEventListener('input', () => {
+    stopPlayback();
+    fraction = progress.valueAsNumber;
+    paint();
   }, options);
   slider.addEventListener('input', () => submit({ type: 'boost', beta: slider.valueAsNumber }), options);
   form.addEventListener('input', e => {
@@ -155,10 +210,16 @@ export function mount(root, { session, language, current }) {
   }, options);
   render(session.getState());
   const unsubscribe = session.subscribe(render);
+  const resize = new ResizeObserver(() => {
+    if (!current() || controls.signal.aborted) return;
+    drawClocks = renderDiagram(query('[data-diagram]'), session.getState(), language.get() === 'en');
+    paint();
+  });
+  resize.observe(query('[data-diagram]'));
   return {
     dispose() {
       if (controls.signal.aborted) return;
-      controls.abort(); unsubscribe(); root.replaceChildren();
+      stopPlayback(); resize.disconnect(); unfit(); controls.abort(); unsubscribe(); root.replaceChildren();
     }
   };
 }
