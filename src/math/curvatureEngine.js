@@ -1,13 +1,23 @@
 import { determinant } from './matrix.js';
 import { assertFinite, assertFiniteArray } from './validation.js';
 
+function canonicalCurvatureCoordinates(coordinates, periodicCoordinates, periodicPeriods) {
+  return coordinates.map((value, direction) => {
+    if (!periodicCoordinates?.[direction]) return value;
+    const period = periodicPeriods?.[direction] ?? 2 * Math.PI;
+    if (!Number.isFinite(period) || period <= 0) {
+      throw new RangeError('Periodic curvature coordinates require a finite positive period.');
+    }
+    return ((value % period) + period) % period;
+  });
+}
+
 function differentiationStep(coordinates, direction, relativeStep, periodicCoordinates, periodicPeriods) {
   if (!periodicCoordinates?.[direction]) {
     return relativeStep * Math.max(1, Math.abs(coordinates[direction]));
   }
   const period = periodicPeriods?.[direction] ?? 2 * Math.PI;
-  const canonical = ((coordinates[direction] % period) + period) % period;
-  const localScale = Math.max(1, Math.abs(canonical));
+  const localScale = Math.max(1, Math.abs(coordinates[direction]));
   const h = relativeStep * localScale;
   if (!Number.isFinite(h) || h <= 0 || h >= period / 2) {
     throw new RangeError('Periodic curvature differentiation step is outside the local chart scale.');
@@ -95,10 +105,15 @@ export function computeRiemannCurvature({
   if (!Number.isFinite(relativeStep) || relativeStep <= 0) {
     throw new RangeError('Curvature relativeStep must be positive and finite.');
   }
-  const g = metric.at(coordinates).components;
+  const localCoordinates = canonicalCurvatureCoordinates(
+    coordinates,
+    periodicCoordinates,
+    periodicPeriods,
+  );
+  const g = metric.at(localCoordinates).components;
   const options = { relativeStep, periodicCoordinates, periodicPeriods };
-  const result = evaluateCurvature(christoffel, g, coordinates, options);
-  const half = evaluateCurvature(christoffel, g, coordinates, { ...options, relativeStep: relativeStep / 2 });
+  const result = evaluateCurvature(christoffel, g, localCoordinates, options);
+  const half = evaluateCurvature(christoffel, g, localCoordinates, { ...options, relativeStep: relativeStep / 2 });
   // Compare the *lowered* tensors. K alone cannot detect errors in other components.
   const tensor = result.lowered;
   let scale = 0;
