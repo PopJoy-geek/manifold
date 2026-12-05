@@ -64,7 +64,11 @@ export function bindNavigatorInput({ root, plot, slider, devices, current, getSt
     }, opts);
     for (const type of ['lostpointercapture', 'pointercancel']) el.addEventListener(type, e => { if (held.has(e.pointerId)) release(e.pointerId); }, opts);
   }
-  plot.addEventListener('wheel', e => { e.preventDefault(); move({ zoom: Math.exp(-Math.sign(e.deltaY) * .12) }); }, { ...opts, passive: false });
+  plot.addEventListener('wheel', e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    move({ zoom: Math.exp(-Math.sign(e.deltaY) * .12) });
+  }, { ...opts, passive: false });
   plot.addEventListener('contextmenu', e => e.preventDefault(), opts);
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, opts);
   window.addEventListener('pagehide', stop, opts);

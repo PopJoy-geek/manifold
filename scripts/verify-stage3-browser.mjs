@@ -30,7 +30,17 @@ try {
   const loadMs = await page.evaluate(() => window.firstDiagram);
   assert.ok(!requests.some(u => /\/three-|vision_bundle|hand_landmarker/.test(u)));
   await page.reload(); await page.locator('.nv-plot svg polyline').first().waitFor({ state: 'attached' });
+  const plot = page.locator('.nv-plot');
+  const diagramBounds = await plot.boundingBox();
+  await page.mouse.move(diagramBounds.x + 60, diagramBounds.y + 50);
+  await page.mouse.wheel(0, 5000);
+  await page.waitForFunction(() => scrollY > 0 && document.querySelector('[data-action=delete]').getBoundingClientRect().bottom <= innerHeight);
+  const concepts = page.locator('[data-concept="views"]');
+  await concepts.locator('summary').click();
+  assert.match(await concepts.locator('dl').innerText(), /Ray C/);
   await act('language').click();
+  assert.equal(await concepts.evaluate(el => el.open), true);
+  assert.match(await concepts.locator('dl').innerText(), /Projection keeps the events/);
   // Reach the observer and cone toggles using only Tab and keyboard actions.
   async function tabTo(name) {
     for (let n=0;n<130;n++) {
@@ -109,6 +119,15 @@ try {
   const heapEnd = await heap();
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   mobile.on('pageerror', e => errors.push(e.message)); await mobile.goto(base + '#/spacetime/navigator');
+  const swipe = await mobile.context().newCDPSession(mobile);
+  await mobile.locator('.nv-plot').waitFor();
+  await swipe.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x:10,y:690,id:1}]});
+  for (const y of [630,550,460,350]) {
+    await swipe.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[{x:10,y,id:1}]});
+  }
+  await swipe.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+  await mobile.waitForFunction(() => scrollY > 100);
+  await swipe.detach();
   await mobile.locator('.nv-plot').scrollIntoViewIfNeeded();
   const c = await mobile.locator('.nv-plot circle').last().boundingBox();
   await mobile.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2);

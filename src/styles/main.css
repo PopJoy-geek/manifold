@@ -160,7 +160,7 @@ button:disabled { opacity: 0.45; }
 @media (max-width: 1180px) { .interaction-modes { top: 112px; right: 20px; } .canvas-container { top: 160px; } }
 @media (max-width: 620px) { .sidebar { grid-template-columns: 1fr; } .interaction-modes { top: 114px; left: 22px; right: auto; } .canvas-container { top: 164px; } .scene-area { min-height: 594px; } .header-meta { display: none; } }
 @media (min-width: 961px) {
-  #app { height: 100dvh; overflow: hidden; }
+  #app:has(> .workspace), #app:has(> .st-main) { height: 100dvh; overflow: hidden; }
   .workspace { min-height: 0; }
   .sidebar, .inspector { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3b5066 transparent; }
   .viewport-panel { min-height: 0; }

@@ -116,6 +116,11 @@ export function mount(root, { session, language, devices, current }) {
     $('[data-history]').textContent = t('过去 / 当前 / 未来样本', 'Past / current / future samples') + '  ' + [times.filter(v => v < s.coordinateTimeCursor).length, times.filter(v => v === s.coordinateTimeCursor).length, times.filter(v => v > s.coordinateTimeCursor).length].join(' / ');
     $('[data-info]').textContent = 'Minkowski · ' + (s.chartId === 'boosted' ? 'S′' : 'S') + ' · ' + scene.axes.map(k => axisNames[k]).join(' × ') + ' (ls) · ' + (s.viewMode === 'slice' ? 'F = ' + axisNames[s.slice.axis] + ' = ' + format(s.slice.axis ? s.fixed[s.slice.axis] : s.coordinateTimeCursor) : hiddenAxes.map(k => s.filter === 'fixed' ? axisNames[k] + ' = ' + s.fixed[k] : t('隐藏 ', 'Hidden ') + axisNames[k]).join(', '));
     $('[data-caption]').textContent = s.viewMode === 'slice' ? t('坐标网格，距离由诱导度规确定。', 'Coordinate grid. Physical distances use the induced metric.') : t('网格间距 ', 'Grid spacing ') + scene.gridStep + ' ls · ' + t('光锥以选中事件为锚点，虚线世界线来自类光测地线积分。', 'The selected event anchors the cone. Dashed light worldlines are integrated null geodesics.');
+    const seconds = value && format(value.event.q[0]);
+    const position = value && vec(value.event.q.slice(1));
+    $('[data-reading]').textContent = !value ? t('当前时刻超出已计算范围，选择已有样本可查看位置。', 'The cursor is outside the computed interval. Select a sample to see its position.') :
+      t(`在当前参考系的 ${seconds} 秒，${line.name} 位于 ${position} 光秒。三个数依次是 x、y、z。`,
+        `At ${seconds} s in this frame, ${line.name} is at ${position} light-seconds. The three numbers give x, y and z in order.`);
     $('[data-event]').textContent = value ? [
       line.name + ' · ' + line.role + ' · ' + line.integrationStatus + (line.integrationStatus === 'completed' ? '' : ' · ' + line.termination.reason),
       'q = ' + vec(value.event.q) + ' ls', 'dq/dλ = ' + vec(value.u), 'g(u,u) = ' + format(value.normSquared) + ' · ' + value.causal.kind + ' / ' + value.causal.orientation,

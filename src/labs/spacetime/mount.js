@@ -1,5 +1,6 @@
 import { createSpacetimeStore } from './store.js';
 import { format, renderDiagram } from './diagram.js';
+import { conceptHelp } from './conceptHelp.js';
 import { renderInspector } from './inspector.js';
 import './spacetime.css';
 
@@ -16,26 +17,29 @@ export function mount(root, { session, language, current }) {
       <div class="st-work"><section class="st-card st-plot"><header><h2>${label('时空图', 'Spacetime diagram')}</h2>
         <div class="st-tabs" role="group" aria-label="Reference frame"><button data-frame="cartesian">${label('实验室系', 'Lab frame')} S</button><button data-frame="boosted">${label('运动系', 'Moving frame')} S′</button></div></header>
         <div class="st-legend"><span class="st-key moving"></span>${label('运动钟', 'Moving clock')}<span class="st-key rest"></span>${label('实验室静止钟', 'Lab rest clock')}</div>
-        <div data-diagram></div>
+        <div data-diagram></div><p class="st-note">${label('从 A 沿运动钟的线读到 B：两点的高度差给出当前系的经过时间，横向距离给出位置变化。切到 S′ 后，再比较检查器里的四个坐标。','Follow the moving clock from A to B. The height change gives elapsed time in the plotted frame; the horizontal change gives displacement. Switch to S′ and compare the four coordinates in the inspector.')}</p>${conceptHelp('diagram')}
         <div class="st-events"><span>${label('选中事件', 'Selected event')}</span><div class="st-tabs"><button data-select="departure">A · ${label('出发', 'Departure')}</button><button data-select="arrival">B · ${label('到达', 'Arrival')}</button></div></div>
         <p class="st-note">${label('图中投影出 x 和 ct，另两轴见检查器。1 光秒（ls）是光在 1 秒中传播的距离。', 'The plot shows x and ct. All four coordinates appear in the inspector. One light-second (ls) is the distance light travels in one second.')}</p>
         <div class="st-meters"><div><span>${label('实验室坐标时差', 'Lab coordinate duration')} Δt</span><strong data-duration></strong></div><div><span>${label('运动钟固有时', 'Moving clock proper time')} τ</span><strong data-proper></strong></div><div><span>${label('静止钟固有时', 'Rest clock proper time')}</span><strong data-stationary></strong></div></div>
       </section>
-      <aside class="st-card st-inspector" data-inspector></aside>
+      <aside class="st-card st-inspector"><div data-inspector></div>${conceptHelp('causal')}</aside>
       <section class="st-card st-controls"><h2>${label('实验设置', 'Experiment settings')}</h2>
         <div class="st-boost"><label for="frame-beta">${label('运动参考系的速度', 'Moving frame speed')} β</label><output for="frame-beta" data-beta-value></output>
         <input id="frame-beta" type="range" min="-0.99" max="0.99" step="0.01"></div>
-        <form><div class="st-fields"><label>${label('时钟速度', 'Clock speed')} vₓ/c<input required name="speed" type="number" step="any"></label>
+        <form novalidate><div class="st-fields"><label>${label('时钟速度', 'Clock speed')} vₓ/c<input required name="speed" type="number" step="any"></label>
         <label>${label('实验室时差', 'Lab duration')} Δt (s)<input required name="duration" type="number" step="any"></label></div>
         <details><summary>${label('初始四维事件', 'Initial four-dimensional event')} A</summary><div class="st-fields initial">
         ${['ct', 'x', 'y', 'z'].map((axis, i) => `<label>${axis} (ls)<input name="q${i}" required type="number" step="any"></label>`).join('')}</div></details>
-        <button class="st-apply" type="submit">${label('运行时钟实验', 'Run clock experiment')}</button></form>
+        <button class="st-apply" type="submit">${label('运行时钟实验', 'Run clock experiment')}</button>
+        <p data-run-status role="status" aria-live="polite" aria-atomic="true"></p>
+        <p class="st-error" role="alert" hidden></p></form>
+        ${conceptHelp('clocks')}
         <p class="st-note">${label('两只钟从 A 出发，比较在实验室系 S 同时结束的读数。更换参考系只改变表示。', 'Both clocks start at A. Their final readings are simultaneous in S. Switching frames re-expresses those events.')}</p>
         <details><summary>${label('参考系怎样改变坐标？', 'How do the coordinates change?')}</summary>
         <p>ct′ = γ(ct − βx), x′ = γ(x − βct), γ = 1/√(1 − β²).</p>
         <p class="st-note">${label('β 是 S′ 相对 S 沿 x 方向的速度除以光速。调节 β 可以从另一个参考系观察同一次实验。时钟速度决定钟从 A 出发后经过哪些事件。', 'β is the velocity of S′ along x relative to S, divided by the speed of light. Adjust β to observe the same experiment from another frame. The clock speed determines which events the clock passes after A.')}</p></details>
-        <details><summary>${label('数值诊断', 'Numerical diagnostics')}</summary><dl data-diagnostics></dl></details>
-      </section></div><p class="st-error" role="alert" hidden></p></div></main>`;
+        <details><summary>${label('数值诊断', 'Numerical diagnostics')}</summary><p class="st-note">${label('RK4 把世界线分成小步计算。范数漂移表示本应守恒的量改变了多少；其余差值把数值结果与解析公式或另一参考系对照。越接近零，一致性越好。','RK4 computes a worldline in small steps. Norm drift measures change in a conserved quantity. The other differences compare the numerical result with a formula or the other frame. Values near zero indicate close agreement.')}</p><dl data-diagnostics></dl></details>
+      </section></div></div></main>`;
   const query = selector => root.querySelector(selector);
   const form = query('form');
   const slider = query('#frame-beta');
@@ -43,6 +47,29 @@ export function mount(root, { session, language, current }) {
   form.elements.speed.value = config.speed;
   form.elements.duration.value = config.duration;
   config.initial.forEach((v, i) => { form.elements['q' + i].value = v; });
+  let runCount = 0;
+  let edited = false;
+  let issue = null;
+  function showFeedback(state) {
+    const en = language.get() === 'en';
+    const status = query('[data-run-status]');
+    const alert = query('.st-error');
+    alert.hidden = !issue;
+    alert.textContent = issue ? issue[Number(en)] : '';
+    if (issue) { status.textContent = ''; return; }
+    if (edited) {
+      status.textContent = en ? 'Inputs changed. Run the experiment to update the clocks.' : '参数已修改，点击运行即可更新两只钟的读数。';
+      return;
+    }
+    const moving = format(state.experiment.moving.properSeconds);
+    const rest = format(state.experiment.stationary.properSeconds);
+    const speed = format(state.config.speed);
+    const difference = format(Math.abs(state.experiment.stationary.properSeconds - state.experiment.moving.properSeconds));
+    const title = runCount ? (en ? `Run ${runCount} complete.` : `第 ${runCount} 次实验完成。`) : (en ? 'Current readings.' : '当前读数。');
+    status.textContent = en
+      ? `${title} At v/c = ${speed}, the lab clock records ${rest} s and the travelling clock records ${moving} s. Difference: ${difference} s.`
+      : `${title}速度 v/c = ${speed} 时，实验室静止钟走过 ${rest} 秒，运动钟走过 ${moving} 秒，两钟相差 ${difference} 秒。`;
+  }
   function render(state) {
     if (!current()) return;
     const en = language.get() === 'en';
@@ -67,17 +94,21 @@ export function mount(root, { session, language, current }) {
     query('[data-diagnostics]').innerHTML = diag.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + format(v) + '</dd></div>').join('');
     renderDiagram(query('[data-diagram]'), state, en);
     renderInspector(query('[data-inspector]'), state, en);
+    showFeedback(state);
     document.title = en ? 'Minkowski Explorer · MANIFOLD' : '闵可夫斯基探索器 · MANIFOLD';
   }
   function submit(command) {
     if (!current()) return;
     const result = session.update(command);
-    const alert = query('.st-error');
-    alert.hidden = result.ok;
     if (!result.ok) {
-      alert.textContent = (language.get() === 'en' ? 'Check the inputs. ' : '请检查输入。') + result.error.message;
+      issue = ['计算未完成，保留上次结果。' + result.error.message, 'Calculation failed. The last result is still shown. ' + result.error.message];
       slider.value = session.getState().beta;
+    } else if (command.type === 'experiment') {
+      issue = null;
+      edited = false;
+      runCount++;
     }
+    showFeedback(session.getState());
   }
   const options = { signal: controls.signal };
   root.addEventListener('click', event => {
@@ -88,8 +119,35 @@ export function mount(root, { session, language, current }) {
     if (button.dataset.select) submit({ type: 'select', selected: button.dataset.select });
   }, options);
   slider.addEventListener('input', () => submit({ type: 'boost', beta: slider.valueAsNumber }), options);
+  form.addEventListener('input', e => {
+    e.target.removeAttribute('aria-invalid');
+    edited = true;
+    issue = null;
+    showFeedback(session.getState());
+  }, options);
   form.addEventListener('submit', event => {
     event.preventDefault();
+    const speed = form.elements.speed;
+    const duration = form.elements.duration;
+    const invalidCoordinate = [...form.querySelectorAll('[name^="q"]')].find(el => !Number.isFinite(el.valueAsNumber));
+    let invalid;
+    if (!Number.isFinite(speed.valueAsNumber) || Math.abs(speed.valueAsNumber) >= 1) {
+      invalid = speed;
+      issue = ['请输入大于 −1 且小于 1 的时钟速度，例如 0.6 表示光速的 60%。', 'Enter a clock speed strictly between −1 and 1. For example, 0.6 means 60% of light speed.'];
+    } else if (!(duration.valueAsNumber > 0 && Number.isFinite(duration.valueAsNumber))) {
+      invalid = duration;
+      issue = ['实验室时差必须是大于零的秒数，例如 5。', 'Enter a positive lab duration in seconds, for example 5.'];
+    } else if (invalidCoordinate) {
+      invalid = invalidCoordinate;
+      invalid.closest('details').open = true;
+      issue = ['请为初始事件的每个坐标输入一个有限数值；原点可填 0。', 'Enter a finite number for each initial coordinate. Use 0 for the origin.'];
+    }
+    if (invalid) {
+      invalid.setAttribute('aria-invalid', 'true');
+      invalid.focus();
+      showFeedback(session.getState());
+      return;
+    }
     submit({
       type: 'experiment', initial: [0, 1, 2, 3].map(i => form.elements['q' + i].valueAsNumber),
       speed: form.elements.speed.valueAsNumber, duration: form.elements.duration.valueAsNumber, beta: session.getState().beta
