@@ -46,6 +46,11 @@ for (const [label, start, sweep, rise, winding, append] of [
     near(final[1], 0);
     const transport = createModelSelector()(store.getState()).parallelTransport;
     assert.ok(transport.closed && transport.completed);
+    assert.equal(transport.pathClosed, true);
+    assert.equal(transport.holonomyCompleted, true);
+    assert.equal(transport.holonomyStatus, 'completed');
+    assert.equal(transport.windingNumbers[0], winding);
+    assert.equal(transport.windingNumbers[1], 0);
     near(transport.pathLength, Math.hypot(2 * sweep, rise) + Math.hypot(2 * (winding * turn - sweep), rise));
   });
 }
@@ -53,4 +58,29 @@ for (const [label, start, sweep, rise, winding, append] of [
 test('nearest lift respects independent windings in two angular coordinates', () => {
   const runtime = { definition: { periodicCoordinates: [true, true] } };
   assert.deepEqual(unwrapManifoldCoordinates(runtime, [0.2, 0.4], [2 * turn, -turn]), [2 * turn + 0.2, -turn + 0.4]);
+});
+
+test('open and still-capturing generic drawn paths never expose completed holonomy', () => {
+  const store = createStore();
+  const send = (type, command = {}) => store.dispatch({ type, ...command });
+  send('manifold/select', { id: 'plane' });
+  send('point/coordinates', { coordinates: [0.2, 0.3] });
+  send('path/begin', { coordinates: [0, 0] });
+  send('path/append', { coordinates: [1, 0] });
+  send('path/append', { coordinates: [1, 1] });
+
+  send('parallel/path', { path: 'drawn' });
+  const partialCapture = createModelSelector()(store.getState()).parallelTransport;
+  assert.equal(partialCapture.captureCompleted, false);
+  assert.equal(partialCapture.holonomyStatus, 'capture-incomplete');
+  assert.equal(partialCapture.holonomyAngle, null);
+
+  send('path/finish');
+  const open = createModelSelector()(store.getState()).parallelTransport;
+  assert.equal(open.captureCompleted, true);
+  assert.equal(open.sourcePathFullySampled, true);
+  assert.equal(open.transportCoversPath, true);
+  assert.equal(open.pathClosed, false);
+  assert.equal(open.holonomyStatus, 'path-open');
+  assert.equal(open.holonomyAngle, null);
 });

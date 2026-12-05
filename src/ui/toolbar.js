@@ -6,14 +6,19 @@ export function transportStatusCopy(transport, path) {
   const charts = [...new Set(transport.chartIds)].map((id) =>
     id === 'north' ? 'N₁' : id === 'south' ? 'N₂' : id).join(' → ');
   const sourcePartial = transport.sourcePathStatus && transport.sourcePathStatus !== 'completed';
+  const holonomyAvailable = transport.holonomyCompleted !== false
+    && Number.isFinite(transport.holonomyAngle)
+    && Number.isFinite(transport.holonomyDegrees);
   let status;
   if (transport.transportStatus !== 'completed') {
     status = `Transport stopped · ${transport.transportStatus}`;
     if (sourcePartial) status += ` · source ${transport.sourcePathStatus}`;
   } else if (sourcePartial) {
     status = `Transport solved over partial source · ${transport.sourcePathStatus}`;
+  } else if (transport.closed && !holonomyAvailable) {
+    status = `Closed path · holonomy unavailable · ${transport.holonomyStatus ?? 'incomplete'}`;
   } else {
-    status = transport.closed
+    status = transport.closed && holonomyAvailable
       ? `Closed path · holonomy ${transport.holonomyDegrees.toFixed(3)}°`
       : 'Path completed · open endpoint';
   }
@@ -50,7 +55,11 @@ export function transportStatusCopy(transport, path) {
   } else {
     detail += ` Endpoint mismatch ${transport.closureDistance.toFixed(4)}; holonomy is defined only for closed paths.`;
   }
-  return { status, detail, warning: !transport.completed };
+  return {
+    status,
+    detail,
+    warning: !transport.completed || (transport.closed && !holonomyAvailable),
+  };
 }
 
 export function selectParallelPath(store, path) {

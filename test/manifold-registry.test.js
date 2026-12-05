@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createManifoldRuntime,
   defineManifold,
+  getManifoldDefinition,
   listManifoldDefinitions,
 } from '../src/math/manifolds/index.js';
 import { planeManifold } from '../src/math/manifolds/planeManifold.js';
@@ -171,4 +172,44 @@ test('generic geodesic exposes maxStepSize and reports an explicit rejected step
   });
   assert.equal(result.status, 'completed');
   assert.equal(result.diagnostics.stepSize, 0.1);
+});
+
+test('registry validates dense periodic-coordinate object declarations and periods', () => {
+  const base = (id, periodicCoordinates) => ({
+    ...planeManifold,
+    id,
+    periodicCoordinates,
+    experiments: [],
+  });
+  const empty = defineManifold(base('periodic-empty', []));
+  assert.deepEqual(empty.periodicCoordinates, [false, false]);
+  assert.deepEqual(empty.periodicPeriods, [null, null]);
+  const one = defineManifold(base('periodic-one', [{ index: 0, id: 'theta', period: 2 * Math.PI }]));
+  assert.deepEqual(one.periodicCoordinates, [true, false]);
+  assert.deepEqual(one.periodicPeriods, [2 * Math.PI, null]);
+  const two = defineManifold(base('periodic-two', [
+    { index: 0, id: 'u', period: 2 * Math.PI },
+    { index: 1, id: 'v', period: 4 },
+  ]));
+  assert.deepEqual(two.periodicCoordinates, [true, true]);
+  assert.deepEqual(two.periodicPeriods, [2 * Math.PI, 4]);
+
+  const sparse = Array(2);
+  sparse[0] = { index: 0, period: 1 };
+  assert.throws(() => defineManifold(base('periodic-sparse', sparse)), /dense array/);
+  assert.throws(() => defineManifold(base('periodic-duplicate-index', [
+    { index: 0, period: 1 }, { index: 0, period: 2 },
+  ])), /duplicate periodic coordinate index/);
+  assert.throws(() => defineManifold(base('periodic-duplicate-id', [
+    { index: 0, id: 'same', period: 1 }, { index: 1, id: 'same', period: 2 },
+  ])), /duplicate periodic coordinate id/);
+  for (const [suffix, index] of [['negative', -1], ['large', 2], ['fraction', 0.5]]) {
+    assert.throws(() => defineManifold(base(`periodic-index-${suffix}`, [{ index, period: 1 }])), /index is out of range/);
+  }
+  for (const period of [NaN, Infinity, 0, -1]) {
+    assert.throws(() => defineManifold(base(`periodic-period-${String(period)}`, [{ index: 0, period }])), /positive period/);
+  }
+  assert.equal(getManifoldDefinition('cylinder').periodicCoordinates[0], true);
+  assert.equal(getManifoldDefinition('cylinder').periodicPeriods[0], 2 * Math.PI);
+  assert.deepEqual(getManifoldDefinition('sphere').periodicCoordinates, [false, true]);
 });

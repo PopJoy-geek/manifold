@@ -63,12 +63,17 @@ export function inspectorValues(model, radius) {
   const p = model.point;
   const initial = model.trajectory.samples[0];
   const transport = model.parallelTransport;
+  const closedHolonomy = transport
+    ? Number.isFinite(transport.holonomyAngle) && Number.isFinite(transport.holonomyDegrees)
+    : false;
   const transportFields = transport ? {
     parallelAngle: tex`\theta_P\approx ${formatNumber(model.parallelAngle)}\ \mathrm{rad}\quad({${formatNumber(model.parallelAngle * 180 / Math.PI)}}^\circ)`,
     parallelStatus: tex`\operatorname{${transport.status}}\quad ${transport.closed ? '\mathrm{closed}' : '\mathrm{open}'}`,
-    holonomy: transport.closed
+    holonomy: closedHolonomy
       ? tex`\Omega\approx {${formatNumber(transport.holonomyDegrees)}}^\circ\quad(${formatNumber(transport.holonomyAngle)}\ \mathrm{rad})`
-      : tex`\text{Not defined for an open path}`,
+      : transport.closed
+        ? tex`\text{Holonomy unavailable for the partial result}`
+        : tex`\text{Not defined for an open path}`,
     signedArea: transport.closed
       ? tex`A\approx ${formatNumber(transport.signedArea)},\quad A/R^2\approx ${formatNumber(transport.areaOverRadiusSquared)}`
       : tex`\text{Requires a closed path}`,
@@ -193,6 +198,9 @@ export function genericManifoldInspectorValues(model) {
   const point = model.point;
   const initial = model.trajectory.samples[0];
   const transport = model.parallelTransport;
+  const closedHolonomy = transport
+    ? Number.isFinite(transport.holonomyAngle) && Number.isFinite(transport.holonomyDegrees)
+    : false;
   return {
     curvature: tex`K(P)\approx ${formatNumber(model.curvature.gaussianCurvature)}`
       + (model.curvature.warnings.length ? tex`\quad\text{Limited numerical precision}` : ''),
@@ -207,9 +215,11 @@ export function genericManifoldInspectorValues(model) {
     acceleration: column(model.initialAcceleration),
     parallelAngle: tex`\theta_P\approx ${formatNumber(model.parallelAngle)}\ \mathrm{rad}`,
     parallelStatus: tex`\operatorname{${transport?.transportStatus ?? 'unavailable'}}`,
-    holonomy: transport?.closed
+    holonomy: closedHolonomy
       ? tex`\Omega\approx {${formatNumber(transport.holonomyDegrees)}}^\circ`
-      : tex`\text{Not defined for an open path}`,
+      : transport?.closed
+        ? tex`\text{Holonomy unavailable for the partial result}`
+        : tex`\text{Not defined for an open path}`,
     signedArea: tex`\text{Not applicable on this manifold}`,
     areaRatio: tex`\text{Not applicable on this manifold}`,
     holonomyDifference: tex`\text{Not applicable on this manifold}`,

@@ -5,6 +5,7 @@ import { createModelSelector } from '../src/app/model.js';
 import { createParallelView } from '../src/scene/parallelView.js';
 import { createDrawnPathView } from '../src/scene/drawnPathView.js';
 import { selectParallelPath, transportStatusCopy } from '../src/ui/toolbar.js';
+import { genericManifoldInspectorValues } from '../src/ui/formulaPanel.js';
 
 const selectedStore = () => {
   const store = createStore();
@@ -132,6 +133,27 @@ test('partial source geodesics remain explicitly partial even when transport ove
   assert.doesNotMatch(copy.status, /Path completed/);
   assert.equal(copy.warning, true);
   assert.match(copy.detail, /Source: chart-boundary/);
+});
+
+test('closed paths with incomplete holonomy display an unavailable result without formatting null', () => {
+  const store = createStore();
+  store.dispatch({ type: 'manifold/select', id: 'plane' });
+  store.dispatch({ type: 'point/coordinates', coordinates: [0.2, 0.3] });
+  const model = createModelSelector()(store.getState());
+  const unavailable = {
+    ...model.parallelTransport,
+    closed: true,
+    holonomyCompleted: false,
+    holonomyStatus: 'capture-incomplete',
+    holonomyAngle: null,
+    holonomyDegrees: null,
+  };
+  const copy = transportStatusCopy(unavailable, 'drawn');
+  assert.match(copy.status, /Holonomy unavailable/i);
+  assert.match(copy.status, /capture-incomplete/);
+  assert.equal(copy.warning, true);
+  const values = genericManifoldInspectorValues({ ...model, parallelTransport: unavailable });
+  assert.match(values.holonomy, /Holonomy unavailable for the partial result/);
 });
 
 test('drawn path state stores sphere positions, ignores duplicates, and closes into the production transport solver', () => {

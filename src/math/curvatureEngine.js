@@ -1,8 +1,32 @@
 import { determinant } from './matrix.js';
 import { assertFinite, assertFiniteArray } from './validation.js';
 
-function christoffelDerivative(engine, coordinates, direction, relativeStep = 1e-6) {
-  const h = relativeStep * Math.max(1, Math.abs(coordinates[direction]));
+function differentiationStep(coordinates, direction, relativeStep, periodicCoordinates, periodicPeriods) {
+  if (!periodicCoordinates?.[direction]) {
+    return relativeStep * Math.max(1, Math.abs(coordinates[direction]));
+  }
+  const period = periodicPeriods?.[direction] ?? 2 * Math.PI;
+  const canonical = ((coordinates[direction] % period) + period) % period;
+  const localScale = Math.max(1, Math.abs(canonical));
+  const h = relativeStep * localScale;
+  if (!Number.isFinite(h) || h <= 0 || h >= period / 2) {
+    throw new RangeError('Periodic curvature differentiation step is outside the local chart scale.');
+  }
+  return h;
+}
+
+function christoffelDerivative(engine, coordinates, direction, {
+  relativeStep = 1e-6,
+  periodicCoordinates = null,
+  periodicPeriods = null,
+} = {}) {
+  const h = differentiationStep(
+    coordinates,
+    direction,
+    relativeStep,
+    periodicCoordinates,
+    periodicPeriods,
+  );
   const plus = [...coordinates];
   const minus = [...coordinates];
   plus[direction] += h;
@@ -24,10 +48,10 @@ function christoffelDerivative(engine, coordinates, direction, relativeStep = 1e
  *   + Gamma^rho_{mu lambda} Gamma^lambda_{nu sigma}
  *   - Gamma^rho_{nu lambda} Gamma^lambda_{mu sigma}.
  */
-function evaluateCurvature(christoffel, g, coordinates, relativeStep) {
+function evaluateCurvature(christoffel, g, coordinates, options) {
   const dimension = coordinates.length;
   const derivatives = coordinates.map((_, direction) =>
-    christoffelDerivative(christoffel, coordinates, direction, relativeStep));
+    christoffelDerivative(christoffel, coordinates, direction, options));
   const gamma = christoffel.at(coordinates);
   const riemann = Array.from({ length: dimension }, () =>
     Array.from({ length: dimension }, () =>
@@ -59,14 +83,22 @@ function evaluateCurvature(christoffel, g, coordinates, relativeStep) {
   return { riemann, lowered, gaussianCurvature };
 }
 
-export function computeRiemannCurvature({ christoffel, metric, coordinates, relativeStep = 1e-6 }) {
+export function computeRiemannCurvature({
+  christoffel,
+  metric,
+  coordinates,
+  relativeStep = 1e-6,
+  periodicCoordinates = null,
+  periodicPeriods = null,
+}) {
   assertFiniteArray(coordinates, coordinates.length, 'curvature coordinates');
   if (!Number.isFinite(relativeStep) || relativeStep <= 0) {
     throw new RangeError('Curvature relativeStep must be positive and finite.');
   }
   const g = metric.at(coordinates).components;
-  const result = evaluateCurvature(christoffel, g, coordinates, relativeStep);
-  const half = evaluateCurvature(christoffel, g, coordinates, relativeStep / 2);
+  const options = { relativeStep, periodicCoordinates, periodicPeriods };
+  const result = evaluateCurvature(christoffel, g, coordinates, options);
+  const half = evaluateCurvature(christoffel, g, coordinates, { ...options, relativeStep: relativeStep / 2 });
   // Compare the *lowered* tensors. K alone cannot detect errors in other components.
   const tensor = result.lowered;
   let scale = 0;

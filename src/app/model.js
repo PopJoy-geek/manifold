@@ -12,39 +12,16 @@ import { createManifoldRuntime } from '../math/manifolds/index.js';
 import { solveGenericGeodesic, genericGeodesicPhaseDerivative } from '../math/geodesicEngine.js';
 import { computeRiemannCurvature } from '../math/curvatureEngine.js';
 import { solveParallelTransport } from '../math/parallelTransport.js';
-import { determinant } from '../math/matrix.js';
+import {
+  createPiecewiseLinearManifoldPath,
+  metricPathLength,
+  metricSpeedSquared,
+} from '../math/genericPath.js';
+import { evaluateGenericHolonomy } from '../math/genericHolonomy.js';
 
 function inner(metric, left, right) {
   return left.reduce((sum, value, i) =>
     sum + value * metric[i].reduce((row, entry, j) => row + entry * right[j], 0), 0);
-}
-
-function createLinearCoordinateCurve(samples, runtime) {
-  const firstTime = samples[0].time;
-  const lastTime = samples.at(-1).time;
-  return {
-    start: firstTime,
-    end: lastTime,
-    at(time) {
-      const clamped = Math.max(firstTime, Math.min(lastTime, time));
-      if (samples.length === 1) {
-        return { coordinates: [...samples[0].coordinates], velocity: [...samples[0].velocity] };
-      }
-      let index = 1;
-      while (index < samples.length - 1 && samples[index].time < clamped) index += 1;
-      const left = samples[index - 1];
-      const right = samples[index];
-      const h = right.time - left.time;
-      if (h <= 0) return { coordinates: [...right.coordinates], velocity: [...right.velocity] };
-      const fraction = (clamped - left.time) / h;
-      const coordinates = left.coordinates.map((value, i) =>
-        value + fraction * (right.coordinates[i] - value));
-      const velocity = left.velocity.map((value, i) =>
-        value + fraction * (right.velocity[i] - value));
-      runtime.validateCoordinates(coordinates);
-      return { coordinates, velocity };
-    },
-  };
 }
 
 function createDrawnCoordinateSamples(state, runtime, subdivisions = 10) {
@@ -79,15 +56,19 @@ function createDrawnCoordinateSamples(state, runtime, subdivisions = 10) {
 function genericParallelTransport(state, runtime, pointModel, trajectory, drawnSamples) {
   const sourceSamples = state.parallel.path === 'drawn' ? drawnSamples : trajectory.samples;
   if (!sourceSamples || sourceSamples.length === 0) return null;
-  const first = sourceSamples[0];
-  const { components: g, kind } = runtime.metric.at(first.coordinates);
+  const curve = createPiecewiseLinearManifoldPath({ samples: sourceSamples, runtime });
+  const curveStart = curve.at(curve.start);
+  const { components: g, kind } = runtime.metric.at(curveStart.coordinates);
   if (g.length !== 2 || kind !== 'riemannian') {
     throw new RangeError('Transport angles require a two-dimensional positive-definite metric.');
   }
-  const pathSpeed = Math.sqrt(inner(g, first.velocity, first.velocity));
+  const pathSpeedSquared = metricSpeedSquared(runtime, curveStart.coordinates, curveStart.velocity);
+  if (!Number.isFinite(pathSpeedSquared) || pathSpeedSquared < 0) {
+    throw new RangeError('Invalid path tangent norm.');
+  }
+  const pathSpeed = Math.sqrt(pathSpeedSquared);
   if (pathSpeed === 0) return null;
-  if (!Number.isFinite(pathSpeed)) throw new RangeError('Invalid path tangent norm.');
-  const tangent = first.velocity.map(value => value / pathSpeed);
+  const tangent = curveStart.velocity.map(value => value / pathSpeed);
   // Rotating the metric dual gives a positively oriented, g-orthogonal vector.
   const [p0, p1] = g.map(row => row[0] * tangent[0] + row[1] * tangent[1]);
   const orthogonal = [-p1, p0];
@@ -95,7 +76,6 @@ function genericParallelTransport(state, runtime, pointModel, trajectory, drawnS
   if (!(length > 0 && Number.isFinite(length))) throw new RangeError('Invalid orthogonal vector norm.');
   const initialVector = tangent.map((value, i) =>
     Math.cos(state.parallel.angle) * value + Math.sin(state.parallel.angle) * (orthogonal[i] / length));
-  const curve = createLinearCoordinateCurve(sourceSamples, runtime);
   const raw = solveParallelTransport({
     christoffel: runtime.christoffel,
     curve: (time) => curve.at(curve.start + time),
@@ -125,51 +105,59 @@ function genericParallelTransport(state, runtime, pointModel, trajectory, drawnS
         : null,
     };
   });
-  const start = samples[0];
-  const end = samples.at(-1);
-  const closureDistance = Math.hypot(...start.position.map((value, i) => value - end.position[i]));
-  const closed = closureDistance < 1e-6;
-  let holonomyAngle = null;
-  if (closed) {
-    const initialMetric = runtime.metric.at(start.coordinates).components;
-    const initialNormSquaredForAngle = start.components.reduce((sum, value, i) =>
-      sum + value * initialMetric[i].reduce((row, entry, j) => row + entry * start.components[j], 0), 0);
-    const finalNormSquaredForAngle = start.components.reduce((sum, value, i) =>
-      sum + value * initialMetric[i].reduce((row, entry, j) => row + entry * end.components[j], 0), 0);
-    const dot = start.components.reduce((sum, value, i) =>
-      sum + value * initialMetric[i].reduce((row, entry, j) => row + entry * end.components[j], 0), 0);
-    const det = determinant(initialMetric);
-    const oriented = start.components[0] * end.components[1] - start.components[1] * end.components[0];
-    const denominator = Math.sqrt(Math.abs(initialNormSquaredForAngle * finalNormSquaredForAngle)) || 1;
-    holonomyAngle = Math.atan2(oriented * Math.sqrt(Math.abs(det)) / denominator, dot / denominator);
-  }
+  const captureCompleted = state.parallel.path !== 'drawn'
+    || state.drawnPath.status === 'finished';
+  const sourcePathStatus = state.parallel.path === 'geodesic'
+    ? trajectory.status
+    : captureCompleted ? 'completed' : 'partial-capture';
+  const sourcePathMessage = state.parallel.path === 'geodesic'
+    ? trajectory.message
+    : captureCompleted ? '' : 'Path capture is not complete.';
+  const holonomy = evaluateGenericHolonomy({
+    path: curve,
+    transportResult: raw,
+    runtime,
+    captureCompleted,
+    sourcePathStatus,
+    sourcePathMessage,
+  });
   const initialNormSquared = samples[0].normSquared;
   const maxAbsoluteNormDrift = Math.max(...samples.map((sample) => Math.abs(sample.normSquared - initialNormSquared)));
-  const pathLength = sourceSamples.reduce((sum, sample, i) =>
-    i === 0 ? 0 : sum + (sample.time - sourceSamples[i - 1].time)
-      * (Math.hypot(...sample.ambientVelocity) + Math.hypot(...sourceSamples[i - 1].ambientVelocity)) / 2, 0);
+  const pathLength = metricPathLength(curve, runtime);
   return {
     status: raw.status,
     transportStatus: raw.status,
-    sourcePathStatus: state.parallel.path === 'geodesic' ? trajectory.status : 'completed',
-    sourcePathMessage: state.parallel.path === 'geodesic' ? trajectory.message : '',
-    transportCompleted: raw.status === 'completed',
-    sourcePathCompleted: state.parallel.path !== 'geodesic' || trajectory.status === 'completed',
-    completed: raw.status === 'completed' && (state.parallel.path !== 'geodesic' || trajectory.status === 'completed'),
+    sourcePathStatus: holonomy.sourcePathStatus,
+    sourcePathMessage: holonomy.sourcePathMessage,
+    sourcePathCompleted: holonomy.sourcePathCompleted,
+    sourcePathFullySampled: holonomy.sourcePathFullySampled,
+    captureCompleted: holonomy.captureCompleted,
+    pathClosed: holonomy.pathClosed,
+    transportCompleted: holonomy.transportCompleted,
+    transportCoversPath: holonomy.transportCoversPath,
+    transportEndpointMatchesPath: holonomy.transportEndpointMatchesPath,
+    finalSampleValid: holonomy.finalSampleValid,
+    holonomyCompleted: holonomy.holonomyCompleted,
+    holonomyStatus: holonomy.holonomyStatus,
+    completed: holonomy.transportCompleted && holonomy.sourcePathCompleted,
     message: raw.message,
     chartIds: [runtime.definition.defaultChartId],
     transitions: [],
     samples,
     acceptedSamples: samples.length,
-    initialVector: runtime.tangentVelocity(sourceSamples[0].coordinates, initialVector),
-    initialPathTangent: sourceSamples[0].ambientVelocity,
+    initialVector: runtime.tangentVelocity(curveStart.coordinates, initialVector),
+    initialPathTangent: runtime.tangentVelocity(curveStart.coordinates, curveStart.velocity),
     finalVector: samples.at(-1).vector,
     endpointPosition: samples.at(-1).position,
     pathLength,
-    closureDistance,
-    closed,
-    holonomyAngle,
-    holonomyDegrees: holonomyAngle === null ? null : holonomyAngle * 180 / Math.PI,
+    closureDistance: holonomy.closureDistance,
+    closureTolerance: holonomy.closureTolerance,
+    coordinateClosureResidual: holonomy.coordinateClosureResidual,
+    closureResiduals: holonomy.closureResiduals,
+    windingNumbers: holonomy.windingNumbers,
+    closed: holonomy.pathClosed,
+    holonomyAngle: holonomy.holonomyAngle,
+    holonomyDegrees: holonomy.holonomyAngle === null ? null : holonomy.holonomyAngle * 180 / Math.PI,
     signedArea: null,
     absoluteArea: null,
     solidAngle: null,
@@ -205,6 +193,8 @@ function createGenericModel(state) {
     christoffel: runtime.christoffel,
     metric: runtime.metric,
     coordinates,
+    periodicCoordinates: runtime.definition.periodicCoordinates,
+    periodicPeriods: runtime.definition.periodicPeriods,
   });
   pointModel.christoffel = runtime.christoffel.at(coordinates);
   pointModel.gaussianCurvature = curvature.gaussianCurvature;
