@@ -85,6 +85,9 @@ function validateDefinition(definition) {
   if (definition.metricDerivatives !== undefined && definition.metricDerivatives !== null) {
     assertFunction(definition.metricDerivatives, `Manifold "${definition.id}" metricDerivatives`);
   }
+  if (definition.validateParameters !== undefined && definition.validateParameters !== null) {
+    assertFunction(definition.validateParameters, `Manifold "${definition.id}" validateParameters`);
+  }
   if (definition.jacobian !== undefined && definition.jacobian !== null) {
     assertFunction(definition.jacobian, `Manifold "${definition.id}" jacobian`);
   }
@@ -154,6 +157,7 @@ export function createManifoldRuntime(id, parameters = {}) {
       throw new RangeError(`${parameter.label ?? parameter.id} must be in [${parameter.min}, ${parameter.max}].`);
     }
   }
+  if (definition.validateParameters) definition.validateParameters(resolved);
   const metricFunction = (coordinates) => definition.metric(validateCoordinates(coordinates), resolved);
   const metric = createMetricKernel(metricFunction, { dimension: definition.dimension });
   const christoffel = createChristoffelEngine(metric, {
