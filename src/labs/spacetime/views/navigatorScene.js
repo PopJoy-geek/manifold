@@ -30,14 +30,16 @@ export function buildScene(s) {
   }
   for (const [i, k] of axes.entries()) {
     const a = axes.map(() => 0), b = [...a]; a[i] = -radius; b[i] = radius;
-    shape([a, b], colors.axis); labels.push({ coords: b, text: axisNames[k] + ' (ls)' });
+    shape([a, b], colors.axis); labels.push({ coords: b, text: s.axisLabels?.[k] ?? axisNames[k] + ' (ls)' });
   }
   const fixed = s.filter === 'fixed' ? Object.fromEntries(hiddenAxes.map(k => [k, s.fixed[k]])) : {};
   for (const line of lines) {
     if (s.visible[line.id] === false) continue;
-    const color = colors[line.role];
+    const color = line.color ?? colors[line.role];
     if (slice) {
-      const hits = intersectSlice(line, coordinateSlice(0, s.coordinateTimeCursor));
+      const monotonic = line.segments.every(segment => segment.monotonicTime);
+      const hits = monotonic ? { events: [atTime(line, s.coordinateTimeCursor)].filter(Boolean), coincidentRanges: [], unresolved: [] }
+        : intersectSlice(line, coordinateSlice(0, s.coordinateTimeCursor));
       intersections.push({ id: line.id, ...hits });
       for (const ref of hits.events) {
         const coords = points(ref.sample.event.q);
@@ -45,6 +47,10 @@ export function buildScene(s) {
         labels.push({ coords, text: line.name });
       }
     } else {
+      if (s.showClockMarkers && line.role === 'observer') {
+        const marker = atTime(line, s.coordinateTimeCursor);
+        if (marker) shape([points(marker.sample.event.q)], color, 'solid', 'point');
+      }
       const p = projectSegments(line, { axes, fixed, chartId: s.runtime.chartId });
       pickIndex.push(...p.pickIndex); omittedRanges.push(...p.omittedRanges);
       for (const run of p.primitives) {

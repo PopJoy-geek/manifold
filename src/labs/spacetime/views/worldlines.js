@@ -74,11 +74,15 @@ export function withinInterval(line, si, j, fraction) {
   const lambda = a.lambda + fraction * (b.lambda - a.lambda);
   const { event, u } = seg.dense[j].at(lambda);
   const rt = line.runtime.inChart(seg.chartId);
-  const causal = unwrap(classifyTangent(rt, event, { baseEvent: event, components: u }, { expectedClass: a.causal.kind }));
+  const classification = classifyTangent(rt, event, { baseEvent: event, components: u }, { expectedClass: a.causal.kind, tolerances: seg.tolerances });
+  // A Hermite interpolant of a curved null ray may leave the null cone.
+  // Only accepted samples or constraint-compatible interpolants can be selected.
+  if (!classification.ok) return null;
+  const causal = classification.value;
   const estimatedError = Math.max(...event.q.map((v, k) => Math.abs(v - (a.event.q[k] + fraction * (b.event.q[k] - a.event.q[k])))),
     ...(b.diagnostics?.localErrorEstimate ?? []).map(Math.abs));
   return {
-    event, u, lambda, causal, normSquared: causal.normSquared, properTime: seg.affineCartesian ? a.properTime + fraction * (b.properTime - a.properTime) : null,
+    event, u, lambda, causal, normSquared: causal.normSquared, properTime: (seg.affineCartesian || seg.linearClock) && a.properTime != null && b.properTime != null ? a.properTime + fraction * (b.properTime - a.properTime) : null,
     interpolation: { segment: si, interval: j, estimatedError }
   };
 }

@@ -12,8 +12,20 @@ export function atTime(line, time) {
       if (t === time) return { id: line.id, segment: si, sample: a };
       if (!validSample(b, seg.chartId) || !seg.dense[j]) continue;
       const end = b.event.q[0];
-      if (time > Math.min(t, end) && time < Math.max(t, end) && seg.affineCartesian)
-        return { id: line.id, segment: si, sample: withinInterval(line, si, j, (time - t) / (end - t)) };
+      if (!(time > Math.min(t, end) && time < Math.max(t, end))) continue;
+      let fraction = (time - t) / (end - t);
+      if (!seg.affineCartesian) {
+        if (!seg.monotonicTime) continue;
+        let lo = 0, hi = 1;
+        for (let k = 0; k < 44; k++) {
+          const mid = (lo + hi) / 2;
+          const point = seg.dense[j].at(a.lambda + mid * (b.lambda - a.lambda));
+          if ((point.event.q[0] < time) === (end > t)) lo = mid; else hi = mid;
+        }
+        fraction = (lo + hi) / 2;
+      }
+      const sample = withinInterval(line, si, j, fraction);
+      if (sample) return { id: line.id, segment: si, sample };
     }
   }
   return null;

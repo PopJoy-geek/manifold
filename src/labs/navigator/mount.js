@@ -1,3 +1,4 @@
+import { frameReadout } from '../spacetime/views/frameReadout.js';
 import { fitVisibleViewport } from '../spacetime/viewport.js';
 import { layout } from './layout.js';
 import { createNavigatorStore, viewAxes } from '../spacetime/navigatorStore.js';
@@ -136,10 +137,8 @@ export function mount(root, { session, language, devices, current }) {
       'RK ε (normalized) = ' + (value.diagnostics ? format(value.diagnostics.normalizedError) : t('未记录', 'unrecorded')),
       t('全局可达性：未确定（未选择第二个事件）', 'Global reachability undetermined (no second event selected)')].join('\n') : t('此时刻没有已计算事件。', 'No computed event at this time.');
     const fr = scene.observer;
-    $('[data-frame]').textContent = fr ? ['U', 'e1', 'e2', 'e3'].map(k => k + ' = ' + vec(fr.frame[k].components)).concat(
-      t('标架测得的切向量', 'Tangent in this frame') + ' = ' + vec(fr.measured),
-      t('单位 / 正交 / 空间残差', 'Unit / orthogonal / spatial residuals') + '\n' + vec([fr.diagnostics.timelikeNormalizationResidual, fr.diagnostics.orthogonalityResidual, fr.diagnostics.spatialOrthonormalityResidual]),
-      scene.cone ? 'max |g(k,k)| = ' + format(Math.max(...scene.cone.rings.flat().map(k => Math.abs(k.causal.normSquared)))) : '').join('\n') : scene.observerError ?? '—';
+    $('[data-frame]').textContent = fr ? frameReadout(fr, t) +
+      (scene.cone ? '\nmax |g(k,k)| = ' + format(Math.max(...scene.cone.rings.flat().map(k => Math.abs(k.causal.normSquared)))) : '') : scene.observerError ?? '—';
     $('.nv-legend').hidden = s.viewMode === 'slice';
     const g = scene.geometry;
     if (g && !g.spacelike) $('[data-caption]').textContent = t('法向量非类时，此超曲面没有空间距离读数。仍可使用两个时空图。','The normal is not timelike. Spatial distances are unavailable on this hypersurface. Both spacetime diagrams remain available.');

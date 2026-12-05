@@ -1,6 +1,7 @@
-import { coordinateUnits, SPEED_OF_LIGHT, registerSpacetime, createSpacetimeRuntime } from '../index.js';
+import { registerModel, modelRuntime } from './catalog.js';
+import { coordinateUnits, SPEED_OF_LIGHT } from '../index.js';
 import { matrixVectorMultiply } from '../../matrix.js';
-import { atomic, checkArray, finite, four, requireValue, unwrap } from '../results.js';
+import { atomic, checkArray, finite, four, requireValue } from '../results.js';
 
 export function boostMatrix(beta) {
   if (!Number.isFinite(beta) || Math.abs(beta) >= 1) throw new RangeError('A boost requires finite |β| < 1.');
@@ -50,10 +51,9 @@ export const minkowski = {
   }],
 };
 
-const registry = new Map();
-unwrap(registerSpacetime(registry, minkowski));
+registerModel(minkowski);
 export function minkowskiRuntime(beta = 0.6) {
-  return createSpacetimeRuntime(registry, minkowski.id, { parameters: { beta }, lengthUnitMeters: SPEED_OF_LIGHT });
+  return modelRuntime(minkowski.id, { parameters: { beta }, lengthUnitMeters: SPEED_OF_LIGHT });
 }
 
 // Closed-form endpoint for comparison with the independent Stage 1 numerical solve.

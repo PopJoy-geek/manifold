@@ -8,9 +8,10 @@ test('hash routes are allowlisted, deep links survive refresh and unavailable la
   assert.deepEqual(resolveRoute(''), { lab: 'geometry', model: 'sphere' });
   for (const id of ['sphere', 'plane', 'cylinder', 'saddle', 'torus'])
     assert.deepEqual(resolveRoute('#/geometry/' + id), { lab: 'geometry', model: id });
+  assert.deepEqual(resolveRoute('#/spacetime/schwarzschild'), { lab: 'schwarzschild', model: 'schwarzschild' });
   for (const hash of ['#/spacetime', '#/spacetime/minkowski']) assert.deepEqual(resolveRoute(hash), { lab: 'spacetime', model: 'minkowski' });
   assert.deepEqual(resolveRoute('#/spacetime/navigator'), { lab: 'navigator', model: 'minkowski' });
-  for (const hash of ['#/spacetime/schwarzschild', '#/spacetime/black-hole', '#/geometry/sphere/extra', '#/%zz', 'oops'])
+  for (const hash of ['#/spacetime/kerr', '#/spacetime/black-hole', '#/geometry/sphere/extra', '#/%zz', 'oops'])
     assert.equal(resolveRoute(hash).lab, 'missing');
   const win = new EventTarget(), visited = [];
   win.location = { hash: '#/spacetime' };

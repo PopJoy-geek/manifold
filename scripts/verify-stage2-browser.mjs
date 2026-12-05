@@ -129,7 +129,7 @@ try {
     await page.locator('.app-header .lab-switch').click(); await wait('[data-diagram] svg');
     await page.locator('.st-header nav a[href="#/geometry"]').click(); await geometry('torus');
   }
-  for (const hash of ['#/spacetime/schwarzschild', '#/geometry/unknown', '#/invalid']) {
+  for (const hash of ['#/spacetime/kerr', '#/geometry/unknown', '#/invalid']) {
     await enter(hash); await wait('.route-error'); assert.equal(await page.locator('#viewport canvas,[data-diagram]').count(), 0);
     await page.locator('.route-error a').click(); await geometry('sphere');
   }
