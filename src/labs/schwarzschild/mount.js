@@ -1,5 +1,7 @@
 import { layout } from './layout.js';
 import { compute, createSession } from './session.js';
+import { spatialSection, drawSectionOverlay } from './spatialSection.js';
+import { format } from '../spacetime/diagram.js';
 import { inspector } from './inspector.js';
 import { fitVisibleViewport } from '../spacetime/viewport.js';
 import { buildScene } from '../spacetime/views/navigatorScene.js';
@@ -15,8 +17,8 @@ export function mount(root, { session: s, language, current }) {
   const $ = q => root.querySelector(q), form = $('form'), plot = $('.nv-plot');
   const field = k => $('[name="' + k + '"]'), t = (zh, en) => language.get() === 'en' ? en : zh;
   const controller = new AbortController(), opts = { signal: controller.signal }, unfit = fitVisibleViewport(root);
-  const cache = {}, camera = { yaw: .58, pitch: .25, zoom: 1, panX: 0, panY: 0 };
-  let scene, renderer, screen, mode, generation = 0, timer, candidates = [];
+  const cache = {}, camera = { yaw: .85, pitch: .42, zoom: 1, panX: 0, panY: 0 };
+  let section, sectionRevision, scene, renderer, screen, mode, generation = 0, timer, candidates = [];
   const line = () => s.worldlinesById[s.selectedWorldlineId];
   const stop = () => { clearInterval(timer); timer = null; };
   const error = text => { const el = $('[data-error]'); el.textContent = text; el.hidden = !text; };
@@ -41,10 +43,17 @@ export function mount(root, { session: s, language, current }) {
     $('[data-warning]').textContent = (r <= 2.5 * m || Math.sin(theta) < .02 ? '⚠ ' : '') +
       t('静态图要求 r > 2m、0 < θ < π。靠近极轴或视界时误差增大。轨迹积分止于 r = 2.2m；光可在其他坐标中继续传播。','The static chart requires r > 2m and 0 < θ < π. Conditioning deteriorates near the poles and horizon. Integration stops at r = 2.2m. Light continues in regular coordinates.');
   }
-  function draw() { if (current() && renderer && scene) screen = renderer.draw(scene, camera); }
+  function draw() {
+    if (!current() || !renderer || !scene) return;
+    screen = renderer.draw(scene, camera);
+    if (mode === 'slice') drawSectionOverlay(plot.querySelector('svg'), section, scene, s, screen);
+  }
   function render() {
     s.coordinateTimeCursor = s.selectedEvent.sample.event.q[0];
-    scene = buildScene(s);
+    if (s.viewMode === 'slice' && sectionRevision !== s.modelRevision) {
+      section = spatialSection(s); sectionRevision = s.modelRevision;
+    }
+    scene = buildScene(s, s.viewMode === 'slice' ? section : undefined);
     if (mode !== s.viewMode) {
       const token = ++generation;
       renderer?.dispose(); renderer = null; screen = null; mode = s.viewMode;
@@ -53,7 +62,12 @@ export function mount(root, { session: s, language, current }) {
         plot.textContent = t('正在加载…','Loading…');
         import('../spacetime/views/threeView.js').then(({ threeView }) => {
           if (current() && generation === token) { renderer = threeView(plot); draw(); }
-        }).catch(e => { if (current() && generation === token) error(e.message); });
+        }).catch(e => {
+          if (current() && generation === token) {
+            s.viewMode = 'diagram'; render();
+            error(t('三维视图加载失败，已打开半径–时间图。','3D view unavailable. Showing the radius–time diagram. ') + ' ' + e.message);
+          }
+        });
       }
     }
     draw();
@@ -64,6 +78,30 @@ export function mount(root, { session: s, language, current }) {
     for (const b of root.querySelectorAll('.nv-tabs button')) b.setAttribute('aria-pressed', b.dataset.action === mode);
     field('line').value = line().id; field('si').checked = s.si;
     $('[data-action=orbit]').disabled = mode === 'diagram';
+    const sample = s.selectedEvent.sample;
+    const name = s.runtime.definition.experiments.find(e => e.id === s.spec.experiment).name[language.get()];
+    $('[data-plot-key]').textContent = name + ' · ' + (mode === 'slice'
+      ? t('等时空间截面 · 高度表示径向距离的拉伸', 'Constant-time section · height shows radial stretching')
+      : mode === 'diagram' ? t('横轴 r，纵轴 t', 'Horizontal r, vertical t') : t('坐标投影 (r, t, φ)', 'Coordinate projection (r, t, φ)'));
+    $('[data-view-help]').textContent = mode === 'slice'
+      ? t('取经过实验对象和中心的平面，在同一坐标时刻画出它的空间几何。沿曲面量出的径向弧长就是固有距离。内圈标出静态坐标边界。表针每圈代表一个内部固有时单位。光线和粒子的轨迹叠加了不同时刻的位置，标记给出当前时刻。',
+          'At fixed coordinate time, this section passes through the centre and the experiment. Radial arc length on the surface equals proper distance. The inner rim marks the static chart boundary. Each clock hand makes one turn per internal unit of proper time. The light and particle tracks overlay positions from successive times. The marker shows the current event.')
+      : t('每一点是一个事件。沿世界线往上读，可以看出坐标时间增加时半径如何变化。网格用来读取坐标。','Each point is an event. Follow its worldline upward to see how radius changes with coordinate time. The grid gives coordinate readings.');
+    const time = v => format(s.si ? s.runtime.seconds(v) : v, 4) + (s.si ? ' s' : '');
+    const r = sample.event.q[1];
+    let reading;
+    if (s.spec.experiment === 'clocks') {
+      reading = Object.values(s.worldlinesById).map(l => {
+        const ref = atTime(l, s.coordinateTimeCursor);
+        return l.name + '   τ = ' + (ref ? time(ref.sample.properTime) : '—') + '  (×' + format(l.rate, 3) + ')';
+      }).join('     ·     ');
+    } else {
+      const radius = s.si ? format(r * s.runtime.lengthUnitMeters, 4) + ' m' : format(r, 4);
+      reading = 'r = ' + radius + (s.spec.experiment === 'light'
+        ? '   ·   dr/dt = ' + format(sample.u[1] / sample.u[0], 4)
+        : '   ·   φ = ' + format(sample.event.q[3], 4) + ' rad   ·   τ = ' + (sample.properTime == null ? '—' : time(sample.properTime)));
+    }
+    $('[data-observable]').textContent = reading;
     inspector(root, s, scene, t, cache);
   }
   function select(ref) {
@@ -90,10 +128,13 @@ export function mount(root, { session: s, language, current }) {
   menus();
   for (const [k, v] of Object.entries(s.spec)) field(k).value = v;
   guide(); linesMenu(); render();
-  form.addEventListener('input', () => { stop(); guide(); error(t('参数已编辑。点击运行实验以更新图像。','Parameters edited. Run the experiment to update the plot.')); }, opts);
-  form.addEventListener('submit', e => {
-    e.preventDefault(); stop();
+  form.addEventListener('input', e => { if (e.target.name === 'experiment') return; stop(); guide(); error(t('参数已编辑。点击运行实验以更新图像。','Parameters edited. Run the experiment to update the plot.')); }, opts);
+  function run() {
+    stop();
+    const switching = field('experiment').value !== s.spec.experiment;
+    guide();
     try {
+      if (!form.checkValidity()) throw new Error(t('请填写有效的数值。','Enter valid numbers.'));
       const spec = { ...s.spec };
       for (const k of Object.keys(spec)) {
         if (!field(k).disabled) spec[k] = k === 'experiment' ? field(k).value : Number(field(k).value);
@@ -101,13 +142,16 @@ export function mount(root, { session: s, language, current }) {
       if (!(spec.duration > 0)) throw new Error(t('区间长度须为正数','Duration must be positive.'));
       const next = compute(spec);
       Object.assign(s, next); error(''); candidates = []; $('[data-candidates]').replaceChildren();
-      linesMenu(); render(); if (spec.experiment === 'clocks') play();
+      linesMenu(); render(); play();
     } catch (e) {
+      if (switching) { field('experiment').value = s.spec.experiment; guide(); }
       const reason = e.info?.details?.boundaryId ?? e.info?.code ?? '';
       error(t('输入未生效，图中仍为上次成功运行的实验。','Inputs were not applied. Showing the last successful run. ') + ' ' + reason + ' ' + e.message);
     }
-  }, opts);
+  }
+  form.addEventListener('submit', e => { e.preventDefault(); run(); }, opts);
   root.addEventListener('change', e => {
+    if (e.target.name === 'experiment') run();
     if (e.target.name === 'line') {
       stop(); const l = s.worldlinesById[e.target.value];
       select(atTime(l, s.coordinateTimeCursor) ?? sampleRefs(l)[0]);

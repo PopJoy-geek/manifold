@@ -18,7 +18,7 @@ export function compute(spec) {
     selectedWorldlineId: lines[0].id, selectedEvent: sampleRefs(lines[0])[0], elapsedMs: performance.now() - start };
 }
 export function createSession() {
-  return { ...compute(defaults), viewMode: 'diagram', projectionAxes: [1, 3], fixed: [0, 0, 0, 0],
+  return { ...compute(defaults), viewMode: 'slice', projectionAxes: [1, 3], fixed: [0, 0, 0, 0],
     visible: {}, filter: 'projection', slice: { axis: 0 }, observer: 'stationary', coneSettings: false,
     axisLabels: ['t', 'r', 'θ (rad)', 'φ (rad)'], showClockMarkers: true, si: false };
 }

@@ -8,21 +8,28 @@ export function threeView(host) {
   host.replaceChildren(renderer.domElement, svg);
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera();
   let lastScene;
-  function clear() {
-    for (const mesh of [...scene.children]) { scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); }
+  const objects = new Map();
+  function remove(shape, mesh) {
+    scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); objects.delete(shape);
   }
   function populate(data) {
-    clear();
-    for (const { coords, color, style, kind } of data.shapes) {
+    const next = new Set(data.shapes);
+    for (const [shape, mesh] of objects) if (!next.has(shape)) remove(shape, mesh);
+    for (const shape of data.shapes) {
+      if (objects.has(shape)) continue;
+      const { coords, color, style, kind } = shape;
       const geom = new THREE.BufferGeometry().setFromPoints(coords.map(p => new THREE.Vector3(...p)));
       let item;
-      if (kind === 'point' || kind === 'selected') {
+      if (kind === 'surface') {
+        item = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide,
+          polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+      } else if (kind === 'point' || kind === 'selected') {
         item = new THREE.Points(geom, new THREE.PointsMaterial({ color, size: kind === 'selected' ? 9 : 5, sizeAttenuation: false }));
       } else {
         const mat = style === 'dash' ? new THREE.LineDashedMaterial({ color, dashSize: data.extent * .04, gapSize: data.extent * .025 }) : new THREE.LineBasicMaterial({ color });
         item = new THREE.Line(geom, mat); if (style === 'dash') item.computeLineDistances();
       }
-      scene.add(item);
+      scene.add(item); objects.set(shape, item);
     }
   }
   return {
@@ -30,7 +37,8 @@ export function threeView(host) {
       if (lastScene !== data) { populate(data); lastScene = data; }
       const w = host.clientWidth, h = host.clientHeight;
       renderer.setSize(w, h, false);
-      const half = data.extent * 1.55 / c.zoom, aspect = w / Math.max(h, 1);
+      const aspect = Math.max(w, 1) / Math.max(h, 1);
+      const half = data.extent * (data.fitSection ? 1.1 / Math.min(1, aspect) : 1.55) / c.zoom;
       camera.left = -half * aspect - 2 * half * c.panX / h; camera.right = camera.left + 2 * half * aspect;
       camera.top = half + 2 * half * c.panY / h; camera.bottom = camera.top - 2 * half;
       camera.near = .01; camera.far = data.extent * 60;
@@ -39,6 +47,6 @@ export function threeView(host) {
       const project = p => { const v = new THREE.Vector3(...p).project(camera); return [(v.x + 1) * w / 2, (1 - v.y) * h / 2]; };
       svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.replaceChildren(); labelLayer(svg, data.labels, project);
       return project;
-    }, dispose() { clear(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); svg.remove(); }
+    }, dispose() { for (const [shape, mesh] of objects) remove(shape, mesh); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); svg.remove(); }
   };
 }

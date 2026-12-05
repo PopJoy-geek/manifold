@@ -8,29 +8,34 @@ import { coneSection, observerInChart } from './lightCone.js';
 
 export const axisNames = ['ct', 'x', 'y', 'z'];
 export const colors = { observer: '#76c8ff', particle: '#ffca7c', light: '#f8f59a', future: '#61d5c0', past: '#bc9be9', grid: '#334251', axis: '#93a5b8', selected: '#ffffff' };
-export function buildScene(s) {
+export function buildScene(s, section) {
   const { axes, hiddenAxes } = viewAxes(s);
   const slice = s.viewMode === 'slice';
   const event = s.selectedEvent?.sample.event, anchor = event ?? s.runtime.event([0, 0, 0, 0]);
-  const points = q => axes.map(k => q[k]);
+  const points = section?.project ?? (q => axes.map(k => q[k]));
   const shapes = [], pickIndex = [], labels = [], intersections = [], omittedRanges = [];
   const lines = Object.values(s.worldlinesById);
-  const extent = Math.max(2, ...lines.flatMap(l => l.segments.flatMap(seg => [seg.samples[0], seg.samples.at(-1)].flatMap(v => v.event.q.map(Math.abs)))));
+  const extent = section?.extent ?? Math.max(2, ...lines.flatMap(l => l.segments.flatMap(seg => [seg.samples[0], seg.samples.at(-1)].flatMap(v => v.event.q.map(Math.abs)))));
   const gridStep = 10 ** Math.floor(Math.log10(extent)) * (extent / 10 ** Math.floor(Math.log10(extent)) > 5 ? 2 : 1);
   const radius = Math.ceil(extent / gridStep) * gridStep;
   const shape = (coords, color, style = 'solid', kind = 'line') => shapes.push({ coords, color, style, kind });
   const geometry = slice ? sliceGeometry(s.runtime, anchor, [0, 1, 2, 3].map(k => Number(k === s.slice.axis))) : null;
   if (slice && !geometry.spacelike) return { axes, hiddenAxes, shapes, labels, pickIndex, geometry, extent, intersections, omittedRanges };
-  for (let v = -radius; v <= radius; v += gridStep) {
-    if (axes.length === 2) {
-      shape([[v, -radius], [v, radius]], colors.grid); shape([[-radius, v], [radius, v]], colors.grid);
-    } else {
-      shape([[v, 0, -radius], [v, 0, radius]], colors.grid); shape([[-radius, 0, v], [radius, 0, v]], colors.grid);
+  if (section) {
+    shapes.push(...section.shapes);
+    labels.push(...section.labels);
+  } else {
+    for (let v = -radius; v <= radius; v += gridStep) {
+      if (axes.length === 2) {
+        shape([[v, -radius], [v, radius]], colors.grid); shape([[-radius, v], [radius, v]], colors.grid);
+      } else {
+        shape([[v, 0, -radius], [v, 0, radius]], colors.grid); shape([[-radius, 0, v], [radius, 0, v]], colors.grid);
+      }
     }
-  }
-  for (const [i, k] of axes.entries()) {
-    const a = axes.map(() => 0), b = [...a]; a[i] = -radius; b[i] = radius;
-    shape([a, b], colors.axis); labels.push({ coords: b, text: s.axisLabels?.[k] ?? axisNames[k] + ' (ls)' });
+    for (const [i, k] of axes.entries()) {
+      const a = axes.map(() => 0), b = [...a]; a[i] = -radius; b[i] = radius;
+      shape([a, b], colors.axis); labels.push({ coords: b, text: s.axisLabels?.[k] ?? axisNames[k] + ' (ls)' });
+    }
   }
   const fixed = s.filter === 'fixed' ? Object.fromEntries(hiddenAxes.map(k => [k, s.fixed[k]])) : {};
   for (const line of lines) {
@@ -96,5 +101,5 @@ export function buildScene(s) {
       }
     } catch (error) { observerError = error.message; }
   }
-  return { axes, hiddenAxes, shapes, pickIndex, labels, extent, gridStep, observer, observerError, cone, geometry, intersections, omittedRanges };
+  return { axes, hiddenAxes, shapes, pickIndex, labels, extent, fitSection: Boolean(section), gridStep, observer, observerError, cone, geometry, intersections, omittedRanges };
 }

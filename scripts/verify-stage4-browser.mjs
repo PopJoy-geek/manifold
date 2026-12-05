@@ -13,7 +13,7 @@ try {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); if (m.type() === 'warning') warnings.push(m.text()); });
   await page.addInitScript(() => {
     const observer = new MutationObserver(() => {
-      if (document.querySelector('.nv-plot polyline')) { window.diagramAt = performance.now(); observer.disconnect(); }
+      if (document.querySelector('.nv-plot canvas') && document.querySelector('.nv-plot text')) { window.diagramAt = performance.now(); observer.disconnect(); }
     });
     observer.observe(document, { childList: true, subtree: true });
     const active = new Set(), start = window.setInterval.bind(window), stop = window.clearInterval.bind(window);
@@ -27,11 +27,28 @@ try {
   const revision = () => lab.getAttribute('data-revision');
   const data = async () => ({ ms: Number(await lab.getAttribute('data-compute-ms')), samples: Number(await lab.getAttribute('data-samples')) });
   await page.goto(base + '#/spacetime/schwarzschild');
-  await plot.locator('polyline').first().waitFor({ state: 'attached' });
+  await plot.locator('text').first().waitFor({ state: 'attached' });
   const loadMs = await page.evaluate(() => window.diagramAt);
   await page.reload(); await event.waitFor();
   await action('language').click();
   assert.equal(await page.locator('h1').innerText(), 'Schwarzschild exterior');
+  const plotLabels = () => plot.locator('text').allTextContents();
+  assert.deepEqual(await plotLabels(), ['r = 2m','A','B']);
+  assert.equal(await plot.locator('[data-marker] line').count(), 2);
+  const initialRevision = await revision();
+  await field('experiment').selectOption('light');
+  assert.notEqual(await revision(), initialRevision);
+  assert.deepEqual(await plotLabels(), ['r = 2m','γ']);
+  assert.equal(await plot.locator('[data-track=light]').count(), 1);
+  assert.match(await page.locator('[data-observable]').innerText(), /dr\/dt/);
+  await field('experiment').selectOption('particle');
+  assert.deepEqual(await plotLabels(), ['r = 2m','P']);
+  assert.equal(await plot.locator('[data-track=particle]').count(), 1);
+  assert.equal(await plot.locator('[data-track=light]').count(), 0);
+  assert.match(await page.locator('[data-observable]').innerText(), /φ =/);
+  await field('experiment').selectOption('clocks');
+  assert.deepEqual(await plotLabels(), ['r = 2m','A','B']);
+  await action('diagram').click();
   await submit(); await page.waitForFunction(() => Number(document.querySelector('[name=time]').value) > 0);
   await page.waitForFunction(() => document.querySelector('[name=time]').value === document.querySelector('[name=time]').max);
   assert.match(await results.innerText(), /2\.44949/); assert.match(await results.innerText(), /2\.683282/);
