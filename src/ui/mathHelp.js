@@ -272,12 +272,13 @@ export function mathHelpMarkup() {
   </dialog>`;
 }
 
-export function bindMathHelp(root, store) {
+export function bindMathHelp(root, store, preference) {
   const dialog = root.querySelector('[data-math-dialog]');
   const abort = new AbortController(), options = { signal: abort.signal };
   const field = name => dialog.querySelector(`[data-help-${name}]`);
   let language = 'zh';
   try { if (localStorage.getItem(LANGUAGE_KEY) === 'en') language = 'en'; } catch { /* Storage may be disabled. */ }
+  if (preference) language = preference.get();
   let opener = null, currentKey = 'notation';
 
   function translateButtons() {
@@ -343,6 +344,7 @@ export function bindMathHelp(root, store) {
   }, options);
   dialog.querySelectorAll('[data-help-language]').forEach(button => button.addEventListener('click', () => {
     language = button.dataset.helpLanguage;
+    preference?.set(language);
     try { localStorage.setItem(LANGUAGE_KEY, language); } catch { /* In-memory switching still works. */ }
     translateChrome();
     show(currentKey, false);

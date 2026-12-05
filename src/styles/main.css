@@ -250,3 +250,8 @@ button:disabled { opacity: 0.45; }
 .help-language button { border:1px solid transparent; border-radius:4px; padding:7px 14px; background:transparent; color:#b8cedd; font:inherit; font-size:14px; cursor:pointer; }
 .help-language button[aria-pressed="true"] { background:#23475a; border-color:#6ebbd0; color:#f0fcff; }
 .help-language button:focus-visible { outline:2px solid #90e5f2; outline-offset:2px; }
+
+.lab-switch { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border:1px solid #345265; border-radius:5px; color:#a6e5e7; text-decoration:none; font-size:13px; white-space:nowrap; }
+.app-header .header-meta { margin-left:auto; }
+.route-error { margin:auto; padding:24px; }
+.route-error h1 { font-size:22px; margin-bottom:18px; }

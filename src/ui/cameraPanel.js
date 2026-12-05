@@ -1,10 +1,11 @@
+import { createDeviceLease } from '../shell/deviceLease.js';
 import { createHandTracker } from '../hand/handTracker.js';
 import { createGestureRecognizer } from '../hand/gestureRecognizer.js';
 import { createGestureController } from '../hand/gestureController.js';
 
 const CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 
-export function bindCameraPanel(root, store) {
+export function bindCameraPanel(root, store, devices = createDeviceLease()) {
   const video = root.querySelector('[data-hand-video]');
   const canvas = root.querySelector('[data-hand-landmarks]');
   const context = canvas.getContext('2d');
@@ -43,6 +44,7 @@ export function bindCameraPanel(root, store) {
       }
     },
   });
+  const lease = devices.acquire(message => tracker.stop(message));
   const abort = new AbortController();
   const options = { signal: abort.signal };
   root.querySelector('[data-view-surfaces]').addEventListener('pointerdown', (event) => {
@@ -51,17 +53,17 @@ export function bindCameraPanel(root, store) {
     store.dispatch({ type: 'hand/frame', pointers: [], action: { phase: 'end' }, gesture: 'Mouse / touch control', detectedHands: 0 });
   }, { ...options, capture: true });
   for (const event of ['pointerup', 'pointercancel']) window.addEventListener(event, (e) => activePointers.delete(e.pointerId), { ...options, capture: true });
-  start.addEventListener('click', () => tracker.start(), options);
-  stop.addEventListener('click', () => tracker.stop(), options);
+  start.addEventListener('click', () => lease.start(() => tracker.start()), options);
+  stop.addEventListener('click', () => lease.stop(), options);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) tracker.stop('Camera stopped while the page was hidden.');
+    if (document.hidden) lease.stop('Camera stopped while the page was hidden.');
     if (document.hidden) activePointers.clear();
   }, options);
-  window.addEventListener('pagehide', () => tracker.stop(), options);
-  root.querySelector('#viewport').addEventListener('webglcontextlost', () => tracker.stop('Camera stopped because 3D rendering was interrupted.'), { ...options, capture: true });
+  window.addEventListener('pagehide', () => lease.stop(), options);
+  root.querySelector('#viewport').addEventListener('webglcontextlost', () => lease.stop('Camera stopped because 3D rendering was interrupted.'), { ...options, capture: true });
   function update(state, command = {}) {
     if (command.type === 'manifold/select' || command.type === 'lab/reset') activePointers.clear();
-    if (command.type === 'lab/reset') { tracker.stop('Camera stopped and laboratory reset.'); return; }
+    if (command.type === 'lab/reset') { lease.stop('Camera stopped and laboratory reset.'); return; }
     if (['view/reset', 'camera/preset', 'point/clear', 'interaction/mode', 'coordinates/chart', 'coordinates/view', 'parallel/path', 'manifold/select'].includes(command.type) || (command.type === 'geometry/radius' && command.source !== 'hand')) {
       recognizer.reset(); controller.reset();
       store.dispatch({ type: 'hand/frame', pointers: [], action: { phase: 'end' }, gesture: 'None', detectedHands: 0 });
@@ -89,5 +91,5 @@ export function bindCameraPanel(root, store) {
   }
   update(store.getState());
   const unsubscribe = store.subscribe(update);
-  return () => { unsubscribe(); abort.abort(); tracker.stop(); };
+  return () => { unsubscribe(); abort.abort(); lease.release(); };
 }
