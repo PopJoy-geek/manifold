@@ -48,7 +48,7 @@ export function startRenderer(canvas,state,onStatus,onFrame) {
     busy=false;
     if(data.sky) { u.sky.value=skyOrGas(data.sky); u.gas.value=skyOrGas(data.disk); }
     u.paths.value?.dispose();
-    const map=new THREE.DataTexture(data.table,columns,rows+1,THREE.RedFormat,THREE.FloatType);
+    const map=new THREE.DataTexture(data.table,columns,rows+1,THREE.RGBAFormat,THREE.FloatType);
     map.needsUpdate=true;
     u.paths.value=map; activeDistance=data.distance; dirty=true;
     u.distanceM.value=activeDistance;

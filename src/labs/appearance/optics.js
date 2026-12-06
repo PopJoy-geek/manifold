@@ -20,9 +20,13 @@ export function integrateRay(impact, distance, count = rows, record) {
   const step = maxAngle / (count - 1);
   let end = maxAngle;
   let finished = false;
+  // Subtract |dr*| before integrating dt. The residual stays finite at
+  // the horizon, at pericentre and on the outgoing leg towards infinity.
+  const delayRate = p => impact / (1 + impact*Math.abs(p));
+  let residual = 0;
   let captured = impact < radii.critical; // Classification if the winding budget expires.
   for (let i = 0; i < count; i++) {
-    record?.(i, u);
+    record?.(i, u, slope, residual);
     if (finished || i === count - 1) continue;
 
     const a1 = acceleration(u);
@@ -33,6 +37,7 @@ export function integrateRay(impact, distance, count = rows, record) {
     const slope4 = slope + step * a3;
     const a4 = acceleration(u + step * slope3);
     const next = u + step * (slope + 2 * slope2 + 2 * slope3 + slope4) / 6;
+    residual += step*(delayRate(slope)+2*delayRate(slope2)+2*delayRate(slope3)+delayRate(slope4))/6;
     slope += step * (a1 + 2 * a2 + 2 * a3 + a4) / 6;
 
     if (next <= 0 || next >= 1 / radii.horizon) {
@@ -51,8 +56,9 @@ export function integrateRay(impact, distance, count = rows, record) {
 
 // Separate the two ray families at the critical impact. Quadratic spacing
 // resolves logarithmic winding without interpolating across the separatrix.
-export function transferTable(distance) {
-  const values = new Float32Array(columns * (rows + 1));
+export function transferTable(distance, timed=false) {
+  const stride=timed?4:1;
+  const values = new Float32Array(stride*columns * (rows + 1));
   const half = columns / 2;
   const critical = radii.critical;
   const upper = maxImpact(distance);
@@ -60,8 +66,11 @@ export function transferTable(distance) {
     const inside = x < half;
     const z = inside ? (half - x - .5) / half : (x - half + .5) / half;
     const impact = critical + (inside ? -critical : upper - critical) * z * z;
-    const ray = integrateRay(impact, distance, rows, (y, u) => { values[y * columns + x] = u; });
-    values[rows * columns + x] = ray.captured ? -ray.end : ray.end;
+    const ray = integrateRay(impact, distance, rows, (y, u, p, extra) => {
+      const index=stride*(y*columns+x);values[index]=u;
+      if(timed){values[index+1]=p;values[index+2]=extra;}
+    });
+    values[stride*(rows * columns + x)] = ray.captured ? -ray.end : ray.end;
   }
   return values;
 }
