@@ -4,6 +4,8 @@ import { experiments, orbitalDefaults, circularParticleLaunch, motionObjects, mo
 import { scienceLayer } from './scienceLayer.js';
 
 const copy = {
+  view:['观察方式','View'], optical:['光学观测','Optical observer'], spatial:['三维坐标轨迹','3D coordinate trajectories'],
+  visibility:['显示所选对象','Show selected object'],
   science:['科学实验','Experiments'], motion:['运动与时钟','Motion and clocks'], experiment:['实验','Experiment'],
   newScene:['用新质量重建场景','Run with new mass'], add:['添加到场景','Add to scene'], run:['运行实验','Run experiment'], apply:['重新计算','Recalculate'],
   remove:['移除选中实验','Remove selected experiment'], edit:['编辑初始位置','Edit launch position'],
@@ -14,8 +16,8 @@ const copy = {
   object:['选中对象','Selected object'], inspector:['检查器','Inspector'], live:['积分区间内','Within integration interval'],
   before:['尚未到达初始事件','Before initial event'], after:['超出已验证区间','Beyond accepted interval'],
   approx:['近似插值未通过因果校验，显示上一个已接受样本。','Showing the previous accepted sample after an interpolation failed the causal check.'],
-  diagram:['坐标投影 · 空间位置采用 r、θ、φ，透镜仅作用于底图。','Coordinate projection · Glyphs use r, θ, φ. Lensing applies to the background.'],
-  colors:['○ 静止钟 · △ 粒子 · ◇ 光线 · 虚线为视界内部','○ Clock · △ Particle · ◇ Light · Dashed inside horizon'],
+  diagram:['欧氏坐标映射 · 实心视界 2M，网格光子球 3M。空间距离为显示尺度。','Euclidean coordinate map · Opaque horizon at 2M, photon sphere grid at 3M.'],
+  colors:['球形为类时对象，菱形为光线，箭头为未来方向。','Spheres mark timelike bodies, diamonds light, arrows future motion.'],
   settings:['初始条件','Initial conditions'], horizon:['视界内部','Inside horizon'], exterior:['视界外部','Outside horizon'],
   startCam:['启用摄像头','Start camera'], stopCam:['关闭摄像头','Stop camera'],
   hand:['手势控制','Hand controls'], handHelp:['单掌移动转视角；双掌分开放大、靠拢缩小；食指指向光标位置；拇食指捏合选择，在时间轴上横拖可回放。在编辑模式下可捏住虚线手柄改起点。','Move one open palm to orbit. Spread or close two open palms to zoom. Point with the index finger. Pinch to select or drag the timeline. In launch edit mode, pinch the dashed handle to move it.'],
@@ -53,8 +55,10 @@ const format = values => '('+values.map(number).join(', ')+')';
 export function mountScience(root, state, language, options) {
   const canvas=root.querySelector('.bh-field canvas');
   const panel=root.querySelector('.bh-science'), timeline=root.querySelector('.bh-timeline');
-  const layer=scienceLayer(canvas.parentElement);
-  panel.innerHTML=`<h2>${label('motion')}</h2>
+  const layer=scienceLayer();
+  state.view ??= "optical";
+  state.hidden ??= new Set();
+  panel.innerHTML=`<h2>${label('motion')}</h2><label>${label('view')}<select data-space-view><option value="optical"></option><option value="coordinate"></option></select></label>
     <div class="bh-science-buttons">${button('startCam')}${button('stopCam')}</div><output class="bh-camera-status" role="status"></output>
     <label>${label('experiment')}<select data-kind></select></label>
     <form><details><summary>${label('settings')}</summary><div class="bh-input-grid">
@@ -64,6 +68,7 @@ export function mountScience(root, state, language, options) {
     <div class="bh-science-buttons"><button type="submit" data-run>${label('run')}</button>${button('add')}${button('newScene')}</div>
     <p role="alert" data-motion-error hidden></p></form>
     <label>${label('object')}<select data-object-menu></select></label><div class="bh-science-buttons">${button('remove')}${button('emit')}</div>
+    <label class="bh-check"><input type="checkbox" data-visible checked>${label('visibility')}</label>
     <label class="bh-check"><input type="checkbox" data-paths>${label('paths')}</label>
     <section><h2>${label('inspector')}</h2><dl class="bh-readings"></dl></section>
     <details><summary>${label('hand')}</summary><p>${label('handHelp')}</p></details><video hidden muted playsinline></video>`;
@@ -106,7 +111,7 @@ export function mountScience(root, state, language, options) {
       ['particle','horizon'].includes(experiment)?'Δτ':'Δλ';
     ctrl('radial').hidden=ctrl('circular').hidden=experiment!=='particle';
     ctrl('newScene').hidden=editing==null || Number(query('m').value)===state.mass;
-    ctrl('edit').disabled=!relevant.includes('r') || (relevant.includes('theta') && Math.abs(Number(query('theta').value)-Math.PI/2)>.00001);
+    ctrl('edit').disabled=state.view!=='coordinate' || !relevant.includes('r') || (relevant.includes('theta') && Math.abs(Number(query('theta').value)-Math.PI/2)>.00001);
     if(ctrl('edit').disabled) dragMode=false;
     ctrl('edit').setAttribute('aria-pressed',String(dragMode));
     find('[data-edit-note]').hidden=!dragMode;
@@ -138,6 +143,7 @@ export function mountScience(root, state, language, options) {
     for(const [key,zh,en] of fields) copy[key]=[zh,en];
     copy.direction=['传播方向','Direction'];
     for(const el of root.querySelectorAll('[data-science-copy]')) el.textContent=tr(el.dataset.scienceCopy);
+    const views=find('[data-space-view]');views.options[0].text=tr('optical');views.options[1].text=tr('spatial');views.value=state.view;
     const prev=kind.value || 'clocks', lastDirection=query('direction').value || '-1';
     kind.replaceChildren(...experiments.map(item=>new Option(item.name[language.get()],item.id)));
     kind.value=prev;
@@ -226,6 +232,8 @@ export function mountScience(root, state, language, options) {
     }));
   }
 
+  find('[data-space-view]').addEventListener('change',e=>{state.view=e.target.value;dirty=true;specFields();},listeners);
+  find('[data-visible]').addEventListener('change',e=>{if(e.target.checked)state.hidden.delete(state.selected);else state.hidden.add(state.selected);state.revision++;dirty=true;},listeners);
   kind.addEventListener('change',()=>{editing=null;setFields(orbitalDefaults(kind.value,state.mass));feedback(null);updateMenu();},listeners);
   menu.addEventListener('change',()=>select(menu.value),listeners);
   form.addEventListener('input',()=>{draftDirty=true;specFields();},listeners);
@@ -271,7 +279,7 @@ export function mountScience(root, state, language, options) {
   updateMenu();show(open);
   return {
     translate, status, toggle(){ show(!open); }, slider, select, scrub,
-    pick(x,y){ const rect=canvas.getBoundingClientRect(); return layer.pick(x-rect.left,y-rect.top); },
+    pick(x,y){ const rect=canvas.getBoundingClientRect(); return open && state.view==='coordinate' ? layer.pick(x-rect.left,y-rect.top) : null; },
     hover(id){ hovered=id; },
     moveLaunch(x,y){
       if(!open || !dragMode) return;
@@ -299,9 +307,13 @@ export function mountScience(root, state, language, options) {
       if(dirty || (state.playing && now-lastPaint>=65) || (!state.playing && lastReadTime!==state.time)) {
         read(); lastPaint=now; lastReadTime=state.time;
       }
-      layer.draw(camera,state,objects,samples,dragMode?settings():null,hovered,objectName);
+      find('[data-visible]').checked=!state.hidden.has(state.selected);
+      explanation.hidden=state.view!=='coordinate';
+      find('[data-paths]').closest('label').hidden=state.view!=='coordinate';
+      if(state.view==='coordinate')layer.draw(camera,state,objects,samples,dragMode?settings():null,hovered);
+      if(state.view==='coordinate'){dirty=false;return layer;}
       dirty=false;
     },
-    dispose(){state.playing=false;abort.abort();}
+    dispose(){state.playing=false;layer.dispose();abort.abort();}
   };
 }

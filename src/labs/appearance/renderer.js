@@ -79,8 +79,9 @@ export function startRenderer(canvas,state,onStatus,onFrame) {
     const moving=inc!==state.inclination || az!==state.azimuth || field!==state.field;
     const approach=(a,b)=>Math.abs(a-b)<.0001 ? b : a+(b-a)*ease;
     inc=approach(inc,state.inclination); az=approach(az,state.azimuth); field=approach(field,state.field);
-    onFrame({distance:activeDistance,inclination:THREE.MathUtils.degToRad(inc),azimuth:az,
+    const coordinate=onFrame({distance:activeDistance,inclination:THREE.MathUtils.degToRad(inc),azimuth:az,
       field:THREE.MathUtils.degToRad(field),width,height},dt,now);
+    if(coordinate){coordinate.render(renderer);dirty=true;return;}
     if(state.paused && !dirty && !moving && u.mode.value===state.mode &&
         u.annulus.value.x===state.inner && u.annulus.value.y===state.outer) return;
     dirty=false;
