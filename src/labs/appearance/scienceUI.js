@@ -1,4 +1,5 @@
 import { sourceAtlas, centerArrival, interpolateEmission, arrivalWindow, receivePixel, apparentCenter } from './emitters.js';
+import {experimentsGuide,explainQuantities,quantities} from './guide.js';
 import {starRadius} from './lightTransfer.js';
 import { advanced } from '../schwarzschild/session.js';
 import { experiments, orbitalDefaults, circularParticleLaunch, motionObjects, motionSample, runMotion,
@@ -6,6 +7,15 @@ import { experiments, orbitalDefaults, circularParticleLaunch, motionObjects, mo
 import { scienceLayer } from './scienceLayer.js';
 
 const copy = {
+  compare:['双视图对照','Compare views'], compareNote:['坐标图显示发射事件，光学图显示光抵达相机时的像。','The coordinate pane shows emission. The optical pane shows the image at reception.'],
+  background:['所选事件没有可配对的外部光像，光学图仅显示背景。','No exterior image for this event. The optical pane shows the background.'],
+  nullNote:['测试光线本身不发光。请在坐标图跟随菱形。','The test ray has no emission. Follow its diamond in the coordinate pane.'],
+  draft:['选择实验只预览说明。单独运行会替换场景，叠加运行会保留已有实验。','Choosing an experiment previews its setup. Run alone replaces the scene. Overlay keeps existing runs.'],
+  circularName:['圆轨道（8M）','Circular orbit (8M)'], radialName:['径向落体','Radial free fall'],
+  readHelp:['点读数名称查看定义和读法。','Select a reading name for its definition and interpretation.'],
+  reference:['光学接收时刻按此发光对象配对','Reception time is paired to this emitter'],
+  guide:['这些输入和读数是什么意思？','What do the inputs and readings mean?'],
+  locate:['标出所选光像','Locate selected image'], repeat:['循环播放','Loop'], summary:['场景中的实验','Experiments in scene'],
   order:['像阶（0 为直接像）','Image order (0 is direct)'], arrive:['定位到所选事件的抵达时刻','Receive light from selected event'],
   unavailable:['该事件无可解析的外部发射像','No resolved exterior emission image for this event'],
   observer:['接收坐标时 tₒ/M','Reception coordinate time tₒ/M'], stamp:['发射坐标时 tₑ/M','Emission time tₑ/M'],
@@ -15,7 +25,7 @@ const copy = {
   view:['观察方式','View'], optical:['光学观测','Optical observer'], spatial:['三维坐标轨迹','3D coordinate trajectories'],
   visibility:['显示所选对象','Show selected object'],
   science:['科学实验','Experiments'], motion:['运动与时钟','Motion and clocks'], experiment:['实验','Experiment'],
-  newScene:['用新质量重建场景','Run with new mass'], add:['添加到场景','Add to scene'], run:['运行实验','Run experiment'], apply:['重新计算','Recalculate'],
+  add:['叠加运行','Overlay run'], run:['单独运行','Run alone'], apply:['更新选中实验','Update selected run'],
   remove:['移除选中实验','Remove selected experiment'], edit:['编辑初始位置','Edit launch position'],
   editHint:['拖动黄色启动手柄，或修改数值，再点「重新计算」或「运行实验」。','Drag the yellow launch handle or edit the fields, then run or recalculate.'],
   radial:['设为径向落体','Set radial fall'], circular:['设为圆轨道（8M）','Set circular orbit (8M)'], inward:['向内','Ingoing'], outward:['向外','Outgoing'],
@@ -66,24 +76,26 @@ export function mountScience(root, state, language, options) {
   const layer=scienceLayer();
   state.view ??= "optical";
   state.hidden ??= new Set();
-  panel.innerHTML=`<h2>${label('motion')}</h2><label>${label('view')}<select data-space-view><option value="optical"></option><option value="coordinate"></option></select></label>
+  panel.innerHTML=`<h2>${label('motion')}</h2><label>${label('view')}<select data-space-view><option value="optical"></option><option value="coordinate"></option><option value="compare"></option></select></label>
     <div class="bh-science-buttons">${button('startCam')}${button('stopCam')}</div><output class="bh-camera-status" role="status"></output>
     <label>${label('experiment')}<select data-kind></select></label>
+    <p class="bh-experiment-guide" data-experiment-guide></p><p>${label('draft')}</p>
     <form><details><summary>${label('settings')}</summary><div class="bh-input-grid">
     ${fields.map(([key])=>`<label data-spec-field="${key}">${label(key)}<input name="${key}" type="number" step="any" required></label>`).join('')}
     <label data-spec-field="direction">${label('direction')}<select name="direction"></select></label></div>
     <div class="bh-science-buttons">${button('radial')}${button('circular')}${button('edit')}</div><p data-edit-note hidden>${label('editHint')}</p></details>
-    <div class="bh-science-buttons"><button type="submit" data-run>${label('run')}</button>${button('add')}${button('newScene')}</div>
+    <div class="bh-science-buttons"><button type="submit" data-run>${label('run')}</button>${button('add')}${button('apply')}</div>
     <p role="alert" data-motion-error hidden></p></form>
-    <label>${label('object')}<select data-object-menu></select></label><div class="bh-science-buttons">${button('remove')}${button('emit')}</div>
+    <output class="bh-scene-summary" data-scene-summary></output><label>${label('object')}<select data-object-menu></select></label><div class="bh-science-buttons">${button('remove')}${button('emit')}</div>
     <div data-branch-controls><label>${label('order')}<select data-order>${[0,1,2,3,4].map(i=>'<option>'+i+'</option>').join('')}</select></label>${button('arrive')}<output data-arrival-message></output></div>
     <label data-reception-field>${label('observer')}<input type="number" step="any" data-reception></label>
     <label class="bh-check"><input type="checkbox" data-visible checked>${label('visibility')}</label>
+    <label class="bh-check"><input type="checkbox" data-locate checked>${label('locate')}</label>
     <label class="bh-check"><input type="checkbox" data-paths>${label('paths')}</label>
-    <section><h2>${label('inspector')}</h2><dl class="bh-readings"></dl></section>
-    <details><summary>${label('hand')}</summary><p>${label('handHelp')}</p></details><video hidden muted playsinline></video>`;
+    <section><h2>${label('inspector')}</h2><p>${label('readHelp')}</p><dl class="bh-readings"></dl></section>
+    <details class="bh-guide"><summary>${label('guide')}</summary><dl data-quantities></dl></details><details><summary>${label('hand')}</summary><p>${label('handHelp')}</p></details><video hidden muted playsinline></video>`;
   timeline.innerHTML=`<div class="bh-timeline-tools">${button('play')}${button('reset')}<label>${label('rate')} <select data-speed>
-    <option>.25</option><option>.5</option><option>1</option><option>2</option><option>4</option></select></label></div>
+    <option>.25</option><option>.5</option><option>1</option><option>2</option><option>4</option></select></label><label><input type="checkbox" data-loop>${label('repeat')}</label></div>
     <label class="bh-timeline-readout">${label('timeline')} <output data-shared-time></output>
       <input type="range" min="0" max="10000" value="0" step="1" data-motion-time></label>`;
   const explanation=root.querySelector('.bh-science-caption');
@@ -97,14 +109,25 @@ export function mountScience(root, state, language, options) {
   const tr=key=>copy[key]?.[language.get()==='en'?1:0] ?? key;
   let open=Boolean(state.open), editing=null, dragMode=false, hovered=null, dirty=true, draftDirty=false;
   let objects=[], samples=new Map(), previousTime=NaN, lastPaint=-Infinity, error=null;
-  let lastReadTime=NaN;
+  let lastReadTime='';
   let visibilityKey=null, atlas=null, atlasRevision=-1, frameCamera=null, received=null, pendingPick=null;
   let pinnedRay=null, branch=0, observer=null, lastInspection='', previousView=null;
+  const target=find('.bh-source-target'),sceneName=find('.bh-view-name');
+  let windowKey='',windowRevision=-1,nextReception=null,modeBeforeCompare='optical';
   const optical=()=>state.view==='optical';
   let camStatus='off', camMessage='';
   const current=()=>objects.find(object=>object.id===state.selected);
   const group=id=>state.groups.find(g=>g.id===id);
   const title=experiment=>experiments.find(item=>item.id===experiment)?.name[language.get()] ?? experiment;
+  function runTitle(run){
+    if(run.emission)return tr('emitted');
+    const spec=run.spec;
+    if(spec.experiment==='particle'){
+      if(spec.uphi===0)return tr('radialName');
+      if(spec.r===8*spec.m && spec.ur===0 && Math.abs(spec.uphi-circularParticleLaunch(spec.m).uphi)<1e-12)return tr('circularName');
+    }
+    return title(spec.experiment);
+  }
   const objectName=object=>`${object.line.name}${object.group>1?'·'+object.group:''}`;
   function specFields() {
     const experiment=kind.value;
@@ -123,8 +146,11 @@ export function mountScience(root, state, language, options) {
     find('[data-spec-field=duration] span').textContent=experiment==='clocks'?'Δt':
       ['particle','horizon'].includes(experiment)?'Δτ':'Δλ';
     ctrl('radial').hidden=ctrl('circular').hidden=experiment!=='particle';
-    ctrl('newScene').hidden=editing==null || Number(query('m').value)===state.mass;
-    ctrl('edit').disabled=state.view!=='coordinate' || !relevant.includes('r') || (relevant.includes('theta') && Math.abs(Number(query('theta').value)-Math.PI/2)>.00001);
+    ctrl('apply').disabled=editing==null;
+    find('[data-experiment-guide]').textContent=experimentsGuide[experiment]?.[language.get()==='en'?1:0] ?? '';
+    const guideFor={m:'m',r:'position',rB:'position',theta:'position',phi:'position',t:'time',duration:'parameter',ur:'velocity',uphi:'velocity',direction:'velocity',perturb:'impact',impact:'impact'};
+    for(const [field,key] of Object.entries(guideFor))query(field).title=quantities[key][language.get()==='en'?3:2];
+    ctrl('edit').disabled=optical() || !relevant.includes('r') || (relevant.includes('theta') && Math.abs(Number(query('theta').value)-Math.PI/2)>.00001);
     if(ctrl('edit').disabled) dragMode=false;
     ctrl('edit').setAttribute('aria-pressed',String(dragMode));
     find('[data-edit-note]').hidden=!dragMode;
@@ -147,16 +173,23 @@ export function mountScience(root, state, language, options) {
   }
   function updateMenu() {
     objects=motionObjects(state);
-    menu.replaceChildren(...objects.map(o=>new Option(objectName(o)+' · '+(group(o.group).emission?tr('emitted'):title(group(o.group).spec.experiment)),o.id)));
+    menu.replaceChildren(...objects.map(o=>new Option(objectName(o)+' · '+runTitle(group(o.group)),o.id)));
     menu.value=state.selected ?? '';
-    find('[data-run]').textContent=tr(editing!=null?'apply':'run');
+    find('[data-scene-summary]').textContent=tr('summary')+' · '+state.groups.length+'  /  '+(language.get()==='en'?objects.length+' objects':objects.length+' 个对象');
+    const obj=current();
+    const sceneTitle=obj?objectName(obj)+' · '+runTitle(group(obj.group)):tr('noSelection');
+    sceneName.textContent=sceneTitle;
+    if(obj){sceneName.style.setProperty('--object-color',obj.color);target.firstElementChild.textContent=objectName(obj);}
+    for(const id of state.hidden)if(!objects.some(o=>o.id===id))state.hidden.delete(id);
     dirty=true;
   }
   function translate() {
     for(const [key,zh,en] of fields) copy[key]=[zh,en];
     copy.direction=['传播方向','Direction'];
     for(const el of root.querySelectorAll('[data-science-copy]')) el.textContent=tr(el.dataset.scienceCopy);
-    const views=find('[data-space-view]');views.options[0].text=tr('optical');views.options[1].text=tr('spatial');views.value=state.view;
+    const views=find('[data-space-view]');views.options[0].text=tr('optical');views.options[1].text=tr('spatial');views.options[2].text=tr('compare');views.value=state.view;
+    find('.bh-pane-opt').textContent=tr('optical');find('.bh-pane-coord').textContent=tr('spatial');
+    explainQuantities(find('[data-quantities]'),Object.keys(quantities),language.get());
     const prev=kind.value || 'clocks', lastDirection=query('direction').value || '-1';
     kind.replaceChildren(...experiments.map(item=>new Option(item.name[language.get()],item.id)));
     kind.value=prev;
@@ -170,7 +203,13 @@ export function mountScience(root, state, language, options) {
     const selected=group(object.group);
     state.selected=id; menu.value=id;
     pinnedRay=pendingPick?.id===id?{hit:pendingPick,frame:frameCamera}:null;
-    if(pendingPick?.id===id){branch=Math.floor(pendingPick.psi/Math.PI);received=pendingPick;lastInspection='';}
+    if(pendingPick?.id===id){
+      branch=Math.floor(pendingPick.psi/Math.PI);received=pendingPick;lastInspection='';
+      if(state.view==='compare'){
+        const t=received.emit+(state.timeAxis==='T'?starRadius(received.r)-received.r:0);
+        seekMotion(state,t*state.mass);
+      }
+    }
     else branch=0;
     pendingPick=null;find('[data-order]').value=branch;
     if(!selected.emission && editing!==selected.id) {
@@ -185,45 +224,62 @@ export function mountScience(root, state, language, options) {
     feedback.textContent=error ? tr(error.message==='mass-conflict'?'massConflict':'badInput') : '';
     feedback.title=error?.message ?? '';
   }
-  function commit(add, newScene=false) {
+  function commit(add, update=false) {
     if(!form.reportValidity()) return;
     try{
-      const next=runMotion(state,settings(),{add,replace:add || newScene ? null : editing});
+      const next=runMotion(state,settings(),{add,replace:update ? editing : null});
+      seekMotion(state,next.objects[0].times[0][0]);
       editing=next.id; setFields(next.spec); feedback(null); updateMenu();
+      branch=0;find('[data-order]').value='0';
+      if(next.lines.every(line=>line.role==='light') && optical())setView('compare');
       state.playing=true;
     }catch(err){feedback(err);}
   }
   function show(next) {
     state.open=open=next;
     root.querySelector('.bh-observation').classList.toggle('bh-with-science',open);
-    panel.hidden=timeline.hidden=explanation.hidden=!open;
+    panel.hidden=!open;timeline.hidden=false;
     root.querySelector('[data-action=science]').setAttribute('aria-pressed',String(open));
-    layer.show(open);
-    if(!open){state.playing=false;options.stopCamera();}
-    if(open && !state.groups.length && state.sequence===0) {
-      const first=runMotion(state,orbitalDefaults('clocks',state.mass));
-      editing=first.id;setFields(first.spec);updateMenu();
+    layer.show(true);
+    if(!open)options.stopCamera();
+    if(!state.groups.length && state.sequence===0){
+      const first=runMotion(state,{...orbitalDefaults('particle',state.mass),...circularParticleLaunch(state.mass)});
+      state.loop=true;state.playing=true;editing=first.id;setFields(first.spec);updateMenu();
     }
+    find('[data-loop]').checked=Boolean(state.loop);
     dirty=true;
   }
   function scrub(fraction) {
-    if(!open) return;
     state.playing=false;
     if(optical() && observer)observer.time=observer.start+fraction*(observer.end-observer.start);
     else seekMotion(state,state.start+fraction*(state.end-state.start));
     dirty=true;
   }
+  function readingKey(name){
+    if(!name)return null;
+    if(name.startsWith(tr('coord')) || name.startsWith('Schwarzschild ('))return 'event';
+    if(name.startsWith(tr('timeline')))return 'time';
+    const meanings={
+      [tr('observer')]:'arrival',[tr('stamp')]:'arrival',[tr('clock')]:'arrival',[tr('travel')]:'arrival',
+      'νₒ / νₑ':'shift','ψ / π':'order','λ':'parameter',[tr('region')]:'region',[tr('proper')]:'parameter',
+      [tr('velocity')]:'velocity',[tr('initial')]:'velocity',[tr('measured')]:'speeds',[tr('causal')]:'causal',
+      'dr/dt':'speeds','dr/dv':'speeds','dτ/dt':'speeds',[tr('result')]:'result',[tr('outcome')]:'causal',
+      [tr('constants')]:'constants',[tr('drift')]:'constants'
+    };
+    return meanings[name];
+  }
   function read() {
     const object=current(), sample=samples.get(state.selected);
     const rows=[];
-    if(optical()){
+    if(state.view!=='coordinate'){
       rows.push([tr('timeline')+' '+state.timeAxis,number(state.time)]);
       if(received)rows.push([tr('observer'),number(received.arrival)],[tr('stamp'),number(received.emit)],
         [tr('clock'),number(received.tau)],[tr('travel'),number(received.delay)],
         ['νₒ / νₑ',number(received.g)],['ψ / π',number(received.psi/Math.PI)]);
       else rows.push(['',tr('noImage')]);
-    }else if(!object) rows.push(['',tr('noSelection')]);
-    else {
+    }
+    if(state.view!=='optical' && !object) rows.push(['',tr('noSelection')]);
+    else if(state.view!=='optical'){
       const line=object.line, coords=sample?.event.q;
       const data=reading(object,sample);
       const first=line.segments[0].samples[0];
@@ -253,17 +309,42 @@ export function mountScience(root, state, language, options) {
       }
       if(line.rate!=null) rows.push(['dτ/dt',number(line.rate)]);
     }
-    display.replaceChildren(...rows.flatMap(([name,value])=>{
-      const dt=document.createElement('dt'),dd=document.createElement('dd');
-      dt.textContent=name; dd.textContent=value; return [dt,dd];
-    }));
+    const structure=rows.map(([name])=>name).join('|')+language.get();
+    if(display.dataset.structure!==structure){
+      display.dataset.structure=structure;
+      display.replaceChildren(...rows.flatMap(([name])=>{
+        const term=document.createElement('dt'),value=document.createElement('dd'),entry=quantities[readingKey(name)];
+        if(entry){
+          const details=document.createElement('details'),summary=document.createElement('summary'),note=document.createElement('p');
+          summary.textContent=name;note.textContent=entry[language.get()==='en'?3:2];
+          details.append(summary,note);term.append(details);
+        }else term.textContent=name;
+        return [term,value];
+      }));
+    }
+    rows.forEach((row,i)=>{const dd=display.children[2*i+1];if(dd.textContent!==row[1])dd.textContent=row[1];});
   }
 
   find('[data-order]').addEventListener('change',e=>{branch=Number(e.target.value);pinnedRay=null;dirty=true;},listeners);
   find('[data-reception]').addEventListener('change',e=>{
     if(observer && Number.isFinite(e.target.valueAsNumber)){observer.time=e.target.valueAsNumber;state.playing=false;dirty=true;}
   },listeners);
-  find('[data-space-view]').addEventListener('change',e=>{state.view=e.target.value;state.playing=false;dirty=true;specFields();},listeners);
+  function setView(view){
+    if(view===state.view)return;
+    if(view==='compare')modeBeforeCompare=state.view;
+    if(optical() && received){
+      const t=received.emit+(state.timeAxis==='T'?starRadius(received.r)-received.r:0);
+      seekMotion(state,t*state.mass);
+    }
+    if(view==='optical' && Number.isFinite(linkedTime))nextReception=linkedTime;
+    state.view=view;dirty=true;pinnedRay=pendingPick=null;
+    find('[data-space-view]').value=view;
+    find('[data-action=compare]').setAttribute('aria-pressed',String(view==='compare'));
+    specFields();
+  }
+  find('[data-space-view]').addEventListener('change',e=>setView(e.target.value),listeners);
+  find('[data-loop]').addEventListener('change',e=>{state.loop=e.target.checked;},listeners);
+  find('[data-locate]').addEventListener('change',()=>{dirty=true;},listeners);
   find('[data-visible]').addEventListener('change',e=>{if(e.target.checked)state.hidden.delete(state.selected);else state.hidden.add(state.selected);dirty=true;},listeners);
   kind.addEventListener('change',()=>{editing=null;setFields(orbitalDefaults(kind.value,state.mass));feedback(null);updateMenu();},listeners);
   menu.addEventListener('change',()=>select(menu.value),listeners);
@@ -278,19 +359,13 @@ export function mountScience(root, state, language, options) {
     const key=event.target.closest('[data-science-action]')?.dataset.scienceAction;
     if(!key) return;
     if(key==='arrive'){
-      const obj=current(),src=atlas?.sources.find(s=>s.object.id===obj?.id);
-      const event=obj && motionSample(obj,state.time,state.timeAxis)?.event;
-      let hit=null;
-      if(src && event && event.q[1]/state.mass>=2.0001){
-        const t=event.q[0]/state.mass-(event.chartId==='ingoing-ef'?starRadius(event.q[1]/state.mass):0);
-        const row=interpolateEmission(src.track,t);
-        if(row) hit=centerArrival(frameCamera.table,frameCamera,src,row,branch);
-      }
+      const obj=current(),sample=obj && motionSample(obj,state.time,state.timeAxis);
+      const hit=eventImage(frameCamera,sample);
       if(hit){observer.time=hit.arrival;state.playing=false;}
       find('[data-arrival-message]').textContent=hit?'':tr('unavailable');
     }
     if(key==='add') commit(true);
-    if(key==='newScene') commit(false,true);
+    if(key==='apply') commit(false,true);
     if(key==='edit'){dragMode=!dragMode;specFields();}
     if(key==='radial'){query('uphi').value=0;draftDirty=true;}
     if(key==='circular'){
@@ -316,105 +391,148 @@ export function mountScience(root, state, language, options) {
     dirty=true;
   },listeners);
 
+  let linkedTime=null;
+  function eventImage(camera,sample,id=state.selected){
+    const source=atlas?.sources.find(s=>s.object.id===id);
+    if(!camera || !source || !sample)return null;
+    const event=sample.event,r=event.q[1]/state.mass;
+    if(r<=2)return null;
+    const t=event.q[0]/state.mass-(event.chartId==='ingoing-ef'?starRadius(r):0);
+    const row=interpolateEmission(source.track,t);
+    return row && centerArrival(camera.table,camera,source,row,branch);
+  }
+  function cursorPoint(x,y){
+    const rect=canvas.getBoundingClientRect();
+    const px=x-rect.left,py=y-rect.top;
+    const {offsetX,offsetY}=frameCamera;
+    const coordinate=state.view==='coordinate' || (state.view==='compare' && (offsetX?px>=offsetX:py>=offsetY));
+    return {coordinate,x:px-(coordinate?offsetX:0),y:py-(coordinate?offsetY:0)};
+  }
   translate();
   const savedGroup=group(current()?.group);
   editing=savedGroup && !savedGroup.emission ? savedGroup.id : null;
   setFields(editing==null ? orbitalDefaults(kind.value,state.mass) : savedGroup.spec);
   updateMenu();show(open);
   return {
-    translate, status, toggle(){ show(!open); }, slider, select, scrub,
-    pick(x,y){ const rect=canvas.getBoundingClientRect(); if(!open)return null;
-      if(!optical())return layer.pick(x-rect.left,y-rect.top);
-      pendingPick=frameCamera?.diagnosticMode===0 && atlas && observer && frameCamera && receivePixel(atlas,frameCamera.table,frameCamera,observer.time,x-rect.left,y-rect.top);
-      return pendingPick?.id ?? null; },
+    translate, status, toggle(){ show(!open); },compare(){setView(state.view==='compare'?modeBeforeCompare:'compare');}, slider, select, scrub,
+    pick(x,y){
+      if(!frameCamera)return null;
+      const p=cursorPoint(x,y);pendingPick=null;
+      if(p.coordinate)return layer.pick(p.x,p.y);
+      const t=optical()?observer?.time:linkedTime;
+      if(frameCamera.diagnosticMode===0 && atlas && Number.isFinite(t))pendingPick=receivePixel(atlas,frameCamera.table,frameCamera,t,p.x,p.y);
+      return pendingPick?.id ?? null;
+    },
     hover(id){ hovered=id; },
     moveLaunch(x,y){
       if(!open || !dragMode) return;
-      const rect=canvas.getBoundingClientRect(), m=Number(query('m').value), position=layer.moveLaunch(x-rect.left,y-rect.top,m);
+      const p=cursorPoint(x,y),m=Number(query('m').value),position=p.coordinate && layer.moveLaunch(p.x,p.y,m);
       if(!position || !Number.isFinite(m) || m<=0) return;
       const floor=advanced(kind.value)?(kind.value==='bending'?3:.5):2.2;
       query('r').value=Math.max((floor+.001)*m,position.r).toFixed(5);
       query('phi').value=position.phi.toFixed(5);draftDirty=true;
     },
     frame(camera,dt,now){
-      if(!open){
-        if(previousView==='coordinate'){
-          explanation.hidden=false;
-          layer.draw(camera,state,objects,samples,null,null);
-          return layer;
-        }
-        return atlas && observer ? {atlas,time:observer.time} : undefined;
-      }
       frameCamera=camera;
-      find('[data-reception-field]').hidden=find('[data-branch-controls]').hidden=!optical();
-      if(optical()){
-        if(previousView==='coordinate')layer.releaseTracks();
-        const rebuild=atlasRevision!==state.revision;
-        const key=[...state.hidden].join('|');
-        if(rebuild || key!==visibilityKey){
-          visibilityKey=key;
-          atlas=sourceAtlas(objects,state.hidden);atlasRevision=state.revision;
-          if(rebuild || !observer)observer=arrivalWindow(atlas,camera.table,camera);lastInspection='';
-        }
-        if(state.playing && observer){
-          observer.time=Math.min(observer.end,observer.time+dt*state.speed*(observer.end-observer.start)/8);
-          if(observer.time>=observer.end)state.playing=false;
-        }
-        const t=observer.time;
-        const stamp=[t,camera.distance,camera.inclination,camera.azimuth,camera.width,camera.height,camera.field,state.selected,branch,camera.diagnosticMode].join('/');
-        if(stamp!==lastInspection || dirty){
-          const src=atlas.sources.find(s=>s.object.id===state.selected);
-          const center=camera.diagnosticMode===0 && src && apparentCenter(src,camera.table,camera,t,branch);
-          received=center && center.x>=0 && center.x<camera.width && center.y>=0 && center.y<camera.height &&
-            receivePixel(atlas,camera.table,camera,t,center.x,center.y);
-          if(pinnedRay){
-            const ref=pinnedRay.frame;
-            if(src && pinnedRay.hit.arrival===t && camera.distance===ref.distance &&
-                camera.inclination===ref.inclination && camera.azimuth===ref.azimuth &&
-                camera.diagnosticMode===0 && !rebuild)received=pinnedRay.hit;
-            else pinnedRay=null;
-          }
-          if(received?.id!==state.selected)received=null;
-          if(document.activeElement!==find('[data-reception]'))find('[data-reception]').value=number(t);
-          slider.value=10000*(t-observer.start)/(observer.end-observer.start);
-          find('[data-shared-time]').textContent='tₒ/M = '+number(t)+' · τₒ/M = '+number(t*Math.sqrt(1-2/camera.distance));
-          slider.title=tr('observer');slider.setAttribute('aria-valuetext','tₒ/M = '+number(t));
-          read();lastInspection=stamp;
-        }
-        explanation.hidden=false;explanation.textContent=tr('opticalNote');
-        find('[data-paths]').closest('label').hidden=true;
-        find('[data-visible]').checked=!state.hidden.has(state.selected);
-        ctrl('emit').disabled=true;ctrl('remove').disabled=!current();
-        playing.disabled=slider.disabled=!atlas.sources.length;
-        playing.textContent=tr(state.playing?'stop':'play');
-        previousView=state.view;dirty=false;
-        return {atlas,time:t};
-      }
+      const compare=state.view==='compare', hasOptics=state.view!=='coordinate', hasCoordinates=!optical();
       if(previousView!==state.view){
-        explanation.innerHTML=tr('diagram')+'<br>'+tr('colors');previousView=state.view;dirty=true;
+        if(optical())layer.releaseTracks();
+        previousView=state.view;dirty=true;
       }
-      tickMotion(state,dt);
-      if(dirty || previousTime!==state.time) {
-        samples=new Map(objects.map(object=>[object.id,motionSample(object,state.time,state.timeAxis)]));
-        previousTime=state.time;
-        slider.value=state.end>state.start ? Math.round((state.time-state.start)/(state.end-state.start)*Number(slider.max)) : 0;
-        find('[data-shared-time]').textContent=`${state.timeAxis} = ${number(state.time)}`;
-        slider.title=tr(state.timeAxis==='T'?'regularTime':'equalTime');
-        slider.setAttribute('aria-valuetext',find('[data-shared-time]').textContent);
+      if(hasOptics){
+        const visibility=[...state.hidden].join('|');
+        const rebuild=atlasRevision!==state.revision;
+        if(rebuild || visibilityKey!==visibility){
+          atlas=sourceAtlas(objects,state.hidden);atlasRevision=state.revision;visibilityKey=visibility;dirty=true;
+        }
+        const key=[state.revision,visibility,branch,camera.distance,camera.azimuth,camera.inclination].join('/');
+        if(optical() && key!==windowKey){
+          const next=arrivalWindow(atlas,camera.table,camera,branch);
+          if(observer && windowRevision===state.revision){
+            const fraction=Math.min(1,Math.max(0,(observer.time-observer.start)/(observer.end-observer.start)));
+            next.time=state.playing?next.start+fraction*(next.end-next.start):observer.time;
+          }else{
+            const source=atlas.sources.find(s=>s.object.id===state.selected);
+            const hit=source && centerArrival(camera.table,camera,source,source.track[0],branch);
+            if(hit)next.time=hit.arrival;
+          }
+          observer=next;windowKey=key;windowRevision=state.revision;
+        }
       }
-      playing.textContent=tr(state.playing?'stop':'play');
-      playing.disabled=slider.disabled=!(state.end>state.start);
-      ctrl('emit').disabled=!samples.get(state.selected) || draftDirty;
-      ctrl('remove').disabled=!current();
-      if(dirty || (state.playing && now-lastPaint>=65) || (!state.playing && lastReadTime!==state.time)) {
-        read(); lastPaint=now; lastReadTime=state.time;
+      if(optical() && nextReception!=null){observer.time=nextReception;nextReception=null;}
+      if(hasCoordinates){
+        if(state.loop && state.playing && state.time>=state.end)seekMotion(state,state.start);
+        const wasPlaying=state.playing;
+        tickMotion(state,dt);
+        if(wasPlaying && state.loop && state.end>state.start)state.playing=true;
+        if(dirty || previousTime!==state.time){
+          samples=new Map(objects.map(o=>[o.id,motionSample(o,state.time,state.timeAxis)]));
+          previousTime=state.time;
+        }
+        layer.draw(camera,state,objects,samples,dragMode && open?settings():null,hovered);
+      }else if(state.playing && observer && atlas.sources.length){
+        if(state.loop && observer.time>=observer.end)observer.time=observer.start;
+        observer.time=Math.min(observer.end,observer.time+dt*state.speed*(observer.end-observer.start)/8);
+        if(!state.loop && observer.time>=observer.end)state.playing=false;
       }
+      let linked=compare?eventImage(camera,samples.get(state.selected)):null,reference=null;
+      if(compare && !linked){
+        for(const source of atlas.sources){
+          const obj=source.object;
+          if(obj.id===state.selected)continue;
+          linked=eventImage(camera,samples.get(obj.id),obj.id);
+          if(linked){reference=obj;break;}
+        }
+      }
+      linkedTime=linked?.arrival ?? null;
+      const time=optical()?observer.time:linkedTime;
+      const stamp=[state.time,time,camera.distance,camera.inclination,camera.azimuth,camera.width,camera.height,camera.field,state.selected,branch,camera.diagnosticMode].join('/');
+      if(dirty || stamp!==lastInspection){
+        received=null;target.hidden=true;
+        if(hasOptics && Number.isFinite(time) && camera.diagnosticMode===0){
+          const source=atlas.sources.find(s=>s.object.id===state.selected);
+          const center=linked ?? (source && apparentCenter(source,camera.table,camera,time,branch));
+          if(center && center.x>=0 && center.x<camera.width && center.y>=0 && center.y<camera.height){
+            const hit=receivePixel(atlas,camera.table,camera,time,center.x,center.y);
+            if(hit?.id===state.selected){
+              received=hit;target.hidden=!find('[data-locate]').checked;
+              target.style.left=center.x+'px';target.style.top=center.y+'px';
+            }
+          }
+          if(pinnedRay?.hit.arrival===time && source && pinnedRay.frame.distance===camera.distance &&
+              pinnedRay.frame.inclination===camera.inclination && pinnedRay.frame.azimuth===camera.azimuth)received=pinnedRay.hit;
+          else pinnedRay=null;
+        }
+        if(optical() && document.activeElement!==find('[data-reception]'))find('[data-reception]').value=number(time);
+        const axis=optical()?observer:{start:state.start,end:state.end,time:state.time};
+        slider.value=axis.end>axis.start?10000*(axis.time-axis.start)/(axis.end-axis.start):0;
+        const label=optical()?'tₒ/M = '+number(time)+' · τₒ/M = '+number(time*Math.sqrt(1-2/camera.distance)):
+          state.timeAxis+' = '+number(state.time)+(compare && linked?' · tₒ/M = '+number(time):'');
+        find('[data-shared-time]').textContent=label;slider.setAttribute('aria-valuetext',label);
+        slider.title=tr(optical()?'observer':state.timeAxis==='T'?'regularTime':'equalTime');
+        lastInspection=stamp;
+      }
+      if(open && (dirty || (now-lastPaint>=100 && (lastReadTime!==stamp || state.playing)))){
+        read();lastPaint=now;lastReadTime=stamp;
+      }
+      const nullRay=current()?.line.role==='light';
+      const note=compare?(reference?tr('reference')+' · '+objectName(reference):linked?tr('compareNote'):tr(nullRay?'nullNote':'background')):
+        optical()?tr(nullRay?'nullNote':'opticalNote'):tr('diagram')+' '+tr('colors');
+      explanation.hidden=!open && !compare;
+      if(explanation.textContent!==note)explanation.textContent=note;
+      find('[data-reception-field]').hidden=!optical();
+      find('[data-branch-controls]').hidden=!hasOptics;
+      ctrl('arrive').hidden=!optical();
+      find('[data-paths]').closest('label').hidden=!hasCoordinates;
+      find('[data-locate]').closest('label').hidden=!hasOptics;
       find('[data-visible]').checked=!state.hidden.has(state.selected);
-      explanation.hidden=state.view!=='coordinate';
-      find('[data-paths]').closest('label').hidden=state.view!=='coordinate';
-      if(state.view==='coordinate')layer.draw(camera,state,objects,samples,dragMode?settings():null,hovered);
-      if(state.view==='coordinate'){dirty=false;return layer;}
+      ctrl('emit').disabled=!hasCoordinates || !samples.get(state.selected) || draftDirty;
+      ctrl('remove').disabled=!current();
+      playing.disabled=slider.disabled=optical()?!atlas.sources.length:state.end<=state.start;
+      const playText=tr(state.playing?'stop':'play');if(playing.textContent!==playText)playing.textContent=playText;
       dirty=false;
+      if(!hasOptics)return layer;
+      return {atlas:compare && !linked?null:atlas,time:time ?? 0,render:compare?layer.render:undefined};
     },
     dispose(){state.playing=false;layer.dispose();abort.abort();}
   };

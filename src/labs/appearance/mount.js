@@ -8,8 +8,8 @@ import { startRenderer } from './renderer.js';
 const cameraDefaults={inclination:79,azimuth:.24,distance:42,field:32};
 export const createSession=()=>({...cameraDefaults,inner:6,outer:19,mode:0,orbit:false,paused:false,time:0,overlay:false,motion:motionSession()});
 const words={
-  zh:{capacity:'发光源数据超出本机 GPU 的纹理容量。请减少场景中的实验数量。',science:'科学实验',back:'史瓦西时空',title:'史瓦西黑洞',hint:'拖动环绕 · 滚轮缩放',inclination:'观测倾角',distance:'相机距离',field:'垂直视场',inner:'盘内缘',outer:'盘外缘',mode:'成像模式',modes:['光学外观','星空与阴影','吸积盘像阶'],overlay:'科学标注',orbit:'自动环绕',play:'继续动画',pause:'暂停动画',reset:'复位相机',busy:'正在计算光线路径…',error:'无法显示光学图像。请启用 WebGL 2 硬件加速后重新加载。',horizon:'事件视界',photon:'光子球',isco:'最内稳定圆轨道',mass:'中心质量',shadow:'阴影角半径',note:'光线被捕获形成阴影。临界光线在光子球附近绕行，把盘面压缩成窄弧。',order:'蓝灰为直接像，橙色为第二次穿盘，薄荷绿为更高阶像。',cam:'相机',disk:'吸积盘'},
-  en:{capacity:'Emitter data exceeds the GPU texture capacity. Reduce the number of experiments in the scene.',science:'Experiments',back:'Schwarzschild spacetime',title:'Schwarzschild black hole',hint:'Drag to orbit · Scroll to zoom',inclination:'Inclination',distance:'Camera radius',field:'Vertical field',inner:'Inner edge',outer:'Outer edge',mode:'Imaging mode',modes:['Optical appearance','Lensed sky & shadow','Disk image order'],overlay:'Scientific overlay',orbit:'Auto orbit',play:'Resume motion',pause:'Pause motion',reset:'Reset camera',busy:'Computing light paths…',error:'Optical image unavailable. Enable WebGL 2 hardware acceleration and reload.',horizon:'Event horizon',photon:'Photon sphere',isco:'Innermost stable orbit',mass:'Central mass',shadow:'Shadow angular radius',note:'Captured rays form the shadow. Near the photon sphere, winding light paths compress disk images into narrow arcs.',order:'Slate marks the direct image, amber the second disk crossing, mint the higher orders.',cam:'Camera',disk:'Accretion disk'}
+  zh:{capacity:'发光源数据超出本机 GPU 的纹理容量。请减少场景中的实验数量。',compare:'双视图对照',science:'科学实验',back:'史瓦西时空',title:'史瓦西黑洞',hint:'拖动环绕 · 滚轮缩放',inclination:'观测倾角',distance:'相机距离',field:'垂直视场',inner:'盘内缘',outer:'盘外缘',mode:'成像模式',modes:['光学外观','星空与阴影','吸积盘像阶'],overlay:'科学标注',orbit:'自动环绕',play:'继续吸积盘动画',pause:'暂停吸积盘动画',reset:'复位相机',busy:'正在计算光线路径…',error:'无法显示光学图像。请启用 WebGL 2 硬件加速后重新加载。',horizon:'事件视界',photon:'光子球',isco:'最内稳定圆轨道',mass:'中心质量',shadow:'阴影角半径',note:'光线被捕获形成阴影。临界光线在光子球附近绕行，把盘面压缩成窄弧。',order:'蓝灰为直接像，橙色为第二次穿盘，薄荷绿为更高阶像。',cam:'相机',disk:'吸积盘'},
+  en:{capacity:'Emitter data exceeds the GPU texture capacity. Reduce the number of experiments in the scene.',compare:'Compare views',science:'Experiments',back:'Schwarzschild spacetime',title:'Schwarzschild black hole',hint:'Drag to orbit · Scroll to zoom',inclination:'Inclination',distance:'Camera radius',field:'Vertical field',inner:'Inner edge',outer:'Outer edge',mode:'Imaging mode',modes:['Optical appearance','Lensed sky & shadow','Disk image order'],overlay:'Scientific overlay',orbit:'Auto orbit',play:'Resume disk animation',pause:'Pause disk animation',reset:'Reset camera',busy:'Computing light paths…',error:'Optical image unavailable. Enable WebGL 2 hardware acceleration and reload.',horizon:'Event horizon',photon:'Photon sphere',isco:'Innermost stable orbit',mass:'Central mass',shadow:'Shadow angular radius',note:'Captured rays form the shadow. Near the photon sphere, winding light paths compress disk images into narrow arcs.',order:'Slate marks the direct image, amber the second disk crossing, mint the higher orders.',cam:'Camera',disk:'Accretion disk'}
 };
 const ranges=[['inclination',2,86,1,'°'],['distance',34,80,1,' M'],['field',17,62,1,'°'],['inner',6,13,.5,' M'],['outer',15,30,.5,' M']];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -21,7 +21,7 @@ export function mount(root,{session:s,language,devices,current}) {
   const button=key=>'<button type="button" data-action="'+key+'"></button>';
   const range=([key,min,max,step,unit])=>`<label class="bh-range">${label(key)}<output for="bh-${key}"></output><input id="bh-${key}" data-field="${key}" type="range" min="${min}" max="${max}" step="${step}" data-unit="${unit}"></label>`;
   root.innerHTML=`<main class="bh-lab"><header class="bh-header"><b>MANIFOLD</b><span class="bh-divider">/</span><span class="bh-section">Schwarzschild</span><nav><a href="#/spacetime/schwarzschild">← ${label('back')}</a>${button('lang')}</nav></header>
-  <div class="bh-observation"><div class="bh-frame-pane"><section class="bh-field"><canvas tabindex="0"></canvas><div class="bh-title"><h1>${label('title')}</h1><span>G = c = 1 &nbsp; · &nbsp; a = 0</span></div><div class="bh-corner">${button('overlay')} ${button('science')}</div>
+  <div class="bh-observation"><div class="bh-frame-pane"><div class="bh-viewbar"><div class="bh-view-name"></div><div class="bh-view-actions">${button('compare')} ${button('science')} ${button('overlay')}</div></div><section class="bh-field"><canvas tabindex="0"></canvas><div class="bh-title"><h1>${label('title')}</h1><span>G = c = 1 &nbsp; · &nbsp; a = 0</span></div><div class="bh-pane-opt"></div><div class="bh-pane-coord"></div><div class="bh-source-target" hidden><span></span></div>
   <aside class="bh-overlay" hidden><dl></dl><p>${label('note')}</p></aside><div class="bh-status" role="status"></div>
   <div class="bh-science-caption" hidden></div><footer class="bh-caption"><span>${label('hint')}</span><span class="bh-order" hidden>${label('order')}</span></footer></section><div class="bh-timeline" hidden></div></div>
   <aside class="bh-science" hidden></aside></div><div class="bh-hand-cursor" hidden aria-hidden="true"></div>
@@ -53,7 +53,7 @@ export function mount(root,{session:s,language,devices,current}) {
     root.querySelectorAll('[data-text]').forEach(el=>{el.textContent=w[el.dataset.text];});
     find('[data-mode]').innerHTML=w.modes.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('');
     find('[data-action="lang"]').textContent=lang==='zh'?'English':'中文';
-    find('[data-action="science"]').textContent=w.science;
+    find('[data-action="science"]').textContent=w.science;find('[data-action=compare]').textContent=w.compare;
     find('[data-action="reset"]').textContent=w.reset;canvas.setAttribute('aria-label',w.title+' · '+w.hint);
     values();
   }
@@ -72,6 +72,7 @@ export function mount(root,{session:s,language,devices,current}) {
     if(!key) return;
     if(key==='lang'){lang=lang==='en'?'zh':'en';language.set(lang);translate();science.translate();return;}
     if(key==='science'){science.toggle();return;}
+    if(key==='compare'){science.compare();return;}
     if(key==='reset'){Object.assign(s,cameraDefaults);s.orbit=false;}
     if(key==='pause')s.paused=!s.paused;
     if(key==='orbit')s.orbit=!s.orbit;

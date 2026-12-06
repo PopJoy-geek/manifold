@@ -37,6 +37,7 @@ try{
   await $('[data-action=science]').click();
   await $('#bh-field').fill('39');
   await $('[data-space-view]').selectOption('coordinate');
+  await $('[data-kind]').selectOption('clocks');await $('[data-run]').click();
   await page.waitForTimeout(700);
   const box=await canvas.boundingBox();
   const project=projector({width:box.width,height:box.height,azimuth:.24,inclination:79*Math.PI/180,distance:42,field:39*Math.PI/180});

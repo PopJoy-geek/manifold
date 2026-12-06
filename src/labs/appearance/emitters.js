@@ -184,17 +184,17 @@ export function receivePixel(atlas,table,camera,time,x,y){
 
 // Range suggestions use actual endpoint arrivals. The observer clock also
 // accepts arbitrary finite reception times outside this playback window.
-export function arrivalWindow(atlas,table,camera){
-  const times=[], direct=[];
-  for(const s of atlas.sources){
-    for(const branch of [0,1,2,3,4])for(const row of [s.track[0],s.track.at(-1)]){
-      const hit=centerArrival(table,camera,s,row,branch);
-      if(hit){times.push(hit.arrival);if(branch===0)direct.push(hit.arrival);}
+export function arrivalWindow(atlas,table,camera,order=0){
+  const times=[];
+  for(const source of atlas.sources){
+    for(const row of [source.track[0],source.track.at(-1)]){
+      const hit=centerArrival(table,camera,source,row,order);
+      if(hit)times.push(hit.arrival);
     }
   }
   if(!times.length)return {start:0,end:1,time:0};
-  const start=Math.min(...times)-.5,end=Math.max(...times)+.5;
-  return {start,end,time:direct.length>=2?(direct[0]+direct[1])/2:times[0]};
+  const start=Math.min(...times),end=Math.max(start+.001,...times);
+  return {start,end,time:start};
 }
 export function apparentCenter(s,table,camera,time,branch){
   let a=s.track[0][0], b=s.track.at(-1)[0], hit;

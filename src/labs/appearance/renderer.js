@@ -34,6 +34,7 @@ export function startRenderer(canvas,state,onStatus,onFrame) {
   const empty=new THREE.DataTexture(new Float32Array(4),1,1,THREE.RGBAFormat,THREE.FloatType);
   empty.needsUpdate=true;u.sources.value=empty;
   let busy=false, raf=0, stopped=false, previous=0, activeDistance=0, width=0,height=0;
+  let layout=null;
   let dirty=true, reportedDistance=0,capacityExceeded=false;
   let inc=state.inclination, az=state.azimuth, field=state.field;
   function requestTable() {
@@ -68,11 +69,15 @@ export function startRenderer(canvas,state,onStatus,onFrame) {
     if(!u.paths.value || document.hidden) return;
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w || !h) return;
-    if(width!==w || height!==h) {
+    const split=state.motion.view==='compare';
+    const orientation=split?(w<600?'stack':'side'):'single';
+    if(width!==w || height!==h || layout!==orientation) {
+      layout=orientation;canvas.parentElement.dataset.layout=layout;
       width=w; height=h; dirty=true;
       const scale=Math.min(window.devicePixelRatio||1,Math.sqrt(1150000/(w*h)),2);
       renderer.setSize(Math.round(w*scale),Math.round(h*scale),false);
-      const rw=canvas.width,rh=canvas.height;
+      const rw=layout==='side'?Math.floor(canvas.width/2):canvas.width;
+      const rh=layout==='stack'?Math.floor(canvas.height/2):canvas.height;
       frame.setSize(rw,rh); horizontal.setSize(Math.max(1,rw>>2),Math.max(1,rh>>2));
       blur.setSize(horizontal.width,horizontal.height); u.resolution.value.set(rw,rh);
     }
@@ -82,9 +87,11 @@ export function startRenderer(canvas,state,onStatus,onFrame) {
     const moving=inc!==state.inclination || az!==state.azimuth || field!==state.field;
     const approach=(a,b)=>Math.abs(a-b)<.0001 ? b : a+(b-a)*ease;
     inc=approach(inc,state.inclination); az=approach(az,state.azimuth); field=approach(field,state.field);
+    const paneWidth=layout==='side'?width/2:width,paneHeight=layout==='stack'?height/2:height;
+    const fov=2*Math.atan(Math.tan(THREE.MathUtils.degToRad(field)/2)*Math.max(1,split?paneHeight/paneWidth:1));
     const coordinate=onFrame({distance:activeDistance,inclination:THREE.MathUtils.degToRad(inc),azimuth:az,
-      field:THREE.MathUtils.degToRad(field),width,height,diagnosticMode:state.mode,table:u.paths.value.image.data},dt,now);
-    if(coordinate?.render){
+      field:fov,width:paneWidth,height:paneHeight,offsetX:layout==='side'?paneWidth:0,offsetY:layout==='stack'?paneHeight:0,diagnosticMode:state.mode,table:u.paths.value.image.data},dt,now);
+    if(coordinate?.render && !split){
       if(atlas){if(u.sources.value!==empty)u.sources.value.dispose();u.sources.value=empty;atlas=null;u.sourceCount.value=0;}
       coordinate.render(renderer);dirty=true;
       if(activeDistance!==reportedDistance){canvas.dataset.ready='true';reportedDistance=activeDistance;onStatus('ready',activeDistance);}
@@ -104,18 +111,27 @@ export function startRenderer(canvas,state,onStatus,onFrame) {
     }
     if(capacityExceeded)return;
     if(coordinate && coordinate.time!==u.reception.value){u.reception.value=coordinate.time;dirty=true;}
-    if(state.paused && !dirty && !moving && u.mode.value===state.mode &&
+    if(!split && state.paused && !dirty && !moving && u.mode.value===state.mode &&
         u.annulus.value.x===state.inner && u.annulus.value.y===state.outer) return;
     dirty=false;
     u.inclination.value=THREE.MathUtils.degToRad(inc); u.azimuth.value=az;
-    u.field.value=THREE.MathUtils.degToRad(field);
+    u.field.value=fov;
     u.annulus.value.set(state.inner,state.outer); u.clockM.value=state.time; u.mode.value=state.mode;
     draw(optics,frame);
     scatter.uniforms.source.value=frame.texture; scatter.uniforms.extract.value=true;
     scatter.uniforms.delta.value.set(2/horizontal.width,0); draw(scatter,horizontal);
     scatter.uniforms.source.value=horizontal.texture; scatter.uniforms.extract.value=false;
     scatter.uniforms.delta.value.set(0,2/blur.height); draw(scatter,blur);
-    draw(finish,null);
+    if(split){
+      const w=canvas.width,h=canvas.height;
+      const x=layout==='side'?frame.width:0,y=layout==='stack'?h-frame.height:0;
+      renderer.setScissorTest(true);
+      renderer.setViewport(0,y,frame.width,frame.height);renderer.setScissor(0,y,frame.width,frame.height);
+      draw(finish,null);
+      renderer.setViewport(x,0,w-x,h-y);renderer.setScissor(x,0,w-x,h-y);
+      coordinate.render(renderer);
+      renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);
+    }else draw(finish,null);
     if(!stopped && activeDistance!==reportedDistance){
       canvas.dataset.ready='true'; reportedDistance=activeDistance; onStatus('ready',activeDistance);
     }

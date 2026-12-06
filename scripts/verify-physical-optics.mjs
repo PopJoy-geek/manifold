@@ -19,10 +19,12 @@ try{
   const save=async name=>{if(shots)await page.screenshot({path:join(shots,name+'.png')});};
   await page.goto(url);await $('canvas[data-ready=true]').waitFor();
   await $('[data-action=pause]').click();await $('[data-action=science]').click();
+  await $('[data-locate]').uncheck();
   await $('#bh-field').fill('39');await page.waitForTimeout(800);
   assert.equal(await $('.bh-field svg').count(),0);
   assert.equal(await $('[data-space-view]').inputValue(),'optical');
   assert.equal(await $('[data-kind] option').count(),7);
+  await $('[data-kind]').selectOption('clocks');
   await $('[data-kind]').selectOption('particle');await $('[data-run]').click();
   const box=await $('.bh-field canvas').boundingBox(), table=transferTable(42,true);
   const cam={width:box.width,height:box.height,field:39*Math.PI/180,distance:42,inclination:79*Math.PI/180,azimuth:.24};
