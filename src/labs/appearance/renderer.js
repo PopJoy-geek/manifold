@@ -25,13 +25,16 @@ export function startRenderer(canvas,state,onStatus,onFrame) {
   const target=()=>new THREE.WebGLRenderTarget(1,1,{depthBuffer:false,stencilBuffer:false});
   const frame=target(), horizontal=target(), blur=target();
   const optics=pass(trace,{paths:null,sky:null,gas:null,distanceM:state.distance,critical:radii.critical,
-    angleLimit:maxAngle,resolution:new THREE.Vector2(),annulus:new THREE.Vector2(),inclination:0,azimuth:0,field:0,clockM:0,mode:0});
+    sources:null,sourceCount:0,reception:0,angleLimit:maxAngle,resolution:new THREE.Vector2(),annulus:new THREE.Vector2(),inclination:0,azimuth:0,field:0,clockM:0,mode:0});
   const scatter=pass(glow,{source:null,delta:new THREE.Vector2(),extract:true});
   const finish=pass(composite,{source:frame.texture,bloom:blur.texture});
   const u=optics.uniforms;
   const worker=new Worker(new URL('./optics.worker.js',import.meta.url),{type:'module'});
+  let atlas=null;
+  const empty=new THREE.DataTexture(new Float32Array(4),1,1,THREE.RGBAFormat,THREE.FloatType);
+  empty.needsUpdate=true;u.sources.value=empty;
   let busy=false, raf=0, stopped=false, previous=0, activeDistance=0, width=0,height=0;
-  let dirty=true, reportedDistance=0;
+  let dirty=true, reportedDistance=0,capacityExceeded=false;
   let inc=state.inclination, az=state.azimuth, field=state.field;
   function requestTable() {
     if(busy || state.distance===activeDistance) return;
@@ -80,8 +83,27 @@ export function startRenderer(canvas,state,onStatus,onFrame) {
     const approach=(a,b)=>Math.abs(a-b)<.0001 ? b : a+(b-a)*ease;
     inc=approach(inc,state.inclination); az=approach(az,state.azimuth); field=approach(field,state.field);
     const coordinate=onFrame({distance:activeDistance,inclination:THREE.MathUtils.degToRad(inc),azimuth:az,
-      field:THREE.MathUtils.degToRad(field),width,height},dt,now);
-    if(coordinate){coordinate.render(renderer);dirty=true;return;}
+      field:THREE.MathUtils.degToRad(field),width,height,diagnosticMode:state.mode,table:u.paths.value.image.data},dt,now);
+    if(coordinate?.render){
+      if(atlas){if(u.sources.value!==empty)u.sources.value.dispose();u.sources.value=empty;atlas=null;u.sourceCount.value=0;}
+      coordinate.render(renderer);dirty=true;
+      if(activeDistance!==reportedDistance){canvas.dataset.ready='true';reportedDistance=activeDistance;onStatus('ready',activeDistance);}
+      return;
+    }
+    const nextAtlas=coordinate?.atlas ?? null;
+    if(nextAtlas!==atlas){
+      if(u.sources.value!==empty)u.sources.value.dispose();
+      atlas=nextAtlas;u.sources.value=empty;u.sourceCount.value=0;
+      capacityExceeded=false;reportedDistance=0;
+      if(atlas?.sources.length){
+        if(atlas.height>renderer.capabilities.maxTextureSize || 3*atlas.sources.length+atlas.sources.reduce((sum,s)=>sum+2*s.track.length,0)>2**24){capacityExceeded=true;onStatus('capacity');return;}
+        u.sources.value=new THREE.DataTexture(atlas.bytes,atlas.width,atlas.height,THREE.RGBAFormat,THREE.FloatType);
+        u.sources.value.needsUpdate=true;u.sourceCount.value=atlas.sources.length;
+      }
+      dirty=true;
+    }
+    if(capacityExceeded)return;
+    if(coordinate && coordinate.time!==u.reception.value){u.reception.value=coordinate.time;dirty=true;}
     if(state.paused && !dirty && !moving && u.mode.value===state.mode &&
         u.annulus.value.x===state.inner && u.annulus.value.y===state.outer) return;
     dirty=false;
@@ -105,6 +127,7 @@ export function startRenderer(canvas,state,onStatus,onFrame) {
     stopped=true; cancelAnimationFrame(raf); worker.terminate();
     canvas.removeEventListener('webglcontextlost',lose);
     for(const item of [u.paths.value,u.sky.value,u.gas.value,mesh.geometry,optics,scatter,finish,frame,horizontal,blur]) item?.dispose();
+    if(u.sources.value!==empty)u.sources.value.dispose();empty.dispose();
     renderer.dispose(); renderer.forceContextLoss();
   };
 }

@@ -1,3 +1,4 @@
+import {sourcesGLSL} from './sourceShader.js';
 // All intermediate colours are linear radiance. A bounded encoding allows
 // multisample postprocessing on WebGL2 without floating-point render targets.
 export const vertex = `
@@ -22,6 +23,7 @@ float rowValue(ivec2 column,float weight,int row) {
   return mix(texelFetch(paths,ivec2(column.x,row),0).r,
              texelFetch(paths,ivec2(column.y,row),0).r,weight);
 }
+${sourcesGLSL}
 vec3 starlight(vec3 direction,float lod) {
   vec2 uv=vec2(atan(direction.z,direction.x)/TAU+.5,acos(clamp(direction.y,-1.,1.))/PI);
   vec3 color=textureLod(sky,uv,lod).rgb;
@@ -31,10 +33,10 @@ vec3 ray(vec2 pixel) {
   float lens=tan(field*.5);
   vec2 h=(pixel*2.-resolution)*lens/resolution.y;
   float b=distanceM*length(h)/sqrt((1.+dot(h,h))*(1.-2./distanceM));
-  if(b<.0001) return vec3(0.);
   float si=sin(inclination),ci=cos(inclination),sa=sin(azimuth),ca=cos(azimuth);
   vec3 eye=vec3(si*ca,ci,si*sa);
-  vec3 tangent=(h.x*vec3(-sa,0.,ca)+h.y*vec3(-ci*ca,si,-ci*sa))/length(h);
+  vec3 tangent=length(h)==0.?vec3(-sa,0.,ca):(h.x*vec3(-sa,0.,ca)+h.y*vec3(-ci*ca,si,-ci*sa))/length(h);
+  if(b<=.1)return mode==0?axialSource(eye,tangent,b):vec3(0.);
   ivec2 dims=textureSize(paths,0);
   float halfSize=float(dims.x/2), upper=distanceM/sqrt(1.-2./distanceM);
   float x=b<critical ? clamp(halfSize-.5-halfSize*sqrt(1.-b/critical),0.,halfSize-1.) :
@@ -44,6 +46,9 @@ vec3 ray(vec2 pixel) {
   int endRow=dims.y-1;
   float terminal=rowValue(col,wt,endRow);
   float endAngle=abs(terminal);
+  float nearest=endAngle;
+  vec3 emitted=vec3(0.);
+  if(sourceCount>0 && mode==0) sourceHit(eye,tangent,b,col,wt,endRow,endAngle,nearest,emitted);
   float trans=1.;
   vec3 light=vec3(0.);
   if(mode!=1) {
@@ -56,10 +61,10 @@ vec3 ray(vec2 pixel) {
     float lambda=b*cross(eye,tangent).y;
     for(int order=0;order<5;order++) {
       float center=node+float(order)*PI;
-      if(center-thickness>endAngle || trans<.015) break;
+      if(center-thickness>nearest || trans<.015) break;
       for(int layer=-1;layer<=1;layer++) {
         float psi=center+float(layer)*thickness*.78;
-        if(psi<=0. || psi>=endAngle) continue;
+        if(psi<=0. || psi>=nearest) continue;
         float y=psi/angleLimit*float(endRow-1);
         float u=mix(rowValue(col,wt,int(y)),rowValue(col,wt,int(y)+1),fract(y));
         if(u<=1./annulus.y || u>=1./annulus.x) continue;
@@ -84,7 +89,8 @@ vec3 ray(vec2 pixel) {
       }
     }
   }
-  if(terminal>0. && endAngle<angleLimit-.0001 && mode!=2) {
+  if(nearest<endAngle)light+=trans*emitted;
+  else if(terminal>0. && endAngle<angleLimit-.0001 && mode!=2) {
     // Angular compression around the separatrix can map many star texels
     // into one pixel. Filter along that unresolved angular footprint.
     float skyFootprint=upper*2.*lens/resolution.y / max(b-critical,.001)*min(1.,4./b);

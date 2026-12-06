@@ -30,3 +30,8 @@ test('near-critical winding travel time converges with orbital step refinement',
   const ref=at(16384);
   assert.ok(Number.isFinite(ref) && Math.abs(at(1024)-ref)<Math.abs(at(256)-ref));
 });
+test('weak-field bending approaches Einstein deflection 4M/b',()=>{
+  const b=1000,R=1e6;
+  const angle=integrateRay(b,R,8193).end+Math.asin(b/R)-Math.PI;
+  assert.ok(Math.abs(angle/(4/b)-1)<.005);
+});

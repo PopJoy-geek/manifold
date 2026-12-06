@@ -1,15 +1,23 @@
+import { sourceAtlas, centerArrival, interpolateEmission, arrivalWindow, receivePixel, apparentCenter } from './emitters.js';
+import {starRadius} from './lightTransfer.js';
 import { advanced } from '../schwarzschild/session.js';
 import { experiments, orbitalDefaults, circularParticleLaunch, motionObjects, motionSample, runMotion,
   removeMotion, seekMotion, tickMotion, reading, emitMotion } from './motion.js';
 import { scienceLayer } from './scienceLayer.js';
 
 const copy = {
+  order:['像阶（0 为直接像）','Image order (0 is direct)'], arrive:['定位到所选事件的抵达时刻','Receive light from selected event'],
+  unavailable:['该事件无可解析的外部发射像','No resolved exterior emission image for this event'],
+  observer:['接收坐标时 tₒ/M','Reception coordinate time tₒ/M'], stamp:['发射坐标时 tₑ/M','Emission time tₑ/M'],
+  clock:['发射固有时 τₑ/M','Clock at emission τₑ/M'], travel:['光行时 Δt/M','Flight time Δt/M'],
+  opticalNote:['静止相机 · 有限发光体 · 中心发射半径 ≥ 2.0001M，追踪至 5π。测试光线请在三维坐标视图查看。','Static camera · Finite emitters · Emitter centres ≥ 2.0001M, winding limit 5π. Inspect test rays in 3D coordinates.'],
+  noImage:['当前接收时刻未选中可见发射像','No received image selected at this time'],
   view:['观察方式','View'], optical:['光学观测','Optical observer'], spatial:['三维坐标轨迹','3D coordinate trajectories'],
   visibility:['显示所选对象','Show selected object'],
   science:['科学实验','Experiments'], motion:['运动与时钟','Motion and clocks'], experiment:['实验','Experiment'],
   newScene:['用新质量重建场景','Run with new mass'], add:['添加到场景','Add to scene'], run:['运行实验','Run experiment'], apply:['重新计算','Recalculate'],
   remove:['移除选中实验','Remove selected experiment'], edit:['编辑初始位置','Edit launch position'],
-  editHint:['拖动虚线圆圈，或修改数值，再点「重新计算」或「运行实验」。','Drag the dashed handle or edit the fields, then run or recalculate.'],
+  editHint:['拖动黄色启动手柄，或修改数值，再点「重新计算」或「运行实验」。','Drag the yellow launch handle or edit the fields, then run or recalculate.'],
   radial:['设为径向落体','Set radial fall'], circular:['设为圆轨道（8M）','Set circular orbit (8M)'], inward:['向内','Ingoing'], outward:['向外','Outgoing'],
   play:['开始 / 继续','Play / Resume'], stop:['暂停实验','Pause experiment'], reset:['回到起点','Back to start'],
   rate:['播放速度','Playback speed'], timeline:['实验时间轴','Experiment timeline'], paths:['显示轨迹','Show paths'],
@@ -20,7 +28,7 @@ const copy = {
   colors:['球形为类时对象，菱形为光线，箭头为未来方向。','Spheres mark timelike bodies, diamonds light, arrows future motion.'],
   settings:['初始条件','Initial conditions'], horizon:['视界内部','Inside horizon'], exterior:['视界外部','Outside horizon'],
   startCam:['启用摄像头','Start camera'], stopCam:['关闭摄像头','Stop camera'],
-  hand:['手势控制','Hand controls'], handHelp:['单掌移动转视角；双掌分开放大、靠拢缩小；食指指向光标位置；拇食指捏合选择，在时间轴上横拖可回放。在编辑模式下可捏住虚线手柄改起点。','Move one open palm to orbit. Spread or close two open palms to zoom. Point with the index finger. Pinch to select or drag the timeline. In launch edit mode, pinch the dashed handle to move it.'],
+  hand:['手势控制','Hand controls'], handHelp:['单掌移动转视角；双掌分开放大、靠拢缩小；食指指向光标位置；拇食指捏合选择，在时间轴上横拖可回放。在编辑模式下可捏住黄色手柄改起点。','Move one open palm to orbit. Spread or close two open palms to zoom. Point with the index finger. Pinch to select or drag the timeline. In launch edit mode, pinch the yellow launch handle to move it.'],
   off:['摄像头已关闭','Camera off'], loading:['正在加载本地手部模型…','Loading the local hand model…'],
   permission:['等待摄像头授权…','Waiting for camera permission…'], tracking:['摄像头已开启','Camera on'],
   lost:['等待手部进入画面','Waiting for a hand'], active:['已识别手部','Hand detected'],
@@ -68,6 +76,8 @@ export function mountScience(root, state, language, options) {
     <div class="bh-science-buttons"><button type="submit" data-run>${label('run')}</button>${button('add')}${button('newScene')}</div>
     <p role="alert" data-motion-error hidden></p></form>
     <label>${label('object')}<select data-object-menu></select></label><div class="bh-science-buttons">${button('remove')}${button('emit')}</div>
+    <div data-branch-controls><label>${label('order')}<select data-order>${[0,1,2,3,4].map(i=>'<option>'+i+'</option>').join('')}</select></label>${button('arrive')}<output data-arrival-message></output></div>
+    <label data-reception-field>${label('observer')}<input type="number" step="any" data-reception></label>
     <label class="bh-check"><input type="checkbox" data-visible checked>${label('visibility')}</label>
     <label class="bh-check"><input type="checkbox" data-paths>${label('paths')}</label>
     <section><h2>${label('inspector')}</h2><dl class="bh-readings"></dl></section>
@@ -88,6 +98,9 @@ export function mountScience(root, state, language, options) {
   let open=Boolean(state.open), editing=null, dragMode=false, hovered=null, dirty=true, draftDirty=false;
   let objects=[], samples=new Map(), previousTime=NaN, lastPaint=-Infinity, error=null;
   let lastReadTime=NaN;
+  let visibilityKey=null, atlas=null, atlasRevision=-1, frameCamera=null, received=null, pendingPick=null;
+  let pinnedRay=null, branch=0, observer=null, lastInspection='', previousView=null;
+  const optical=()=>state.view==='optical';
   let camStatus='off', camMessage='';
   const current=()=>objects.find(object=>object.id===state.selected);
   const group=id=>state.groups.find(g=>g.id===id);
@@ -156,6 +169,10 @@ export function mountScience(root, state, language, options) {
     if(!object) return;
     const selected=group(object.group);
     state.selected=id; menu.value=id;
+    pinnedRay=pendingPick?.id===id?{hit:pendingPick,frame:frameCamera}:null;
+    if(pendingPick?.id===id){branch=Math.floor(pendingPick.psi/Math.PI);received=pendingPick;lastInspection='';}
+    else branch=0;
+    pendingPick=null;find('[data-order]').value=branch;
     if(!selected.emission && editing!==selected.id) {
       editing=selected.id; setFields(selected.spec);
     }
@@ -191,18 +208,28 @@ export function mountScience(root, state, language, options) {
   }
   function scrub(fraction) {
     if(!open) return;
-    state.playing=false; seekMotion(state,state.start+fraction*(state.end-state.start)); dirty=true;
+    state.playing=false;
+    if(optical() && observer)observer.time=observer.start+fraction*(observer.end-observer.start);
+    else seekMotion(state,state.start+fraction*(state.end-state.start));
+    dirty=true;
   }
   function read() {
     const object=current(), sample=samples.get(state.selected);
     const rows=[];
-    if(!object) rows.push(['',tr('noSelection')]);
+    if(optical()){
+      rows.push([tr('timeline')+' '+state.timeAxis,number(state.time)]);
+      if(received)rows.push([tr('observer'),number(received.arrival)],[tr('stamp'),number(received.emit)],
+        [tr('clock'),number(received.tau)],[tr('travel'),number(received.delay)],
+        ['νₒ / νₑ',number(received.g)],['ψ / π',number(received.psi/Math.PI)]);
+      else rows.push(['',tr('noImage')]);
+    }else if(!object) rows.push(['',tr('noSelection')]);
     else {
       const line=object.line, coords=sample?.event.q;
       const data=reading(object,sample);
       const first=line.segments[0].samples[0];
       rows.push(['',!sample ? tr(state.time<object.times[0][0]?'before':'after') : tr(sample.heldSample?'approx':'live')]);
       if(data) {
+        rows.push(['λ',number(sample.lambda)]);
         const time=sample.event.chartId==='static'?'t':'v';
         rows.push([tr('coord')+` (${time}, r, θ, φ)`, format(coords)],
           [tr('region'),tr(coords[1]<=2*state.mass?'horizon':'exterior')]);
@@ -232,8 +259,12 @@ export function mountScience(root, state, language, options) {
     }));
   }
 
-  find('[data-space-view]').addEventListener('change',e=>{state.view=e.target.value;dirty=true;specFields();},listeners);
-  find('[data-visible]').addEventListener('change',e=>{if(e.target.checked)state.hidden.delete(state.selected);else state.hidden.add(state.selected);state.revision++;dirty=true;},listeners);
+  find('[data-order]').addEventListener('change',e=>{branch=Number(e.target.value);pinnedRay=null;dirty=true;},listeners);
+  find('[data-reception]').addEventListener('change',e=>{
+    if(observer && Number.isFinite(e.target.valueAsNumber)){observer.time=e.target.valueAsNumber;state.playing=false;dirty=true;}
+  },listeners);
+  find('[data-space-view]').addEventListener('change',e=>{state.view=e.target.value;state.playing=false;dirty=true;specFields();},listeners);
+  find('[data-visible]').addEventListener('change',e=>{if(e.target.checked)state.hidden.delete(state.selected);else state.hidden.add(state.selected);dirty=true;},listeners);
   kind.addEventListener('change',()=>{editing=null;setFields(orbitalDefaults(kind.value,state.mass));feedback(null);updateMenu();},listeners);
   menu.addEventListener('change',()=>select(menu.value),listeners);
   form.addEventListener('input',()=>{draftDirty=true;specFields();},listeners);
@@ -246,6 +277,18 @@ export function mountScience(root, state, language, options) {
   root.addEventListener('click',event=>{
     const key=event.target.closest('[data-science-action]')?.dataset.scienceAction;
     if(!key) return;
+    if(key==='arrive'){
+      const obj=current(),src=atlas?.sources.find(s=>s.object.id===obj?.id);
+      const event=obj && motionSample(obj,state.time,state.timeAxis)?.event;
+      let hit=null;
+      if(src && event && event.q[1]/state.mass>=2.0001){
+        const t=event.q[0]/state.mass-(event.chartId==='ingoing-ef'?starRadius(event.q[1]/state.mass):0);
+        const row=interpolateEmission(src.track,t);
+        if(row) hit=centerArrival(frameCamera.table,frameCamera,src,row,branch);
+      }
+      if(hit){observer.time=hit.arrival;state.playing=false;}
+      find('[data-arrival-message]').textContent=hit?'':tr('unavailable');
+    }
     if(key==='add') commit(true);
     if(key==='newScene') commit(false,true);
     if(key==='edit'){dragMode=!dragMode;specFields();}
@@ -264,7 +307,8 @@ export function mountScience(root, state, language, options) {
     }
     if(key==='reset') scrub(0);
     if(key==='play'){
-      if(!state.playing && state.time>=state.end) seekMotion(state,state.start);
+      if(optical() && observer && !state.playing && observer.time>=observer.end)observer.time=observer.start;
+      if(!optical() && !state.playing && state.time>=state.end) seekMotion(state,state.start);
       state.playing=!state.playing;
     }
     if(key==='startCam') options.startCamera();
@@ -279,7 +323,10 @@ export function mountScience(root, state, language, options) {
   updateMenu();show(open);
   return {
     translate, status, toggle(){ show(!open); }, slider, select, scrub,
-    pick(x,y){ const rect=canvas.getBoundingClientRect(); return open && state.view==='coordinate' ? layer.pick(x-rect.left,y-rect.top) : null; },
+    pick(x,y){ const rect=canvas.getBoundingClientRect(); if(!open)return null;
+      if(!optical())return layer.pick(x-rect.left,y-rect.top);
+      pendingPick=frameCamera?.diagnosticMode===0 && atlas && observer && frameCamera && receivePixel(atlas,frameCamera.table,frameCamera,observer.time,x-rect.left,y-rect.top);
+      return pendingPick?.id ?? null; },
     hover(id){ hovered=id; },
     moveLaunch(x,y){
       if(!open || !dragMode) return;
@@ -290,7 +337,62 @@ export function mountScience(root, state, language, options) {
       query('phi').value=position.phi.toFixed(5);draftDirty=true;
     },
     frame(camera,dt,now){
-      if(!open) return;
+      if(!open){
+        if(previousView==='coordinate'){
+          explanation.hidden=false;
+          layer.draw(camera,state,objects,samples,null,null);
+          return layer;
+        }
+        return atlas && observer ? {atlas,time:observer.time} : undefined;
+      }
+      frameCamera=camera;
+      find('[data-reception-field]').hidden=find('[data-branch-controls]').hidden=!optical();
+      if(optical()){
+        if(previousView==='coordinate')layer.releaseTracks();
+        const rebuild=atlasRevision!==state.revision;
+        const key=[...state.hidden].join('|');
+        if(rebuild || key!==visibilityKey){
+          visibilityKey=key;
+          atlas=sourceAtlas(objects,state.hidden);atlasRevision=state.revision;
+          if(rebuild || !observer)observer=arrivalWindow(atlas,camera.table,camera);lastInspection='';
+        }
+        if(state.playing && observer){
+          observer.time=Math.min(observer.end,observer.time+dt*state.speed*(observer.end-observer.start)/8);
+          if(observer.time>=observer.end)state.playing=false;
+        }
+        const t=observer.time;
+        const stamp=[t,camera.distance,camera.inclination,camera.azimuth,camera.width,camera.height,camera.field,state.selected,branch,camera.diagnosticMode].join('/');
+        if(stamp!==lastInspection || dirty){
+          const src=atlas.sources.find(s=>s.object.id===state.selected);
+          const center=camera.diagnosticMode===0 && src && apparentCenter(src,camera.table,camera,t,branch);
+          received=center && center.x>=0 && center.x<camera.width && center.y>=0 && center.y<camera.height &&
+            receivePixel(atlas,camera.table,camera,t,center.x,center.y);
+          if(pinnedRay){
+            const ref=pinnedRay.frame;
+            if(src && pinnedRay.hit.arrival===t && camera.distance===ref.distance &&
+                camera.inclination===ref.inclination && camera.azimuth===ref.azimuth &&
+                camera.diagnosticMode===0 && !rebuild)received=pinnedRay.hit;
+            else pinnedRay=null;
+          }
+          if(received?.id!==state.selected)received=null;
+          if(document.activeElement!==find('[data-reception]'))find('[data-reception]').value=number(t);
+          slider.value=10000*(t-observer.start)/(observer.end-observer.start);
+          find('[data-shared-time]').textContent='tₒ/M = '+number(t)+' · τₒ/M = '+number(t*Math.sqrt(1-2/camera.distance));
+          slider.title=tr('observer');slider.setAttribute('aria-valuetext','tₒ/M = '+number(t));
+          read();lastInspection=stamp;
+        }
+        explanation.hidden=false;explanation.textContent=tr('opticalNote');
+        find('[data-paths]').closest('label').hidden=true;
+        find('[data-visible]').checked=!state.hidden.has(state.selected);
+        ctrl('emit').disabled=true;ctrl('remove').disabled=!current();
+        playing.disabled=slider.disabled=!atlas.sources.length;
+        playing.textContent=tr(state.playing?'stop':'play');
+        previousView=state.view;dirty=false;
+        return {atlas,time:t};
+      }
+      if(previousView!==state.view){
+        explanation.innerHTML=tr('diagram')+'<br>'+tr('colors');previousView=state.view;dirty=true;
+      }
       tickMotion(state,dt);
       if(dirty || previousTime!==state.time) {
         samples=new Map(objects.map(object=>[object.id,motionSample(object,state.time,state.timeAxis)]));
