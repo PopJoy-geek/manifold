@@ -30,11 +30,6 @@ export function mount(root, { session: store, route, devices, navigate, current,
     const getModel = createModelSelector();
     const getCoordinates = createCoordinateSelector(getModel);
     cleanups.push(mountLayout(root));
-    const link = document.createElement('a');
-    link.className = 'lab-switch';
-    link.href = '#/spacetime/minkowski';
-    link.textContent = 'Spacetime Lab ↗';
-    root.querySelector('.app-header').append(link);
     cleanups.push(bindMathHelp(root, store, language));
     cleanups.push(bindToolbar(root, store, getModel, getCoordinates));
     cleanups.push(bindInspector(root, store, getModel, getCoordinates));

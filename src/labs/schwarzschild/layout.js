@@ -2,7 +2,8 @@ const pair = (zh, en) => '<span lang="zh">' + zh + '</span><span lang="en">' + e
 const button = (id, zh, en) => '<button type="button" data-action="' + id + '">' + pair(zh, en) + '</button>';
 const field = (id, zh, en) => '<label>' + pair(zh, en) + '<input type="number" step="any" required name="' + id + '"></label>';
 export function layout(root) {
-  root.innerHTML = `<div class="nv"><header class="st-header"><a class="st-wordmark" href="#/geometry">MANIFOLD</a><nav><a href="#/geometry">Geometry</a><a href="#/spacetime/minkowski">Minkowski</a><a href="#/spacetime/navigator">Navigator</a></nav>${button('language','English','中文')}</header>
+  root.innerHTML = `<div class="nv"><header class="st-header"><a class="st-wordmark" href="#/geometry">MANIFOLD</a><nav><a href="#/geometry">Geometry</a><a href="#/spacetime/minkowski">Minkowski</a><a href="#/spacetime/navigator">Navigator</a>
+  <a class="black-hole-link" href="#/spacetime/schwarzschild/appearance">${pair('史瓦西黑洞', 'Schwarzschild Black Hole')}</a></nav>${button('language','English','中文')}</header>
   <main class="lab-workspace"><section class="lab-stage"><h1>${pair('史瓦西外部时空','Schwarzschild exterior')}</h1>
   <div class="nv-tabs">${button('slice','弯曲空间截面','Curved spatial section')}${button('diagram','半径–时间图','Radius–time diagram')}${button('volume','2+1 时空图','2+1 diagram')}</div>
   <div data-plot-key></div><div class="nv-plot" tabindex="0" aria-label="Schwarzschild spacetime"></div>

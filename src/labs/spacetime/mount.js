@@ -12,7 +12,8 @@ const label = (zh, en) => `<span data-zh="${zh}" data-en="${en}"></span>`;
 export function mount(root, { session, language, current }) {
   const controls = new AbortController();
   root.innerHTML = `<header class="st-header"><a href="#/geometry" class="st-wordmark">MANIFOLD</a>
-    <nav aria-label="Laboratories"><a href="#/geometry">${label('几何实验室', 'Geometry Lab')}</a><strong aria-current="page">${label('时空实验室', 'Spacetime Lab')}</strong><a href="#/spacetime/navigator">${label('时空导航','Navigator')}</a></nav>
+    <nav aria-label="Laboratories"><a href="#/geometry">${label('几何实验室', 'Geometry Lab')}</a><strong aria-current="page">${label('时空实验室', 'Spacetime Lab')}</strong><a href="#/spacetime/navigator">${label('时空导航','Navigator')}</a>
+      <a class="black-hole-link" href="#/spacetime/schwarzschild/appearance">${label('史瓦西黑洞', 'Schwarzschild Black Hole')}</a></nav>
     <button type="button" data-language></button></header>
     <main class="st-main lab-workspace">
       <section class="lab-stage st-plot"><header><h1>${label('闵可夫斯基探索器', 'Minkowski Explorer')}</h1>
@@ -23,7 +24,7 @@ export function mount(root, { session, language, current }) {
         <div class="st-meters"><div><span>${label('实验室已过时间', 'Elapsed lab time')} Δt</span><strong data-duration></strong></div><div><span>${label('运动钟固有时', 'Moving clock proper time')} τ</span><strong data-proper></strong></div><div><span>${label('静止钟固有时', 'Rest clock proper time')}</span><strong data-stationary></strong></div></div>
       </section>
       <div class="lab-panels"><section class="lab-panel lab-settings st-card st-controls"><h2>${label('实验设置', 'Experiment settings')}</h2>
-        <a class="lab-switch" href="#/spacetime/schwarzschild">${label('史瓦西外部时空', 'Schwarzschild exterior')} →</a>
+        <a class="lab-switch" href="#/spacetime/schwarzschild">${label('史瓦西时空', 'Schwarzschild spacetime')} →</a>
         <div class="st-boost"><label for="frame-beta">${label('运动参考系的速度', 'Moving frame speed')} β</label><output for="frame-beta" data-beta-value></output>
         <input id="frame-beta" type="range" min="-0.99" max="0.99" step="0.01"></div>
         <form novalidate><div class="st-fields"><label>${label('时钟速度', 'Clock speed')} vₓ/c<input required name="speed" type="number" step="any"></label>

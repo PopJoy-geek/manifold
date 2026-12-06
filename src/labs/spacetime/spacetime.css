@@ -47,6 +47,10 @@
 .st-error { position:sticky; bottom:8px; padding:12px; background:#48252b; color:#ffd8d8; border-radius:5px; }
 @media(max-width:820px) { .st-header { gap:14px; }.st-header nav { gap:10px; }.st-header nav a,.st-header nav strong { font-size:.78rem; } }
 @media(max-width:460px) { .st-header { padding:0 12px; gap:9px; flex-wrap:wrap; }.st-header button { padding:4px; }.st-wordmark { font-size:.82rem; }.st-card { padding:13px; }.st-meters strong { font-size:1.15rem; }.st-fields.initial { grid-template-columns:1fr 1fr; } }
+@media(max-width:740px) {
+  .st-header { flex-wrap:wrap; padding-block:8px; row-gap:6px; }
+  .st-header nav { flex:0 0 100%; order:1; flex-wrap:wrap; align-items:center; }
+}
 
 #app:has(> .st-main), #app:has(> .nv) {
   height:var(--lab-height, 100dvh); min-height:0; overflow:hidden; container:lab-screen / size;
