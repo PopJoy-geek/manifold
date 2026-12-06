@@ -13,7 +13,7 @@ export function spatialSection(state) {
   const point = (r, a) => [r * Math.cos(a), height(r) - top / 2, r * Math.sin(a)];
   // Radial experiments share a fixed azimuth. For off-equator events use the
   // meridian through them, with its equator crossing as angular origin.
-  const meridian = state.spec.experiment !== 'particle' && state.spec.theta !== Math.PI / 2;
+  const meridian = ['clocks','light'].includes(state.spec.experiment) && state.spec.theta !== Math.PI / 2;
   const project = q => point(q[1], meridian ? q[2] - Math.PI / 2 : q[3]);
   const rings = [], shapes = [], triangles = [];
   const sectors = 80, levels = 20;
@@ -35,7 +35,12 @@ export function spatialSection(state) {
     for (const seg of line.segments) tracks.push({ dashed: line.role === 'light',
       color: line.role === 'light' ? '#fff297' : '#ffbd78', coords: seg.samples.map(v => project(v.event.q)) });
   }
-  return { project, extent: outer, shapes, tracks, labels: [{ coords: point(rs, Math.PI), text: 'r = 2m' }] };
+  const labels=[{coords:point(rs,Math.PI),text:'r = 2m'}];
+  if (['photon','bending'].includes(state.spec.experiment)) {
+    shapes.push({kind:'line',color:'#b59fd8',coords:Array.from({length:81},(_,i)=>point(1.5*rs,2*Math.PI*i/80))});
+    labels.push({coords:point(1.5*rs,Math.PI),text:'r = 3m'});
+  }
+  return { project, extent: outer, shapes, tracks, labels };
 }
 
 // Always-visible annotations project the accepted samples onto the same camera

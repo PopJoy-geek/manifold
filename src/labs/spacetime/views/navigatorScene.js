@@ -72,7 +72,7 @@ export function buildScene(s, section) {
     const shown = slice ? Math.abs(event.q[0] - s.coordinateTimeCursor) < 1e-8 : Object.entries(fixed).every(([k, v]) => Math.abs(event.q[k] - v) < 1e-8);
     if (shown) shape([center], colors.selected, 'solid', 'selected');
     try {
-      let vector = [1, s.observer === 'boosted' ? s.observerBeta : 0, 0, 0];
+      let vector = s.observer === 'chart-reference' ? s.runtime.chart.futureTimelikeAt(event.q,s.runtime.parameters) : [1, s.observer === 'boosted' ? s.observerBeta : 0, 0, 0];
       const canonical = s.canonical ?? s, sourceEvent = canonical.selectedEvent.sample.event;
       if (s.observer.startsWith('line:')) {
         const source = canonical.worldlinesById[s.observer.slice(5)];

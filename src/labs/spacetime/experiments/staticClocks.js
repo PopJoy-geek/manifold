@@ -7,7 +7,7 @@ export function staticClock(rt, id, radius, duration, initial = [0, radius, Math
   const q = [...initial]; q[1] = radius;
   const event = rt.event(q);
   unwrap(rt.at(q));
-  const rate = Math.sqrt(lapseSquared(radius, rt.parameters.m)), u = [1, 0, 0, 0];
+  const rate = Math.sqrt(positive(lapseSquared(radius, rt.parameters.m), 'Static clocks require r > 2m.')), u = [1, 0, 0, 0];
   const causal = unwrap(classifyTangent(rt, event, { baseEvent: event, components: u }, { expectedClass: 'timelike' }));
   const at = lambda => ({ event: rt.event([q[0] + lambda, ...q.slice(1)]), u });
   const subdivisions = 32;
@@ -22,6 +22,6 @@ export function staticClock(rt, id, radius, duration, initial = [0, radius, Math
   });
   return { id, name: id, role: 'observer', runtime: rt, modelRevision: rt.modelRevision,
     integrationStatus: clock.status, termination: clock.termination, warnings: clock.warnings,
-    rate, U: rt.chart.futureTimelikeAt(q, rt.parameters), error: Math.abs(tau - duration * rate),
+    rate, U: [1 / rate, 0, 0, 0], error: Math.abs(tau - duration * rate),
     segments: [{ chartId: rt.chartId, samples, dense: samples.slice(1).map(() => ({ at })), linearClock: true, monotonicTime: true }] };
 }
