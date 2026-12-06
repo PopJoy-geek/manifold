@@ -108,9 +108,9 @@ function axialEmission(atlas,camera,time,b,eye,tangent){
     if(norm<=0)continue;
     const et=[Math.cos(th)*Math.cos(ph),-st,Math.cos(th)*Math.sin(ph)];
     const ep=[-Math.sin(ph),0,Math.cos(ph)];
-    const energy=(u[0]-Math.sqrt(1-b*b*f/(r*r))*u[1]/f+
-      b*(dot(dir,et)*u[2]+st*dot(dir,ep)*u[3]))/Math.sqrt(norm);
-    if(energy>0)best={id:s.object.id,emit,arrival:time,tau,g:1/(Math.sqrt(1-2/camera.distance)*energy),delay:ray.delay,r,psi:ray.psi};
+    const slope=b===0?0:Math.sqrt(1-b*b*f/(r*r))/b;
+    const g=frequencyShift(camera.distance,r,b,slope,u.map(v=>v/Math.sqrt(norm)),dot(dir,et),dot(dir,ep),th);
+    if(g>0)best={id:s.object.id,emit,arrival:time,tau,g,delay:ray.delay,r,psi:ray.psi};
   }
   return best;
 }

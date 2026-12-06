@@ -10,7 +10,7 @@ test('radial light time is the exact tortoise difference, static and radial Dopp
   assert.ok(Math.abs(delayAt(R,0,1/r,1,0)-(R-r+2*Math.log((R-2)/(r-2))))<1e-12);
   assert.ok(Math.abs(frequencyShift(R,r,0,0,[1/Math.sqrt(f),0,0,0],0,0,1)-g)<1e-12);
   const v=.4,gamma=1/Math.sqrt(1-v*v);
-  assert.ok(Math.abs(frequencyShift(R,r,1,1,[gamma/Math.sqrt(f),gamma*v*Math.sqrt(f),0,0],0,0,1)-g/(gamma*(1-v)))<1e-12);
+  assert.ok(Math.abs(frequencyShift(R,r,0,0,[gamma/Math.sqrt(f),gamma*v*Math.sqrt(f),0,0],0,0,1)-g/(gamma*(1-v)))<1e-12);
   assert.equal(frequencyShift(R,2,1,0,[1,0,0,0],0,0,1),null);
 });
 test('null time of flight agrees with independent ingoing EF propagation through a turning point',()=>{

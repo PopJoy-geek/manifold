@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
+import {projector,scenePosition} from '../src/labs/appearance/projection.js';
 import { join } from 'node:path';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const url=(process.env.MANIFOLD_PREVIEW_URL||'http://127.0.0.1:4175/')+'#/spacetime/schwarzschild/appearance';
@@ -35,9 +36,15 @@ try{
   await canvas.waitFor();
   await $('[data-action=science]').click();
   await $('#bh-field').fill('39');
-  const markers=$('.bh-scene-science g[data-object]:visible');
-  await markers.first().waitFor();
-  assert.equal(await markers.count(),2);
+  await $('[data-space-view]').selectOption('coordinate');
+  await page.waitForTimeout(700);
+  const box=await canvas.boundingBox();
+  const project=projector({width:box.width,height:box.height,azimuth:.24,inclination:79*Math.PI/180,distance:42,field:39*Math.PI/180});
+  const pixel=r=>project.point(scenePosition([0,r,Math.PI/2,Math.PI/2],1));
+  const pick=async point=>page.touchscreen.tap(box.x+point[0],box.y+point[1]);
+  await pick(pixel(10));
+  assert.match(await $('[data-object-menu]').inputValue(),/:B$/);
+  await pick(pixel(6));assert.match(await $('[data-object-menu]').inputValue(),/:A$/);
   assert.equal(modelLoads.length,0);
   assert.equal(await page.evaluate(()=>window.testTracks.length),0);
   const scrub=async value=>{
@@ -47,11 +54,8 @@ try{
   const inspector=()=>$('.bh-readings').innerText();
   await scrub(5000);
   assert.match(await inspector(),/1\.22474/);
-  const clockId=await markers.nth(1).getAttribute('data-object');
-  const box=await $('.bh-field').boundingBox();
-  const [x,y]=(await markers.nth(1).getAttribute('transform')).match(/translate\(([^ ]+) ([^)]+)\)/).slice(1).map(Number);
-  await page.touchscreen.tap(x+box.x,y+box.y);
-  assert.equal(await $('[data-object-menu]').inputValue(),clockId);
+  await pick(pixel(10));
+  assert.match(await $('[data-object-menu]').inputValue(),/:B$/);
   await page.waitForFunction(()=>document.querySelector('.bh-readings').textContent.includes('1.34164'));
   await shot('clocks');
   await $('[data-kind]').selectOption('light');
@@ -59,14 +63,20 @@ try{
   await $('[name=direction]').selectOption('1');
   await action('add').click();
   await scrub(2600);
-  assert.equal(await markers.count(),3);
-  const last=await markers.last().getAttribute('transform');
+  assert.equal(await $('[data-object-menu] option').count(),3);
+  const last=await canvas.screenshot();
   await scrub(3600);
-  assert.notEqual(await markers.last().getAttribute('transform'),last);
+  assert.ok(!last.equals(await canvas.screenshot()));
   assert.match(await inspector(),/类光/);
+  const photonId=await $('[data-object-menu]').inputValue();
+  const radius=Number((await $('.bh-readings dt').filter({hasText:/积分坐标|本征坐标/}).locator('xpath=following-sibling::dd[1]').innerText()).split(',')[1]);
+  for(const [r,id] of [[6,/:A$/],[10,/:B$/],[radius,new RegExp(photonId+'$')]]){
+    await pick(pixel(r));assert.match(await $('[data-object-menu]').inputValue(),id);
+  }
   await shot('clocks-and-outgoing-light');
+  const withTrails=await canvas.screenshot();
   await $('[data-paths]').uncheck();
-  await page.waitForFunction(()=>[...document.querySelectorAll('[data-trail]')].every(path=>path.style.visibility==='hidden'));
+  assert.ok(!withTrails.equals(await canvas.screenshot()));
   await $('[data-paths]').check();
   await $('[data-kind]').selectOption('particle');
   await $('[data-run]').click();
@@ -75,16 +85,14 @@ try{
   assert.match(await inspector(),/类时/);
   if(!await action('edit').isVisible())await $('.bh-science form details summary').click();
   await action('edit').click();
-  const launch=$('.bh-launch-handle');
-  await launch.waitFor();
-  const before=await $('[name=r]').inputValue(), particle=await markers.first().getAttribute('transform');
-  const origin=await launch.boundingBox();
-  await page.mouse.move(origin.x+origin.width/2,origin.y+origin.height/2);
+  const before=await $('[name=r]').inputValue(), particle=await inspector();
+  const [gx,gy]=pixel(Number(before)), origin={x:box.x+gx,y:box.y+gy};
+  await page.mouse.move(origin.x,origin.y);
   await page.mouse.down();
   await page.mouse.move(origin.x+55,origin.y+11,{steps:7});
   await page.mouse.up();
   assert.notEqual(await $('[name=r]').inputValue(),before);
-  assert.equal(await markers.first().getAttribute('transform'),particle);
+  assert.equal(await inspector(),particle);
   await action('edit').click();
   await shot('non-radial-fall');
   await action('circular').click();

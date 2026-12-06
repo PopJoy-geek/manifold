@@ -30,6 +30,8 @@ export function rayAt(table,distance,b,psi){
 // The backward trajectory's angular tangent reverses for the received photon.
 export function frequencyShift(R,r,b,p,u,angularTheta,angularPhi,theta){
   if(r<=2 || R<=2)return null;
-  const energy=u[0]-b*p*u[1]/(1-2/r)+b*(angularTheta*u[2]+angularPhi*Math.sin(theta)*u[3]);
+  // On the inward-traced radial camera ray the received photon travels outward.
+  const radial=b===0 ? 1 : b*p;
+  const energy=u[0]-radial*u[1]/(1-2/r)+b*(angularTheta*u[2]+angularPhi*Math.sin(theta)*u[3]);
   return energy>0?1/(Math.sqrt(1-2/R)*energy):null;
 }
