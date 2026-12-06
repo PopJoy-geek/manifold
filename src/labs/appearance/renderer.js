@@ -16,7 +16,7 @@ function pass(fragmentShader,values) {
   return new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader,glslVersion:THREE.GLSL3,
     uniforms,depthTest:false,depthWrite:false});
 }
-export function startRenderer(canvas,state,onStatus) {
+export function startRenderer(canvas,state,onStatus,onFrame) {
   const renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
   const world=new THREE.Scene(), camera=new THREE.Camera();
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2));
@@ -77,10 +77,12 @@ export function startRenderer(canvas,state,onStatus) {
     if(!state.paused) state.time+=dt*2.8;
     const ease=1-Math.exp(-dt*16);
     const moving=inc!==state.inclination || az!==state.azimuth || field!==state.field;
-    if(state.paused && !dirty && !moving && u.mode.value===state.mode &&
-        u.annulus.value.x===state.inner && u.annulus.value.y===state.outer) return;
     const approach=(a,b)=>Math.abs(a-b)<.0001 ? b : a+(b-a)*ease;
     inc=approach(inc,state.inclination); az=approach(az,state.azimuth); field=approach(field,state.field);
+    onFrame({distance:activeDistance,inclination:THREE.MathUtils.degToRad(inc),azimuth:az,
+      field:THREE.MathUtils.degToRad(field),width,height},dt,now);
+    if(state.paused && !dirty && !moving && u.mode.value===state.mode &&
+        u.annulus.value.x===state.inner && u.annulus.value.y===state.outer) return;
     dirty=false;
     u.inclination.value=THREE.MathUtils.degToRad(inc); u.azimuth.value=az;
     u.field.value=THREE.MathUtils.degToRad(field);

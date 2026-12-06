@@ -1,26 +1,30 @@
 import './style.css';
 import { shadowAngle } from './optics.js';
+import { mountScience } from './scienceUI.js';
+import { motionSession } from './motion.js';
+import { bindAppearanceHands } from './handInput.js';
 import { startRenderer } from './renderer.js';
 
 const cameraDefaults={inclination:79,azimuth:.24,distance:42,field:32};
-export const createSession=()=>({...cameraDefaults,inner:6,outer:19,mode:0,orbit:false,paused:false,time:0,overlay:false});
+export const createSession=()=>({...cameraDefaults,inner:6,outer:19,mode:0,orbit:false,paused:false,time:0,overlay:false,motion:motionSession()});
 const words={
-  zh:{back:'史瓦西时空',title:'史瓦西黑洞',hint:'拖动环绕 · 滚轮缩放',inclination:'观测倾角',distance:'相机距离',field:'垂直视场',inner:'盘内缘',outer:'盘外缘',mode:'成像模式',modes:['光学外观','星空与阴影','吸积盘像阶'],overlay:'科学标注',orbit:'自动环绕',play:'继续动画',pause:'暂停动画',reset:'复位相机',busy:'正在计算光线路径…',error:'无法显示光学图像。请启用 WebGL 2 硬件加速后重新加载。',horizon:'事件视界',photon:'光子球',isco:'最内稳定圆轨道',mass:'中心质量',shadow:'阴影角半径',note:'光线被捕获形成阴影。临界光线在光子球附近绕行，把盘面压缩成窄弧。',order:'蓝灰为直接像，橙色为第二次穿盘，薄荷绿为更高阶像。',cam:'相机',disk:'吸积盘'},
-  en:{back:'Schwarzschild spacetime',title:'Schwarzschild black hole',hint:'Drag to orbit · Scroll to zoom',inclination:'Inclination',distance:'Camera radius',field:'Vertical field',inner:'Inner edge',outer:'Outer edge',mode:'Imaging mode',modes:['Optical appearance','Lensed sky & shadow','Disk image order'],overlay:'Scientific overlay',orbit:'Auto orbit',play:'Resume motion',pause:'Pause motion',reset:'Reset camera',busy:'Computing light paths…',error:'Optical image unavailable. Enable WebGL 2 hardware acceleration and reload.',horizon:'Event horizon',photon:'Photon sphere',isco:'Innermost stable orbit',mass:'Central mass',shadow:'Shadow angular radius',note:'Captured rays form the shadow. Near the photon sphere, winding light paths compress disk images into narrow arcs.',order:'Slate marks the direct image, amber the second disk crossing, mint the higher orders.',cam:'Camera',disk:'Accretion disk'}
+  zh:{science:'科学实验',back:'史瓦西时空',title:'史瓦西黑洞',hint:'拖动环绕 · 滚轮缩放',inclination:'观测倾角',distance:'相机距离',field:'垂直视场',inner:'盘内缘',outer:'盘外缘',mode:'成像模式',modes:['光学外观','星空与阴影','吸积盘像阶'],overlay:'科学标注',orbit:'自动环绕',play:'继续动画',pause:'暂停动画',reset:'复位相机',busy:'正在计算光线路径…',error:'无法显示光学图像。请启用 WebGL 2 硬件加速后重新加载。',horizon:'事件视界',photon:'光子球',isco:'最内稳定圆轨道',mass:'中心质量',shadow:'阴影角半径',note:'光线被捕获形成阴影。临界光线在光子球附近绕行，把盘面压缩成窄弧。',order:'蓝灰为直接像，橙色为第二次穿盘，薄荷绿为更高阶像。',cam:'相机',disk:'吸积盘'},
+  en:{science:'Experiments',back:'Schwarzschild spacetime',title:'Schwarzschild black hole',hint:'Drag to orbit · Scroll to zoom',inclination:'Inclination',distance:'Camera radius',field:'Vertical field',inner:'Inner edge',outer:'Outer edge',mode:'Imaging mode',modes:['Optical appearance','Lensed sky & shadow','Disk image order'],overlay:'Scientific overlay',orbit:'Auto orbit',play:'Resume motion',pause:'Pause motion',reset:'Reset camera',busy:'Computing light paths…',error:'Optical image unavailable. Enable WebGL 2 hardware acceleration and reload.',horizon:'Event horizon',photon:'Photon sphere',isco:'Innermost stable orbit',mass:'Central mass',shadow:'Shadow angular radius',note:'Captured rays form the shadow. Near the photon sphere, winding light paths compress disk images into narrow arcs.',order:'Slate marks the direct image, amber the second disk crossing, mint the higher orders.',cam:'Camera',disk:'Accretion disk'}
 };
 const ranges=[['inclination',2,86,1,'°'],['distance',34,80,1,' M'],['field',17,62,1,'°'],['inner',6,13,.5,' M'],['outer',15,30,.5,' M']];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
-export function mount(root,{session:s,language}) {
+export function mount(root,{session:s,language,devices,current}) {
   let lang=language.get(),status='busy', observerRadius=s.distance;
   const abort=new AbortController(), options={signal:abort.signal};
   const label=key=>'<span data-text="'+key+'"></span>';
   const button=key=>'<button type="button" data-action="'+key+'"></button>';
   const range=([key,min,max,step,unit])=>`<label class="bh-range">${label(key)}<output for="bh-${key}"></output><input id="bh-${key}" data-field="${key}" type="range" min="${min}" max="${max}" step="${step}" data-unit="${unit}"></label>`;
   root.innerHTML=`<main class="bh-lab"><header class="bh-header"><b>MANIFOLD</b><span class="bh-divider">/</span><span class="bh-section">Schwarzschild</span><nav><a href="#/spacetime/schwarzschild">← ${label('back')}</a>${button('lang')}</nav></header>
-  <section class="bh-field"><canvas tabindex="0"></canvas><div class="bh-title"><h1>${label('title')}</h1><span>G = c = 1 &nbsp; · &nbsp; a = 0</span></div><div class="bh-corner">${button('overlay')}</div>
+  <div class="bh-observation"><div class="bh-frame-pane"><section class="bh-field"><canvas tabindex="0"></canvas><div class="bh-title"><h1>${label('title')}</h1><span>G = c = 1 &nbsp; · &nbsp; a = 0</span></div><div class="bh-corner">${button('overlay')} ${button('science')}</div>
   <aside class="bh-overlay" hidden><dl></dl><p>${label('note')}</p></aside><div class="bh-status" role="status"></div>
-  <footer class="bh-caption"><span>${label('hint')}</span><span class="bh-order" hidden>${label('order')}</span></footer></section>
+  <div class="bh-science-caption" hidden></div><footer class="bh-caption"><span>${label('hint')}</span><span class="bh-order" hidden>${label('order')}</span></footer></section><div class="bh-timeline" hidden></div></div>
+  <aside class="bh-science" hidden></aside></div><div class="bh-hand-cursor" hidden aria-hidden="true"></div>
   <section class="bh-controls"><fieldset><legend>${label('cam')}</legend>${ranges.slice(0,3).map(range).join('')}</fieldset><fieldset><legend>${label('disk')}</legend>${ranges.slice(3).map(range).join('')}</fieldset>
   <div class="bh-tools"><label>${label('mode')}<select data-mode></select></label><div>${['pause','orbit','reset'].map(button).join('')}</div></div></section></main>`;
   const find=sel=>root.querySelector(sel),canvas=find('canvas');
@@ -49,34 +53,73 @@ export function mount(root,{session:s,language}) {
     root.querySelectorAll('[data-text]').forEach(el=>{el.textContent=w[el.dataset.text];});
     find('[data-mode]').innerHTML=w.modes.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('');
     find('[data-action="lang"]').textContent=lang==='zh'?'English':'中文';
+    find('[data-action="science"]').textContent=w.science;
     find('[data-action="reset"]').textContent=w.reset;canvas.setAttribute('aria-label',w.title+' · '+w.hint);
     values();
   }
+  const pointers=new Map();
+  let hands, nativeScrub=false;
+  const science=mountScience(root,s.motion,language,{
+    startCamera:()=>hands?.start(),stopCamera:()=>hands?.stop()
+  });
+  hands=bindAppearanceHands({root,canvas,science,devices,current,camera:s,refresh:values,
+    inputBusy:()=>Boolean(pointers.size || nativeScrub)});
   translate();
   for(const input of inputs) input.addEventListener('input',()=>{s[input.dataset.field]=Number(input.value);values();},options);
   find('[data-mode]').addEventListener('change',e=>{s.mode=Number(e.target.value);values();},options);
   root.addEventListener('click',e=>{
     const key=e.target.closest('[data-action]')?.dataset.action;
     if(!key) return;
-    if(key==='lang'){lang=lang==='en'?'zh':'en';language.set(lang);translate();return;}
+    if(key==='lang'){lang=lang==='en'?'zh':'en';language.set(lang);translate();science.translate();return;}
+    if(key==='science'){science.toggle();return;}
     if(key==='reset'){Object.assign(s,cameraDefaults);s.orbit=false;}
     if(key==='pause')s.paused=!s.paused;
     if(key==='orbit')s.orbit=!s.orbit;
     if(key==='overlay')s.overlay=!s.overlay;
     values();
   },options);
-  let point=null;
-  canvas.addEventListener('pointerdown',e=>{if(point)return; point=[e.clientX,e.clientY,e.pointerId];canvas.setPointerCapture(e.pointerId);},options);
-  canvas.addEventListener('pointermove',e=>{
-    if(point?.[2]!==e.pointerId)return;
-    s.azimuth-=(e.clientX-point[0])*.007;
-    s.inclination=clamp(s.inclination+(e.clientY-point[1])*.22,2,86);
-    point=[e.clientX,e.clientY,e.pointerId];values();
+  const span=()=>{
+    const [a,b]=pointers.values();
+    return b ? Math.hypot(a.x-b.x,a.y-b.y) : 0;
+  };
+  canvas.addEventListener('pointerdown',event=>{
+    if(event.button!==0 || pointers.size>=2)return;
+    const {pointerId,clientX:x,clientY:y}=event;
+    const hit=science.pick(x,y);
+    if(pointers.size) for(const pointer of pointers.values()) pointer.dragged=true;
+    pointers.set(pointerId,{x,y,originX:x,originY:y,hit,dragged:pointers.size>0});
+    canvas.setPointerCapture(pointerId);hands.suspend();
   },options);
-  canvas.addEventListener('lostpointercapture',()=>{point=null;},options);
-  canvas.addEventListener('wheel',e=>{e.preventDefault();s.field=clamp(s.field+Math.sign(e.deltaY)*2,17,62);values();},{...options,passive:false});
+  canvas.addEventListener('pointermove',event=>{
+    const {clientX:x,clientY:y}=event, point=pointers.get(event.pointerId);
+    if(!point){science.hover(science.pick(x,y));return;}
+    const before=span(),dx=x-point.x,dy=y-point.y;
+    point.x=x;point.y=y;
+    if(Math.hypot(x-point.originX,y-point.originY)>3)point.dragged=true;
+    if(pointers.size===2){
+      const now=span();
+      if(before>1 && now>1) s.field=clamp(s.field*before/now,17,62);
+    }else if(point.dragged && point.hit==='launch')science.moveLaunch(x,y);
+    else if(point.dragged){
+      s.azimuth-=dx*.007; s.inclination=clamp(s.inclination+dy*.22,2,86);
+    }
+    values();
+  },options);
+  canvas.addEventListener('pointerup',event=>{
+    const point=pointers.get(event.pointerId);
+    if(point?.hit && !point.dragged && point.hit!=='launch') science.select(point.hit);
+    pointers.delete(event.pointerId);
+  },options);
+  for(const event of ['lostpointercapture','pointercancel']) canvas.addEventListener(event,e=>pointers.delete(e.pointerId),options);
+  canvas.addEventListener('pointerleave',()=>science.hover(null),options);
+  canvas.addEventListener('wheel',event=>{
+    event.preventDefault();hands.suspend();
+    s.field=clamp(s.field+Math.sign(event.deltaY)*2,17,62);values();
+  },{...options,passive:false});
+  science.slider.addEventListener('pointerdown',()=>{nativeScrub=true;hands.suspend();},options);
+  for(const event of ['pointerup','pointercancel']) window.addEventListener(event,()=>{nativeScrub=false;},options);
   let cleanup;
-  try {cleanup=startRenderer(canvas,s,(next,radius)=>{status=next;if(radius)observerRadius=radius;values();});}
+  try {cleanup=startRenderer(canvas,s,(next,radius)=>{status=next;if(radius)observerRadius=radius;values();},science.frame);}
   catch(error){console.error(error); status='error';values();}
-  return {dispose(){abort.abort();cleanup?.();}};
+  return {dispose(){abort.abort();hands.dispose();science.dispose();cleanup?.();}};
 }
