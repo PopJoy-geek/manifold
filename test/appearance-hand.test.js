@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { appearanceGestures } from '../src/labs/appearance/handInput.js';
+import { createGestureRecognizer } from '../src/hand/gestureRecognizer.js';
 import { createViewZoom } from '../src/scene/cameraGestures.js';
 
 const point=(id,x,mode='point')=>({id,x,y:.5,palm:{x,y:.5},pinching:mode==='pinch',openPalm:mode==='palm'});
@@ -42,4 +43,26 @@ test('two palms zoom first, reacquire a fresh baseline, and yield to pinch befor
   handle([point(1,.42,'palm')]);handle([point(1,.44,'palm')]);
   assert.equal(h.orbited.length,1);
   handle([]);handle([point(3,.9,'palm')]);assert.equal(h.orbited.length,1);
+});
+
+test('closing a curled index retains the aimed object through confirmation and rearms only after release',()=>{
+  const recognizer=createGestureRecognizer({reportPinchIntent:true});
+  const selections=[],phases=[];
+  const dispatcher=appearanceGestures({
+    zoom:{reset(){}},target:p=>({x:1000*p.x,y:p.y,kind:p.x>=.497?'object':'empty',id:'clock',ray:{g:.9}}),
+    cursor:(_p,_hit,phase)=>phases.push(phase),select:(id,ray)=>selections.push([id,ray.g])
+  });
+  function frame(t,closed){
+    const hand=Array.from({length:21},()=>({x:.5,y:.55}));
+    hand[0]={x:.5,y:.8};hand[5]={x:.4,y:.65};hand[17]={x:.6,y:.65};
+    hand[6]={x:.5,y:.49};hand[8]={x:closed?.52:.5,y:closed?.49:.40};
+    hand[4]={x:hand[8].x+(closed?.01:.12),y:hand[8].y};
+    dispatcher.update(recognizer.recognize({landmarks:[hand]},t));
+  }
+  frame(0,true);frame(100,true);assert.equal(phases.at(-1),'unarmed');
+  frame(150,false);frame(200,false);frame(250,false);frame(300,true);assert.equal(phases.at(-1),'closing');
+  frame(350,true);frame(400,true);frame(450,true);
+  assert.deepEqual(selections,[['clock',.9]]);assert.equal(phases.at(-1),'object');
+  dispatcher.update(recognizer.recognize({landmarks:[]},500));
+  frame(550,true);frame(650,true);assert.equal(selections.length,1);
 });

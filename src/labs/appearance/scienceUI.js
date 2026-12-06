@@ -38,10 +38,21 @@ const copy = {
   colors:['球形为类时对象，菱形为光线，箭头为未来方向。','Spheres mark timelike bodies, diamonds light, arrows future motion.'],
   settings:['初始条件','Initial conditions'], horizon:['视界内部','Inside horizon'], exterior:['视界外部','Outside horizon'],
   startCam:['启用摄像头','Start camera'], stopCam:['关闭摄像头','Stop camera'],
-  hand:['手势控制','Hand controls'], handHelp:['单掌移动转视角；双掌分开放大、靠拢缩小；食指指向光标位置；拇食指捏合选择，在时间轴上横拖可回放。在编辑模式下可捏住黄色手柄改起点。','Move one open palm to orbit. Spread or close two open palms to zoom. Point with the index finger. Pinch to select or drag the timeline. In launch edit mode, pinch the yellow launch handle to move it.'],
+  unarmed:['先分开拇指和食指，再捏合','Separate thumb and index finger before pinching'],
+  closing:['正在合拢 · 让两指尖短暂停留','Closing · hold fingertips together briefly'],
+  'aim-empty':['移动食指，对准对象、播放键或时间轴','Point at an object, playback button or timeline'],
+  'aim-object':['已对准对象 · 捏合选择','Object targeted · pinch to select'],
+  'aim-timeline':['已对准时间轴 · 捏住横拖','Timeline targeted · pinch and drag'],
+  'aim-play':['已对准播放键 · 捏合切换播放','Playback targeted · pinch to toggle'],
+  'aim-launch':['已对准起点 · 捏住拖动','Launch handle targeted · pinch and drag'],
+  heldEmpty:['已识别捏合 · 松开后对准目标再捏','Pinch detected · release, aim and pinch again'],
+  heldObject:['捏合已选中','Pinch selected'],heldTimeline:['已捏住时间轴 · 横向移动食指','Holding timeline · move your finger sideways'],
+  heldLaunch:['已捏住起点 · 移动食指拖动','Holding launch handle · move your finger to drag'],
+  heldPlay:['已切换播放状态 · 松开可再次操作','Playback toggled · release to use again'],
+  hand:['手势控制','Hand controls'], handHelp:['单掌移动转视角；双掌分开放大、靠拢缩小；食指指向光标位置；先分开拇指和食指，用食指移动光圈。对准对象或播放键后，两指尖轻碰并停顿一下；捏住时间轴横拖可回放。在编辑模式下可捏住黄色手柄改起点。','Move one open palm to orbit. Spread or close two open palms to zoom. Point with the index finger. Separate thumb and index finger to aim. Touch their tips briefly over an object or the playback button. Hold and drag on the timeline to scrub. In launch edit mode, pinch the yellow launch handle to move it.'],
   off:['摄像头已关闭','Camera off'], loading:['正在加载本地手部模型…','Loading the local hand model…'],
   permission:['等待摄像头授权…','Waiting for camera permission…'], tracking:['摄像头已开启','Camera on'],
-  lost:['等待手部进入画面','Waiting for a hand'], active:['已识别手部','Hand detected'],
+  lost:['等待手部进入画面','Waiting for a hand'], active:['已识别手部 · 分开两指，伸出食指瞄准','Hand detected · separate fingers and point to aim'],
   error:['摄像头或手部追踪不可用。','Camera or hand tracking unavailable.'],
   massConflict:['同一个场景只能有一个质量 m。要使用新质量，请选择实验并重新运行整个场景。','The scene has one mass m. To change it, select an experiment and run a new scene.'],
   badInput:['输入无效或积分未产生可播放的区间。','The inputs are invalid or integration produced no playable interval.'],
@@ -77,7 +88,7 @@ export function mountScience(root, state, language, options) {
   state.view ??= "optical";
   state.hidden ??= new Set();
   panel.innerHTML=`<h2>${label('motion')}</h2><label>${label('view')}<select data-space-view><option value="optical"></option><option value="coordinate"></option><option value="compare"></option></select></label>
-    <div class="bh-science-buttons">${button('startCam')}${button('stopCam')}</div><output class="bh-camera-status" role="status"></output>
+    <div class="bh-science-buttons">${button('startCam')}${button('stopCam')}</div><output class="bh-camera-status" role="status"></output><output class="bh-pinch-status" role="status" hidden></output>
     <label>${label('experiment')}<select data-kind></select></label>
     <p class="bh-experiment-guide" data-experiment-guide></p><p>${label('draft')}</p>
     <form><details><summary>${label('settings')}</summary><div class="bh-input-grid">
@@ -197,14 +208,14 @@ export function mountScience(root, state, language, options) {
     query('direction').value=lastDirection;
     status(camStatus,camMessage); specFields(); updateMenu();
   }
-  function select(id) {
+  function select(id,ray=pendingPick) {
     const object=objects.find(item=>item.id===id);
     if(!object) return;
     const selected=group(object.group);
     state.selected=id; menu.value=id;
-    pinnedRay=pendingPick?.id===id?{hit:pendingPick,frame:frameCamera}:null;
-    if(pendingPick?.id===id){
-      branch=Math.floor(pendingPick.psi/Math.PI);received=pendingPick;lastInspection='';
+    pinnedRay=ray?.id===id?{hit:ray,frame:frameCamera}:null;
+    if(ray?.id===id){
+      branch=Math.floor(ray.psi/Math.PI);received=ray;lastInspection='';
       if(state.view==='compare'){
         const t=received.emit+(state.timeAxis==='T'?starRadius(received.r)-received.r:0);
         seekMotion(state,t*state.mass);
@@ -408,6 +419,32 @@ export function mountScience(root, state, language, options) {
     const coordinate=state.view==='coordinate' || (state.view==='compare' && (offsetX?px>=offsetX:py>=offsetY));
     return {coordinate,x:px-(coordinate?offsetX:0),y:py-(coordinate?offsetY:0)};
   }
+  function hitAt(p){
+    if(p.x<0 || p.y<0 || p.x>=frameCamera.width || p.y>=frameCamera.height)return null;
+    if(p.coordinate){
+      const id=layer.pick(p.x,p.y);
+      return id?{id,ray:null}:null;
+    }
+    const t=optical()?observer?.time:linkedTime;
+    if(frameCamera.diagnosticMode!==0 || !atlas || !Number.isFinite(t))return null;
+    const ray=receivePixel(atlas,frameCamera.table,frameCamera,t,p.x,p.y);
+    return ray?{id:ray.id,ray}:null;
+  }
+  const handOffsets=[[0,0]];
+  for(const radius of [6,12]){
+    for(let angle=0;angle<8;angle++){
+      handOffsets.push([radius*Math.cos(angle*Math.PI/4),radius*Math.sin(angle*Math.PI/4)]);
+    }
+  }
+  function handFeedback(phase,object){
+    const output=find('.bh-pinch-status');
+    output.hidden=!phase;
+    if(!phase)return;
+    const held={empty:'heldEmpty',object:'heldObject',timeline:'heldTimeline',launch:'heldLaunch',play:'heldPlay'};
+    const item=phase==='object' && objects.find(o=>o.id===object);
+    const message=tr(held[phase] ?? phase)+(item?' · '+objectName(item):'');
+    if(output.textContent!==message)output.textContent=message;
+  }
   translate();
   const savedGroup=group(current()?.group);
   editing=savedGroup && !savedGroup.emission ? savedGroup.id : null;
@@ -415,13 +452,20 @@ export function mountScience(root, state, language, options) {
   updateMenu();show(open);
   return {
     translate, status, toggle(){ show(!open); },compare(){setView(state.view==='compare'?modeBeforeCompare:'compare');}, slider, select, scrub,
+    handFeedback,
     pick(x,y){
+      const hit=frameCamera && hitAt(cursorPoint(x,y));
+      pendingPick=hit?.ray ?? null;
+      return hit?.id ?? null;
+    },
+    handPick(x,y){
       if(!frameCamera)return null;
-      const p=cursorPoint(x,y);pendingPick=null;
-      if(p.coordinate)return layer.pick(p.x,p.y);
-      const t=optical()?observer?.time:linkedTime;
-      if(frameCamera.diagnosticMode===0 && atlas && Number.isFinite(t))pendingPick=receivePixel(atlas,frameCamera.table,frameCamera,t,p.x,p.y);
-      return pendingPick?.id ?? null;
+      const p=cursorPoint(x,y);
+      for(const [dx,dy] of handOffsets){
+        const hit=hitAt({...p,x:p.x+dx,y:p.y+dy});
+        if(hit)return hit;
+      }
+      return null;
     },
     hover(id){ hovered=id; },
     moveLaunch(x,y){

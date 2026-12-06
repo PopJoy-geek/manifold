@@ -4,7 +4,7 @@ const valid = (hand) => hand?.length === 21 && hand.every((p) => Number.isFinite
 // Pure temporal recognition. Camera frames never leave the browser.
 // Pinch distances are normalized by palm width, with separate on/off
 // thresholds. Every new/reacquired hand must open before it can grab.
-export function createGestureRecognizer() {
+export function createGestureRecognizer({ reportPinchIntent = false } = {}) {
   let tracks = [];
   let lastTime = null;
   let nextId = 1;
@@ -63,7 +63,12 @@ export function createGestureRecognizer() {
       } : target;
       next.push(track);
       const pointing = distance(hand[8], hand[0], aspect) > 1.12 * distance(hand[6], hand[0], aspect);
-      if (pointing || track.pinching) pointers.push({ id: track.id, ...track.cursor, pinching: track.pinching, openPalm, palm: { ...track.palmCursor } });
+      const closing = ratio <= 0.45;
+      if (pointing || track.pinching || (reportPinchIntent && closing)) {
+        const pointer = { id: track.id, ...track.cursor, pinching: track.pinching, openPalm, palm: { ...track.palmCursor } };
+        if (reportPinchIntent) pointer.phase = track.pinching ? 'held' : !track.armed ? 'unarmed' : closing ? 'closing' : 'aim';
+        pointers.push(pointer);
+      }
     });
     tracks = next;
     return pointers;

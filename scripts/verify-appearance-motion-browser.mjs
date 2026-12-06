@@ -26,7 +26,13 @@ try{
       graphics.fillStyle='#606975';graphics.fillRect(0,0,320,240);
       const stream=source.captureStream(20);
       graphics.fillStyle='#306e89';graphics.fillRect(100,100,120,60);
-      window.testTracks.push(stream.getVideoTracks()[0]);return stream;
+      const track=stream.getVideoTracks()[0];window.testTracks.push(track);
+      let pulse=false;
+      const timer=setInterval(()=>{
+        if(track.readyState==='ended'){clearInterval(timer);return;}
+        graphics.fillStyle=pulse?'white':'black';pulse=!pulse;graphics.fillRect(0,0,2,2);
+      },50);
+      return stream;
     };
   });
   await page.goto(url);
@@ -121,6 +127,47 @@ try{
   await page.waitForFunction(()=>window.testTracks.some(track=>track.readyState==='live'));
   assert.equal(modelLoads.length,1);
   assert.equal(await page.evaluate(()=>window.testTracks.filter(track=>track.readyState==='live').length),1);
+  // Supply synthetic landmarks at the inference boundary. The production tracker,
+  // recognizer, hit testing and controls still process every video frame.
+  await page.evaluate(async ()=>{
+    const url=performance.getEntriesByType('resource').find(entry=>entry.name.includes('/vision_bundle-')).name;
+    const {HandLandmarker}=await import(url);
+    const original=HandLandmarker.prototype.detectForVideo;
+    HandLandmarker.prototype.detectForVideo=()=>({landmarks:window.fakeHand?[window.fakeHand]:[]});
+    window.restoreInference=()=>{HandLandmarker.prototype.detectForVideo=original;};
+  });
+  async function pose(x,y,closed){
+    await page.evaluate(({x,y,closed})=>{
+      const box=document.querySelector('.bh-field canvas').getBoundingClientRect();
+      const bottom=Math.max(box.bottom,...['[data-motion-time]','[data-science-action=play]'].map(s=>document.querySelector(s).getBoundingClientRect().bottom));
+      const tx=1-(.06+.88*(x-box.left)/box.width),ty=.06+.88*(y-box.top)/(bottom-box.top);
+      const dy=ty>.70?-.22:.22;
+      const h=Array.from({length:21},()=>({x:tx,y:ty+dy*.55}));
+      h[0]={x:tx,y:ty+dy};h[5]={x:tx-.07,y:ty+dy*.7};h[17]={x:tx+.07,y:ty+dy*.7};
+      h[8]={x:tx,y:ty};h[6]={x:tx,y:ty+dy*(closed?.04:.4)};
+      h[4]={x:tx+(closed?.008:.10),y:ty};
+      window.fakeHand=h;
+    },{x,y,closed});
+  }
+  const feedback=$('.bh-pinch-status');
+  const waitFeedback=text=>feedback.filter({hasText:text}).waitFor();
+  await $('[data-kind]').selectOption('clocks');await $('[data-run]').click();await scrub(5000);
+  const [bx,by]=pixel(10);
+  await pose(box.x+bx,box.y+by,false);await waitFeedback('Object targeted');
+  await pose(box.x+bx+9,box.y+by,true);await waitFeedback('Pinch selected');
+  assert.match(await $('[data-object-menu]').inputValue(),/:B$/);
+  const pb=await action('play').boundingBox(),px=pb.x+pb.width/2,py=pb.y+pb.height/2;
+  await pose(px,py,false);await waitFeedback('Playback targeted');
+  await pose(px,py,true);await waitFeedback('Playback toggled');
+  await page.waitForTimeout(350);assert.match(await action('play').innerText(),/Pause/);
+  const bar=await $('[data-motion-time]').boundingBox(),sy=bar.y+bar.height/2;
+  await pose(bar.x+.33*bar.width,sy,false);await waitFeedback('Timeline targeted');
+  await pose(bar.x+.33*bar.width,sy,true);await waitFeedback('Holding timeline');
+  for(const fraction of [.40,.48,.56,.65]){
+    await pose(bar.x+fraction*bar.width,sy,true);await page.waitForTimeout(100);
+  }
+  await page.waitForFunction(()=>Math.abs(Number(document.querySelector('[data-motion-time]').value)-6500)<150);
+  await page.evaluate(()=>{window.fakeHand=null;window.restoreInference();});
   await canvas.evaluate(el=>{window.opticalContext=el.getContext('webgl2');});
   await $('.bh-header a').click();
   await $('.nv-plot').waitFor();
@@ -136,5 +183,5 @@ try{
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({chrome:browser.version(),clocks:2,simultaneousMarkers:3,touchSelect:true,
     draftOnlyDrag:true,efTimeline:true,circularTimelike:true,photon:true,bending:true,modelLoads:modelLoads.length,
-    syntheticStreamRelease:true,webglReleased:true,realCamera:false}));
+    syntheticLandmarkPinch:true,syntheticStreamRelease:true,webglReleased:true,realCamera:false}));
 }finally{await browser.close();}
