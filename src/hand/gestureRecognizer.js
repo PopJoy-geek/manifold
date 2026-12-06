@@ -63,10 +63,13 @@ export function createGestureRecognizer({ reportPinchIntent = false } = {}) {
       } : target;
       next.push(track);
       const pointing = distance(hand[8], hand[0], aspect) > 1.12 * distance(hand[6], hand[0], aspect);
+      const fist=reportPinchIntent && [8,12,16,20].every(tip=>
+        distance(hand[tip],hand[0],aspect)<.91*distance(hand[tip-2],hand[0],aspect));
+      if(fist){track.armed=false;track.pinching=false;track.since=null;}
       const closing = ratio <= 0.45;
-      if (pointing || track.pinching || (reportPinchIntent && closing)) {
+      if (pointing || track.pinching || (reportPinchIntent && (closing || fist))) {
         const pointer = { id: track.id, ...track.cursor, pinching: track.pinching, openPalm, palm: { ...track.palmCursor } };
-        if (reportPinchIntent) pointer.phase = track.pinching ? 'held' : !track.armed ? 'unarmed' : closing ? 'closing' : 'aim';
+        if (reportPinchIntent) pointer.phase = fist ? 'fist' : track.pinching ? 'held' : !track.armed ? 'unarmed' : closing ? 'closing' : 'aim';
         pointers.push(pointer);
       }
     });

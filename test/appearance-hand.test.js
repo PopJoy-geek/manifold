@@ -66,3 +66,20 @@ test('closing a curled index retains the aimed object through confirmation and r
   dispatcher.update(recognizer.recognize({landmarks:[]},500));
   frame(550,true);frame(650,true);assert.equal(selections.length,1);
 });
+
+test('a fist takes camera ownership, ends a drag and forces a fresh zoom baseline',()=>{
+  const recognizer=createGestureRecognizer({reportPinchIntent:true});
+  const hand=Array.from({length:21},()=>({x:.5,y:.5}));
+  hand[0]={x:.5,y:.8};hand[5]={x:.41,y:.62};hand[17]={x:.62,y:.62};
+  for(const i of [8,12,16,20]){hand[i]={x:.5,y:.70};hand[i-2]={x:.5,y:.54};}
+  const fist=recognizer.recognize({landmarks:[hand]},0);
+  assert.equal(fist[0].phase,'fist');
+  const states=[],zoomCalls=[];
+  let stops=0;
+  const driver=appearanceGestures({zoom:{handle:e=>zoomCalls.push(e),reset(){}},cursor(){},onState:s=>states.push(s),freezeCamera:()=>stops++});
+  driver.update([point(1,.2,'palm'),point(2,.7,'palm')]);
+  driver.update(fist);driver.update([]);
+  driver.update([point(3,.35,'palm'),point(4,.60,'palm')]);
+  assert.deepEqual(states,['CameraZoom','CameraPaused','TrackingLost','CameraZoom']);
+  assert.deepEqual(zoomCalls.map(e=>e.phase),['begin','begin']);assert.equal(stops,1);
+});

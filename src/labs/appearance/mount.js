@@ -60,7 +60,7 @@ export function mount(root,{session:s,language,devices,current}) {
   const pointers=new Map();
   let hands, nativeScrub=false;
   const science=mountScience(root,s.motion,language,{
-    startCamera:()=>hands?.start(),stopCamera:()=>hands?.stop()
+    startCamera:()=>hands?.start(),stopCamera:()=>hands?.stop(),releaseHands:()=>hands?.suspend()
   });
   hands=bindAppearanceHands({root,canvas,science,devices,current,camera:s,refresh:values,
     inputBusy:()=>Boolean(pointers.size || nativeScrub)});
@@ -100,7 +100,7 @@ export function mount(root,{session:s,language,devices,current}) {
     if(pointers.size===2){
       const now=span();
       if(before>1 && now>1) s.field=clamp(s.field*before/now,17,62);
-    }else if(point.dragged && point.hit==='launch')science.moveLaunch(x,y);
+    }else if(point.dragged && ['launch','velocity'].includes(point.hit))science.moveLaunch(x,y,point.hit);
     else if(point.dragged){
       s.azimuth-=dx*.007; s.inclination=clamp(s.inclination+dy*.22,2,86);
     }
@@ -108,7 +108,7 @@ export function mount(root,{session:s,language,devices,current}) {
   },options);
   canvas.addEventListener('pointerup',event=>{
     const point=pointers.get(event.pointerId);
-    if(point?.hit && !point.dragged && point.hit!=='launch') science.select(point.hit);
+    if(point?.hit && !point.dragged && !['launch','velocity'].includes(point.hit)) science.select(point.hit);
     pointers.delete(event.pointerId);
   },options);
   for(const event of ['lostpointercapture','pointercancel']) canvas.addEventListener(event,e=>pointers.delete(e.pointerId),options);

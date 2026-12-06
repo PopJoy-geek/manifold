@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
-import {projector,scenePosition} from '../src/labs/appearance/projection.js';
+import {projector,scenePosition,velocityEndpoint} from '../src/labs/appearance/projection.js';
 import { join } from 'node:path';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const url=(process.env.MANIFOLD_PREVIEW_URL||'http://127.0.0.1:4175/')+'#/spacetime/schwarzschild/appearance';
@@ -18,7 +18,13 @@ try{
   page.on('pageerror',err=>{errors.push(err.message);console.error(err.message);});
   page.on('request',req=>{if(/hand_landmarker\.task/.test(req.url()))modelLoads.push(req.url());});
   await page.addInitScript(()=>{
-    window.testTracks=[];
+    window.testTracks=[];window.sceneContexts=new Set();
+    const getContext=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...options){
+      const context=getContext.call(this,type,...options);
+      if(context && type==='webgl2' && this.closest('.bh-field'))window.sceneContexts.add(context);
+      return context;
+    };
     navigator.mediaDevices.getUserMedia=async()=>{
       const source=document.createElement('canvas');
       source.width=320;source.height=240;
@@ -133,7 +139,7 @@ try{
     const url=performance.getEntriesByType('resource').find(entry=>entry.name.includes('/vision_bundle-')).name;
     const {HandLandmarker}=await import(url);
     const original=HandLandmarker.prototype.detectForVideo;
-    HandLandmarker.prototype.detectForVideo=()=>({landmarks:window.fakeHand?[window.fakeHand]:[]});
+    HandLandmarker.prototype.detectForVideo=()=>({landmarks:window.testPalms ?? (window.fakeHand?[window.fakeHand]:[])});
     window.restoreInference=()=>{HandLandmarker.prototype.detectForVideo=original;};
   });
   async function pose(x,y,closed){
@@ -167,7 +173,100 @@ try{
     await pose(bar.x+fraction*bar.width,sy,true);await page.waitForTimeout(100);
   }
   await page.waitForFunction(()=>Math.abs(Number(document.querySelector('[data-motion-time]').value)-6500)<150);
+  async function palms(xs,dy=0,fist=false){
+    await page.evaluate(({xs,dy,fist})=>{
+      window.testPalms=xs.map(x=>{
+        const h=Array.from({length:21},()=>({x,y:.57+dy}));
+        h[0]={x,y:.78+dy};h[5]={x:x-.075,y:.58+dy};h[17]={x:x+.075,y:.58+dy};
+        for(const tip of [8,12,16,20]){
+          h[tip]={x:x+(tip-8)*.002,y:(fist?.69:.31)+dy};
+          h[tip-2]={x:h[tip].x,y:.5+dy};
+        }
+        h[4]={x:x-.12,y:.42+dy};return h;
+      });
+    },{xs,dy,fist});
+  }
+  const state=phase=>page.locator('[data-gesture-state="'+phase+'"]').waitFor();
+  await palms([.45]);await state('CameraOrbit');
+  const inc=await $('#bh-inclination').inputValue();await palms([.49],.08);
+  await page.waitForFunction(old=>document.querySelector('#bh-inclination').value!==old,inc);
+  await palms([.25,.65]);await state('CameraZoom');
+  const fieldBefore=await $('#bh-field').inputValue();await palms([.21,.70]);
+  await page.waitForFunction(old=>document.querySelector('#bh-field').value!==old,fieldBefore);
+  await $('[data-action=orbit]').click();
+  await palms([.24],0,true);await state('CameraPaused');
+  assert.equal(await $('[data-action=orbit]').getAttribute('aria-pressed'),'false');
+  await palms([]);await state('TrackingLost');
+  await page.evaluate(()=>{window.testPalms=null;window.fakeHand=null;});
+  await $('[data-action=reset]').click();await $('#bh-field').fill('39');await page.waitForTimeout(650);
+  const latencies=[];
+  async function pinchAt(x,y,aimMessage,phase){
+    await pose(x,y,false);await waitFeedback(aimMessage);
+    const start=performance.now();await pose(x,y,true);await waitFeedback(phase);
+    latencies.push(performance.now()-start);
+  }
+  async function command(name){
+    const el=$('[data-hand-command='+name+']');
+    if(!await el.isVisible())await command('tools');
+    const r=await el.boundingBox();
+    const x=r.x+r.width/2,y=r.y+r.height/2;
+    await pose(x,y,false);
+    await page.locator('[data-hand-phase="aim-control"][data-hand-target="'+name+'"]').waitFor();
+    const start=performance.now();
+    await pose(x,y,true);
+    await page.locator('[data-hand-phase=control][data-hand-target="'+name+'"]').waitFor();
+    latencies.push(performance.now()-start);
+  }
+  await $('[data-kind]').selectOption('particle');await $('[data-run]').click();await scrub(2800);
+  await $('[data-space-view]').selectOption('optical');
+  await action('arrive').click();
+  const ring=$('.bh-source-target');
+  await ring.waitFor();const image=await ring.boundingBox();
+  await pinchAt(image.x+image.width/2,image.y+image.height/2,'Object targeted','Pinch selected');
+  await shot('hand-01-optical-selection');
+  const identity=await $('[data-object-menu]').inputValue();
+  assert.match(await inspector(),/νₒ/);
+  await command('cycleView');
+  assert.equal(await $('[data-space-view]').inputValue(),'coordinate');
+  assert.equal(await $('[data-object-menu]').inputValue(),identity);
+  await command('edit');
+  await shot('hand-02-coordinate-edit');
+  const initialRadius=Number(await $('[name=r]').inputValue());
+  const [lx,ly]=pixel(initialRadius);
+  await pinchAt(box.x+lx,box.y+ly,'Launch handle targeted','Holding launch');
+  await pose(box.x+lx+23,box.y+ly+2,true);
+  await page.waitForFunction(r=>Math.abs(Number(document.querySelector('[name=r]').value)-r)>.1,initialRadius);
+  await shot('hand-02b-position-draft');
+  const launch=await page.evaluate(()=>Object.fromEntries(['r','m','phi','ur','uphi'].map(k=>[k,Number(document.querySelector('[name='+k+']').value)])));
+  const velocity=project.point(velocityEndpoint(launch));
+  // A ring is picked on its mesh surface, a few pixels outward from its centre.
+  const vx=box.x+velocity[0]+5,vy=box.y+velocity[1];
+  await pinchAt(vx,vy,'Velocity handle targeted','Dragging initial velocity');
+  await pose(vx+25,vy+3,true);
+  await page.waitForFunction(ur=>Number(document.querySelector('[name=ur]').value)!==ur,launch.ur);
+  await shot('hand-03-velocity-draft');
+  const oldConstants=await $('.bh-readings dt').filter({hasText:'Constants (E, L)'}).first().locator('xpath=following-sibling::dd[1]').innerText();
+  await command('confirm');
+  await $('[data-solve-status][data-result=accepted]').waitFor().catch(async err=>{
+    console.error(await page.locator('[data-solve-status],[data-motion-error],.bh-pinch-status').allTextContents());throw err;
+  });
+  await scrub(2800);
+  assert.notEqual(await $('.bh-readings dt').filter({hasText:'Constants (E, L)'}).first().locator('xpath=following-sibling::dd[1]').innerText(),oldConstants);
+  await shot('hand-04-recalculated');
+  await command('restore');await $('[data-solve-status]').filter({hasText:'Original launch restored'}).waitFor();
+  assert.equal(Number(await $('[name=ur]').inputValue()),launch.ur);
+  assert.equal(Number(await $('[name=r]').inputValue()),initialRadius);
+  await shot('hand-05-restored');
+  await command('togglePaths');assert.equal(await $('[data-paths]').isChecked(),false);
+  await command('toggleObject');assert.equal(await $('[data-visible]').isChecked(),false);
+  await command('reset');await page.waitForFunction(()=>document.querySelector('[data-motion-time]').value==='0');
+  await command('nextKind');await command('run');
+  await page.evaluate(()=>{window.fakeHand=null;});
+  await $('[data-gesture-state]').filter({hasText:'Tracking lost'}).waitFor();
+  const sorted=latencies.toSorted((a,b)=>a-b);
+  console.log('Synthetic pinch to visible UI (ms)',JSON.stringify({n:sorted.length,median:sorted[Math.floor(sorted.length/2)],max:sorted.at(-1)}));
   await page.evaluate(()=>{window.fakeHand=null;window.restoreInference();});
+  assert.equal(await page.evaluate(()=>window.sceneContexts.size),1);
   await canvas.evaluate(el=>{window.opticalContext=el.getContext('webgl2');});
   await $('.bh-header a').click();
   await $('.nv-plot').waitFor();

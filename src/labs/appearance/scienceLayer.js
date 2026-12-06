@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { projector, scenePosition } from './projection.js';
+import { projector, scenePosition, velocityEndpoint } from './projection.js';
 
 export function scienceLayer() {
   const scene=new THREE.Scene(), view=new THREE.PerspectiveCamera();
@@ -15,6 +15,12 @@ export function scienceLayer() {
   scene.add(grid);
   const handle=new THREE.Mesh(new THREE.OctahedronGeometry(.27),material(0xffdd88));
   handle.userData.id='launch';scene.add(handle);
+  const velocity=new THREE.Mesh(new THREE.TorusGeometry(.29,.09,8,24),material(0x66eedb));
+  velocity.userData.id='velocity';scene.add(velocity);
+  const shaftGeometry=new THREE.BufferGeometry();
+  shaftGeometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
+  const shaft=new THREE.Line(shaftGeometry,new THREE.LineBasicMaterial({color:0x66eedb}));
+  shaft.frustumCulled=false;scene.add(shaft);
   const content=new THREE.Group();scene.add(content);
   const entries=new Map(), ray=new THREE.Raycaster();
   ray.params.Line.threshold=.09;
@@ -66,17 +72,24 @@ export function scienceLayer() {
       }
       handle.visible=Boolean(draft);
       if(draft)handle.position.fromArray(scenePosition([0,draft.r,Math.PI/2,draft.phi],draft.m));
+      velocity.visible=shaft.visible=Boolean(draft?.experiment==='particle' && Number.isFinite(draft.ur) && Number.isFinite(draft.uphi));
+      if(velocity.visible){
+        velocity.position.fromArray(velocityEndpoint(draft));velocity.quaternion.copy(view.quaternion);
+        const points=shaftGeometry.attributes.position;
+        points.setXYZ(0,...handle.position.toArray());points.setXYZ(1,...velocity.position.toArray());
+        points.needsUpdate=true;
+      }
       scene.updateMatrixWorld(true);
     },
     render(renderer){renderer.setRenderTarget(null);renderer.render(scene,view);},
     pick(x,y){
       if(!visible || !camera)return null;
       ray.setFromCamera(new THREE.Vector2(2*x/camera.width-1,1-2*y/camera.height),view);
-      const bodies=[horizon,handle,...Array.from(entries.values()).flatMap(entry=>[entry.body,...entry.trails])].filter(body=>body.visible);
+      const bodies=[horizon,handle,velocity,...Array.from(entries.values()).flatMap(entry=>[entry.body,...entry.trails])].filter(body=>body.visible);
       return ray.intersectObjects(bodies,false)[0]?.object.userData.id ?? null;
     },
     moveLaunch(x,y,m){return projection?.equator(x,y,m);},
     releaseTracks(){clear();revision=-1;},
-    dispose(){clear();ball.dispose();for(const o of [horizon,shell,handle,grid]){o.material.dispose();if(o!==horizon)o.geometry.dispose();}}
+    dispose(){clear();ball.dispose();for(const o of [horizon,shell,handle,velocity,shaft,grid]){o.material.dispose();if(o!==horizon)o.geometry.dispose();}}
   };
 }

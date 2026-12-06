@@ -1,5 +1,6 @@
 import { sourceAtlas, centerArrival, interpolateEmission, arrivalWindow, receivePixel, apparentCenter } from './emitters.js';
 import {experimentsGuide,explainQuantities,quantities} from './guide.js';
+import {velocityFromEndpoint} from './projection.js';
 import {starRadius} from './lightTransfer.js';
 import { advanced } from '../schwarzschild/session.js';
 import { experiments, orbitalDefaults, circularParticleLaunch, motionObjects, motionSample, runMotion,
@@ -7,6 +8,11 @@ import { experiments, orbitalDefaults, circularParticleLaunch, motionObjects, mo
 import { scienceLayer } from './scienceLayer.js';
 
 const copy = {
+  editCoordinates:['切至坐标视图编辑','Edit in coordinate view'],tools:['手势菜单','Hand menu'],nextKind:['下一实验','Next setup'],cycleView:['切换视图','Switch view'],togglePaths:['轨迹显隐','Toggle paths'],toggleObject:['所选对象显隐','Toggle object'],restore:['恢复原始实验','Restore original run'],cancel:['取消编辑','Cancel edits'],confirm:['确认并重算','Confirm and solve'],
+  working:['正在积分新轨迹…','Integrating the new trajectory…'],solved:['已更新轨迹','Trajectory updated'],restored:['已恢复原始初值并重新积分','Original launch restored and integrated'],drafting:['正在编辑初值 · 改动尚未提交','Editing initial conditions · draft'],
+  'aim-control':['已对准菜单控件 · 捏合执行','Menu control targeted · pinch to activate'],'aim-velocity':['已对准速度手柄','Velocity handle targeted'],heldVelocity:['正在拖动初始速度','Dragging initial velocity'],heldControl:['已操作菜单 · 松开可继续','Control activated · release to continue'],
+  Idle:['待命','Idle'],TrackingLost:['跟踪中断 · 重新入镜后先分开两指','Tracking lost · separate fingers after returning'],CameraPaused:['握拳 · 相机已暂停','Fist · camera paused'],CameraOrbit:['单掌旋转','Orbiting'],CameraZoom:['双掌缩放','Zooming'],Pointing:['指向','Pointing'],HoverObject:['已对准对象','Hovering over object'],ControlPressed:['操作控件','Using control'],TimelineScrub:['拖动时间轴','Scrubbing time'],EditPosition:['拖动起点','Dragging launch'],EditVelocity:['拖动速度','Dragging velocity'],ObjectSelected:['对象已选中','Object selected'],Pinch:['捏合','Pinching'],
+  compactGuide:['单掌旋转 · 双掌缩放 · 握拳停镜 · 指向后捏合操作','Palm to orbit · two palms to zoom · fist to stop camera · point and pinch'],
   compare:['双视图对照','Compare views'], compareNote:['坐标图显示发射事件，光学图显示光抵达相机时的像。','The coordinate pane shows emission. The optical pane shows the image at reception.'],
   background:['所选事件没有可配对的外部光像，光学图仅显示背景。','No exterior image for this event. The optical pane shows the background.'],
   nullNote:['测试光线本身不发光。请在坐标图跟随菱形。','The test ray has no emission. Follow its diamond in the coordinate pane.'],
@@ -26,8 +32,8 @@ const copy = {
   visibility:['显示所选对象','Show selected object'],
   science:['科学实验','Experiments'], motion:['运动与时钟','Motion and clocks'], experiment:['实验','Experiment'],
   add:['叠加运行','Overlay run'], run:['单独运行','Run alone'], apply:['更新选中实验','Update selected run'],
-  remove:['移除选中实验','Remove selected experiment'], edit:['编辑初始位置','Edit launch position'],
-  editHint:['拖动黄色启动手柄，或修改数值，再点「重新计算」或「运行实验」。','Drag the yellow launch handle or edit the fields, then run or recalculate.'],
+  remove:['移除选中实验','Remove selected experiment'], edit:['编辑初始条件','Edit initial conditions'],
+  editHint:['黄色手柄移动起点，青色圆环改变自由落体粒子的初速度。确认后重算；按 Esc 可取消。','Drag the gold launch handle or the teal velocity ring for free fall. Confirm to integrate. Escape cancels.'],
   radial:['设为径向落体','Set radial fall'], circular:['设为圆轨道（8M）','Set circular orbit (8M)'], inward:['向内','Ingoing'], outward:['向外','Outgoing'],
   play:['开始 / 继续','Play / Resume'], stop:['暂停实验','Pause experiment'], reset:['回到起点','Back to start'],
   rate:['播放速度','Playback speed'], timeline:['实验时间轴','Experiment timeline'], paths:['显示轨迹','Show paths'],
@@ -94,9 +100,10 @@ export function mountScience(root, state, language, options) {
     <form><details><summary>${label('settings')}</summary><div class="bh-input-grid">
     ${fields.map(([key])=>`<label data-spec-field="${key}">${label(key)}<input name="${key}" type="number" step="any" required></label>`).join('')}
     <label data-spec-field="direction">${label('direction')}<select name="direction"></select></label></div>
-    <div class="bh-science-buttons">${button('radial')}${button('circular')}${button('edit')}</div><p data-edit-note hidden>${label('editHint')}</p></details>
+    <div class="bh-science-buttons">${button('radial')}${button('circular')}</div><p data-edit-note hidden>${label('editHint')}</p></details>
     <div class="bh-science-buttons"><button type="submit" data-run>${label('run')}</button>${button('add')}${button('apply')}</div>
     <p role="alert" data-motion-error hidden></p></form>
+    <div class="bh-science-buttons">${button('edit')}${button('confirm')}${button('cancel')}${button('restore')}</div><output data-solve-status role="status"></output><p data-gesture-guide>${label('compactGuide')}</p><output data-gesture-state></output>
     <output class="bh-scene-summary" data-scene-summary></output><label>${label('object')}<select data-object-menu></select></label><div class="bh-science-buttons">${button('remove')}${button('emit')}</div>
     <div data-branch-controls><label>${label('order')}<select data-order>${[0,1,2,3,4].map(i=>'<option>'+i+'</option>').join('')}</select></label>${button('arrive')}<output data-arrival-message></output></div>
     <label data-reception-field>${label('observer')}<input type="number" step="any" data-reception></label>
@@ -109,6 +116,12 @@ export function mountScience(root, state, language, options) {
     <option>.25</option><option>.5</option><option>1</option><option>2</option><option>4</option></select></label><label><input type="checkbox" data-loop>${label('repeat')}</label></div>
     <label class="bh-timeline-readout">${label('timeline')} <output data-shared-time></output>
       <input type="range" min="0" max="10000" value="0" step="1" data-motion-time></label>`;
+  const tools=document.createElement('div');
+  tools.className='bh-hand-tools';tools.hidden=true;
+  const command=(key)=>'<button type="button" data-hand-command="'+key+'">'+label(key)+'</button>';
+  tools.innerHTML=command('tools')+'<div hidden>'+['cycleView','nextKind','run','reset','togglePaths','toggleObject','edit','confirm','cancel','restore'].map(command).join('')+'</div>';
+  root.querySelector('.bh-field').append(tools);
+  const drawer=tools.lastElementChild;
   const explanation=root.querySelector('.bh-science-caption');
   explanation.innerHTML=`${label('diagram')}<br>${label('colors')}`;
   const find=selector=>root.querySelector(selector);
@@ -118,6 +131,7 @@ export function mountScience(root, state, language, options) {
   const ctrl=key=>find(`[data-science-action="${key}"]`);
   const query=key=>form.elements.namedItem(key);
   const tr=key=>copy[key]?.[language.get()==='en'?1:0] ?? key;
+  let solveFrame=0,solving=false,gesture='Idle';
   let open=Boolean(state.open), editing=null, dragMode=false, hovered=null, dirty=true, draftDirty=false;
   let objects=[], samples=new Map(), previousTime=NaN, lastPaint=-Infinity, error=null;
   let lastReadTime='';
@@ -161,10 +175,15 @@ export function mountScience(root, state, language, options) {
     find('[data-experiment-guide]').textContent=experimentsGuide[experiment]?.[language.get()==='en'?1:0] ?? '';
     const guideFor={m:'m',r:'position',rB:'position',theta:'position',phi:'position',t:'time',duration:'parameter',ur:'velocity',uphi:'velocity',direction:'velocity',perturb:'impact',impact:'impact'};
     for(const [field,key] of Object.entries(guideFor))query(field).title=quantities[key][language.get()==='en'?3:2];
-    ctrl('edit').disabled=optical() || !relevant.includes('r') || (relevant.includes('theta') && Math.abs(Number(query('theta').value)-Math.PI/2)>.00001);
-    if(ctrl('edit').disabled) dragMode=false;
+    ctrl('edit').disabled=editing==null || !relevant.includes('r') || (relevant.includes('theta') && Math.abs(Number(query('theta').value)-Math.PI/2)>.00001);
+    if(ctrl('edit').disabled)dragMode=false;
+    ctrl('edit').textContent=tr(optical()?'editCoordinates':'edit');
     ctrl('edit').setAttribute('aria-pressed',String(dragMode));
     find('[data-edit-note]').hidden=!dragMode;
+    for(const key of ['confirm','cancel'])ctrl(key).hidden=!dragMode;
+    ctrl('restore').disabled=editing==null;
+    tools.querySelector('[data-hand-command=edit]').disabled=ctrl('edit').disabled;
+    for(const key of ['confirm','cancel','restore'])tools.querySelector('[data-hand-command='+key+']').disabled=key==='restore'?editing==null:!dragMode;
   }
   function setFields(spec) {
     kind.value=spec.experiment;
@@ -177,6 +196,9 @@ export function mountScience(root, state, language, options) {
   }
   function status(code,message='') {
     camStatus=code; camMessage=message;
+    tools.hidden=!open || !['active','tracking','lost'].includes(code);
+    if(tools.hidden)drawer.hidden=true;
+    find('[data-gesture-state]').hidden=tools.hidden;
     const busy=['loading','permission','tracking','lost','active'].includes(code);
     find('.bh-camera-status').textContent=tr(code)+(message && code==='error'?' '+message:'');
     ctrl('startCam').disabled=busy;
@@ -189,7 +211,8 @@ export function mountScience(root, state, language, options) {
     find('[data-scene-summary]').textContent=tr('summary')+' · '+state.groups.length+'  /  '+(language.get()==='en'?objects.length+' objects':objects.length+' 个对象');
     const obj=current();
     const sceneTitle=obj?objectName(obj)+' · '+runTitle(group(obj.group)):tr('noSelection');
-    sceneName.textContent=sceneTitle;
+    sceneName.textContent=sceneTitle+(obj?' · '+tr(obj.line.role==='light'?'null':'timelike'):'');
+    tools.querySelector('[data-hand-command=nextKind]').title=title(kind.value);
     if(obj){sceneName.style.setProperty('--object-color',obj.color);target.firstElementChild.textContent=objectName(obj);}
     for(const id of state.hidden)if(!objects.some(o=>o.id===id))state.hidden.delete(id);
     dirty=true;
@@ -206,7 +229,7 @@ export function mountScience(root, state, language, options) {
     kind.value=prev;
     query('direction').replaceChildren(new Option(tr('inward'),-1),new Option(tr('outward'),1));
     query('direction').value=lastDirection;
-    status(camStatus,camMessage); specFields(); updateMenu();
+    gestureState(gesture);status(camStatus,camMessage); specFields(); updateMenu();
   }
   function select(id,ray=pendingPick) {
     const object=objects.find(item=>item.id===id);
@@ -223,7 +246,8 @@ export function mountScience(root, state, language, options) {
     }
     else branch=0;
     pendingPick=null;find('[data-order]').value=branch;
-    if(!selected.emission && editing!==selected.id) {
+    if(selected.emission){editing=null;dragMode=false;draftDirty=false;specFields();}
+    else if(editing!==selected.id) {
       editing=selected.id; setFields(selected.spec);
     }
     updateMenu();
@@ -235,24 +259,81 @@ export function mountScience(root, state, language, options) {
     feedback.textContent=error ? tr(error.message==='mass-conflict'?'massConflict':'badInput') : '';
     feedback.title=error?.message ?? '';
   }
-  function commit(add, update=false) {
+  function commit(add, update=false, spec=settings()) {
     if(!form.reportValidity()) return;
     try{
-      const next=runMotion(state,settings(),{add,replace:update ? editing : null});
+      const next=runMotion(state,spec,{add,replace:update ? editing : null});
       seekMotion(state,next.objects[0].times[0][0]);
       editing=next.id; setFields(next.spec); feedback(null); updateMenu();
       branch=0;find('[data-order]').value='0';
       if(next.lines.every(line=>line.role==='light') && optical())setView('compare');
-      state.playing=true;
+      state.playing=true;return next;
     }catch(err){feedback(err);}
   }
+  function gestureState(next){
+    gesture=next;
+    const output=find('[data-gesture-state]');
+    output.dataset.gestureState=next;output.textContent=tr(next);
+    output.hidden=!['tracking','active','lost'].includes(camStatus);
+  }
+  function stopPendingSolve(){
+    cancelAnimationFrame(solveFrame);solveFrame=0;solving=false;
+  }
+  function cancelEdit(){
+    stopPendingSolve();
+    if(group(editing))setFields(group(editing).spec);
+    dragMode=false;draftDirty=false;specFields();feedback(null);
+    find('[data-solve-status]').textContent='';dirty=true;
+  }
+  function editLaunch(){
+    if(ctrl('edit').disabled)return;
+    if(dragMode){cancelEdit();return;}
+    if(optical())setView('coordinate');
+    state.playing=false;dragMode=true;find('[data-solve-status]').removeAttribute('data-result');
+    specFields();dirty=true;find('[data-solve-status]').textContent=tr('drafting');
+  }
+  function solveEdit(restore){
+    const run=group(editing);
+    if(!run || solving || (!restore && !form.reportValidity()))return;
+    const spec=restore?run.baseline:settings(),revision=state.revision;
+    const output=find('[data-solve-status]');
+    output.textContent=tr('working');solving=true;
+    // Allow the status to paint before the existing synchronous solver runs.
+    function integrate(){
+      solving=false;solveFrame=0;
+      if(run!==group(editing) || state.revision!==revision || (!restore && !dragMode)){output.textContent='';return;}
+      if(restore)setFields(spec);
+      const updated=commit(false,true,spec);
+      output.textContent=updated?tr(restore?'restored':'solved')+' · '+updated.lines.map(l=>l.termination.reason).join(', '):tr('badInput');
+      output.dataset.result=updated?'accepted':'rejected';
+    }
+    solveFrame=requestAnimationFrame(()=>{solveFrame=requestAnimationFrame(integrate);});
+  }
+  function gestureCommand(key){
+    if(key==='tools'){drawer.hidden=!drawer.hidden;return;}
+    if(key==='nextKind'){
+      kind.selectedIndex=(kind.selectedIndex+1)%kind.options.length;kind.dispatchEvent(new Event('change'));
+      tools.querySelector('[data-hand-command=run]').textContent=tr('run')+' · '+title(kind.value);
+      return;
+    }
+    drawer.hidden=true;
+    if(key==='run'){form.requestSubmit();return;}
+    if(key==='cycleView'){
+      const modes=['optical','coordinate','compare'];setView(modes[(modes.indexOf(state.view)+1)%3]);return;
+    }
+    if(key==='toggleObject'){find('[data-visible]').click();return;}
+    if(key==='togglePaths'){if(optical())setView('coordinate');find('[data-paths]').click();return;}
+    ctrl(key)?.click();
+  }
+  tools.addEventListener('click',event=>{const btn=event.target.closest('[data-hand-command]');if(btn)gestureCommand(btn.dataset.handCommand);},listeners);
+  window.addEventListener('keydown',event=>{if(event.key==='Escape'){drawer.hidden=true;if(dragMode)cancelEdit();options.releaseHands?.();}},listeners);
   function show(next) {
     state.open=open=next;
     root.querySelector('.bh-observation').classList.toggle('bh-with-science',open);
     panel.hidden=!open;timeline.hidden=false;
     root.querySelector('[data-action=science]').setAttribute('aria-pressed',String(open));
     layer.show(true);
-    if(!open)options.stopCamera();
+    if(!open){options.stopCamera();if(dragMode)cancelEdit();}
     if(!state.groups.length && state.sequence===0){
       const first=runMotion(state,{...orbitalDefaults('particle',state.mass),...circularParticleLaunch(state.mass)});
       state.loop=true;state.playing=true;editing=first.id;setFields(first.spec);updateMenu();
@@ -342,6 +423,7 @@ export function mountScience(root, state, language, options) {
   },listeners);
   function setView(view){
     if(view===state.view)return;
+    if(dragMode && view==='optical')cancelEdit();
     if(view==='compare')modeBeforeCompare=state.view;
     if(optical() && received){
       const t=received.emit+(state.timeAxis==='T'?starRadius(received.r)-received.r:0);
@@ -377,7 +459,9 @@ export function mountScience(root, state, language, options) {
     }
     if(key==='add') commit(true);
     if(key==='apply') commit(false,true);
-    if(key==='edit'){dragMode=!dragMode;specFields();}
+    if(key==='edit')editLaunch();
+    if(key==='cancel')cancelEdit();
+    if(key==='confirm' || key==='restore')solveEdit(key==='restore');
     if(key==='radial'){query('uphi').value=0;draftDirty=true;}
     if(key==='circular'){
       const mass=Number(query('m').value);
@@ -423,7 +507,7 @@ export function mountScience(root, state, language, options) {
     if(p.x<0 || p.y<0 || p.x>=frameCamera.width || p.y>=frameCamera.height)return null;
     if(p.coordinate){
       const id=layer.pick(p.x,p.y);
-      return id?{id,ray:null}:null;
+      return id?{id:dragMode && id===state.selected?'launch':id,ray:null}:null;
     }
     const t=optical()?observer?.time:linkedTime;
     if(frameCamera.diagnosticMode!==0 || !atlas || !Number.isFinite(t))return null;
@@ -439,10 +523,12 @@ export function mountScience(root, state, language, options) {
   function handFeedback(phase,object){
     const output=find('.bh-pinch-status');
     output.hidden=!phase;
+    output.dataset.handTarget=object ?? '';output.dataset.handPhase=phase ?? '';
     if(!phase)return;
-    const held={empty:'heldEmpty',object:'heldObject',timeline:'heldTimeline',launch:'heldLaunch',play:'heldPlay'};
+    const held={empty:'heldEmpty',object:'heldObject',timeline:'heldTimeline',launch:'heldLaunch',velocity:'heldVelocity',control:'heldControl',play:'heldPlay'};
     const item=phase==='object' && objects.find(o=>o.id===object);
-    const message=tr(held[phase] ?? phase)+(item?' · '+objectName(item):'');
+    const name=item?objectName(item):['control','aim-control'].includes(phase)?tr(object):'';
+    const message=tr(held[phase] ?? phase)+(name?' · '+name:'');
     if(output.textContent!==message)output.textContent=message;
   }
   translate();
@@ -452,7 +538,7 @@ export function mountScience(root, state, language, options) {
   updateMenu();show(open);
   return {
     translate, status, toggle(){ show(!open); },compare(){setView(state.view==='compare'?modeBeforeCompare:'compare');}, slider, select, scrub,
-    handFeedback,
+    handFeedback,gestureState,gestureCommand,
     pick(x,y){
       const hit=frameCamera && hitAt(cursorPoint(x,y));
       pendingPick=hit?.ray ?? null;
@@ -468,12 +554,20 @@ export function mountScience(root, state, language, options) {
       return null;
     },
     hover(id){ hovered=id; },
-    moveLaunch(x,y){
+    moveLaunch(x,y,handle='launch'){
       if(!open || !dragMode) return;
       const p=cursorPoint(x,y),m=Number(query('m').value),position=p.coordinate && layer.moveLaunch(p.x,p.y,m);
       if(!position || !Number.isFinite(m) || m<=0) return;
+      if(handle==='velocity'){
+        const velocity=velocityFromEndpoint(settings(),position);
+        if(Number.isFinite(velocity.ur) && Number.isFinite(velocity.uphi)){
+          query('ur').value=velocity.ur.toFixed(6);query('uphi').value=velocity.uphi.toFixed(6);draftDirty=true;
+        }
+        return;
+      }
       const floor=advanced(kind.value)?(kind.value==='bending'?3:.5):2.2;
-      query('r').value=Math.max((floor+.001)*m,position.r).toFixed(5);
+      const radiusField=kind.value==='clocks' && current()?.line.id==='B'?'rB':'r';
+      query(radiusField).value=Math.max((floor+.001)*m,position.r).toFixed(5);
       query('phi').value=position.phi.toFixed(5);draftDirty=true;
     },
     frame(camera,dt,now){
@@ -513,7 +607,10 @@ export function mountScience(root, state, language, options) {
           samples=new Map(objects.map(o=>[o.id,motionSample(o,state.time,state.timeAxis)]));
           previousTime=state.time;
         }
-        layer.draw(camera,state,objects,samples,dragMode && open?settings():null,hovered);
+        let draft=dragMode && open?settings():null;
+        if(draft?.experiment==='clocks' && current()?.line.id==='B')draft.r=draft.rB;
+        if(draft && !(draft.r>0 && draft.m>0 && Number.isFinite(draft.phi)))draft=null;
+        layer.draw(camera,state,objects,samples,draft,hovered);
       }else if(state.playing && observer && atlas.sources.length){
         if(state.loop && observer.time>=observer.end)observer.time=observer.start;
         observer.time=Math.min(observer.end,observer.time+dt*state.speed*(observer.end-observer.start)/8);
@@ -578,6 +675,6 @@ export function mountScience(root, state, language, options) {
       if(!hasOptics)return layer;
       return {atlas:compare && !linked?null:atlas,time:time ?? 0,render:compare?layer.render:undefined};
     },
-    dispose(){state.playing=false;layer.dispose();abort.abort();}
+    dispose(){stopPendingSolve();state.playing=false;layer.dispose();abort.abort();}
   };
 }

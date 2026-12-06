@@ -28,3 +28,15 @@ export function projector({distance, inclination, azimuth, field, width, height}
     }
   };
 }
+
+// The handle visualizes the coordinate-space rate dX/dτ in the equatorial
+// plane over a display interval of 5M. The solver supplies normalized Uᵗ.
+const velocityInterval=5;
+export function velocityEndpoint({r,phi,m,ur,uphi}){
+  const radial=r/m+velocityInterval*ur, tangential=velocityInterval*r*uphi;
+  return [radial*Math.cos(phi)-tangential*Math.sin(phi),0,radial*Math.sin(phi)+tangential*Math.cos(phi)];
+}
+export function velocityFromEndpoint({r,phi,m},tip){
+  const angle=tip.phi-phi;
+  return {ur:(tip.r*Math.cos(angle)-r)/(velocityInterval*m),uphi:tip.r*Math.sin(angle)/(velocityInterval*m*r)};
+}

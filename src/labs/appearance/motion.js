@@ -69,11 +69,12 @@ export function runMotion(state, spec, { add = false, replace = null } = {}) {
   const before = replace == null ? null : state.groups.find(group => group.id === replace);
   const id = before?.id ?? ++state.sequence;
   const group = makeGroup(id, result.spec, lines, before?.firstColor ?? (2 * (id - 1)));
+  group.baseline=before?.baseline ?? Object.freeze({...result.spec});
   group.firstColor = before?.firstColor ?? (2 * (id - 1));
   state.groups = before ? state.groups.map(g => g === before ? group : g) :
     add ? [...state.groups, group] : [group];
   state.mass = spec.m;
-  state.selected = group.objects[0].id;
+  if(!before || !group.objects.some(object=>object.id===state.selected))state.selected=group.objects[0].id;
   rebuild(state);
   return group;
 }
