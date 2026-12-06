@@ -60,7 +60,7 @@ export function mount(root,{session:s,language,devices,current}) {
   const pointers=new Map();
   let hands, nativeScrub=false;
   const science=mountScience(root,s.motion,language,{
-    startCamera:()=>hands?.start(),stopCamera:()=>hands?.stop(),releaseHands:()=>hands?.suspend()
+    startCamera:()=>hands?.start(),stopCamera:()=>hands?.stop()
   });
   hands=bindAppearanceHands({root,canvas,science,devices,current,camera:s,refresh:values,
     inputBusy:()=>Boolean(pointers.size || nativeScrub)});

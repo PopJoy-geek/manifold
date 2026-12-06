@@ -81,9 +81,6 @@ export function startRenderer(canvas,state,onStatus,onFrame) {
       frame.setSize(rw,rh); horizontal.setSize(Math.max(1,rw>>2),Math.max(1,rh>>2));
       blur.setSize(horizontal.width,horizontal.height); u.resolution.value.set(rw,rh);
     }
-    if(state.freezePose){
-      state.azimuth=az;state.inclination=inc;state.field=field;state.freezePose=false;
-    }
     if(state.orbit && !state.paused) state.azimuth+=dt*.095;
     if(!state.paused) state.time+=dt*2.8;
     const ease=1-Math.exp(-dt*16);

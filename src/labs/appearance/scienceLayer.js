@@ -82,10 +82,11 @@ export function scienceLayer() {
       scene.updateMatrixWorld(true);
     },
     render(renderer){renderer.setRenderTarget(null);renderer.render(scene,view);},
-    pick(x,y){
+    pick(x,y,pointerEditing){
       if(!visible || !camera)return null;
       ray.setFromCamera(new THREE.Vector2(2*x/camera.width-1,1-2*y/camera.height),view);
-      const bodies=[horizon,handle,velocity,...Array.from(entries.values()).flatMap(entry=>[entry.body,...entry.trails])].filter(body=>body.visible);
+      const bodies=[horizon,handle,...Array.from(entries.values()).flatMap(entry=>[entry.body,...entry.trails])].filter(body=>body.visible);
+      if(pointerEditing && velocity.visible)bodies.push(velocity);
       return ray.intersectObjects(bodies,false)[0]?.object.userData.id ?? null;
     },
     moveLaunch(x,y,m){return projection?.equator(x,y,m);},

@@ -8,11 +8,8 @@ import { experiments, orbitalDefaults, circularParticleLaunch, motionObjects, mo
 import { scienceLayer } from './scienceLayer.js';
 
 const copy = {
-  editCoordinates:['切至坐标视图编辑','Edit in coordinate view'],tools:['手势菜单','Hand menu'],nextKind:['下一实验','Next setup'],cycleView:['切换视图','Switch view'],togglePaths:['轨迹显隐','Toggle paths'],toggleObject:['所选对象显隐','Toggle object'],restore:['恢复原始实验','Restore original run'],cancel:['取消编辑','Cancel edits'],confirm:['确认并重算','Confirm and solve'],
+  editCoordinates:['切至坐标视图编辑','Edit in coordinate view'],restore:['恢复原始实验','Restore original run'],cancel:['取消编辑','Cancel edits'],confirm:['确认并重算','Confirm and solve'],
   working:['正在积分新轨迹…','Integrating the new trajectory…'],solved:['已更新轨迹','Trajectory updated'],restored:['已恢复原始初值并重新积分','Original launch restored and integrated'],drafting:['正在编辑初值 · 改动尚未提交','Editing initial conditions · draft'],
-  'aim-control':['已对准菜单控件 · 捏合执行','Menu control targeted · pinch to activate'],'aim-velocity':['已对准速度手柄','Velocity handle targeted'],heldVelocity:['正在拖动初始速度','Dragging initial velocity'],heldControl:['已操作菜单 · 松开可继续','Control activated · release to continue'],
-  Idle:['待命','Idle'],TrackingLost:['跟踪中断 · 重新入镜后先分开两指','Tracking lost · separate fingers after returning'],CameraPaused:['握拳 · 相机已暂停','Fist · camera paused'],CameraOrbit:['单掌旋转','Orbiting'],CameraZoom:['双掌缩放','Zooming'],Pointing:['指向','Pointing'],HoverObject:['已对准对象','Hovering over object'],ControlPressed:['操作控件','Using control'],TimelineScrub:['拖动时间轴','Scrubbing time'],EditPosition:['拖动起点','Dragging launch'],EditVelocity:['拖动速度','Dragging velocity'],ObjectSelected:['对象已选中','Object selected'],Pinch:['捏合','Pinching'],
-  compactGuide:['单掌旋转 · 双掌缩放 · 握拳停镜 · 指向后捏合操作','Palm to orbit · two palms to zoom · fist to stop camera · point and pinch'],
   compare:['双视图对照','Compare views'], compareNote:['坐标图显示发射事件，光学图显示光抵达相机时的像。','The coordinate pane shows emission. The optical pane shows the image at reception.'],
   background:['所选事件没有可配对的外部光像，光学图仅显示背景。','No exterior image for this event. The optical pane shows the background.'],
   nullNote:['测试光线本身不发光。请在坐标图跟随菱形。','The test ray has no emission. Follow its diamond in the coordinate pane.'],
@@ -103,7 +100,7 @@ export function mountScience(root, state, language, options) {
     <div class="bh-science-buttons">${button('radial')}${button('circular')}</div><p data-edit-note hidden>${label('editHint')}</p></details>
     <div class="bh-science-buttons"><button type="submit" data-run>${label('run')}</button>${button('add')}${button('apply')}</div>
     <p role="alert" data-motion-error hidden></p></form>
-    <div class="bh-science-buttons">${button('edit')}${button('confirm')}${button('cancel')}${button('restore')}</div><output data-solve-status role="status"></output><p data-gesture-guide>${label('compactGuide')}</p><output data-gesture-state></output>
+    <div class="bh-science-buttons">${button('edit')}${button('confirm')}${button('cancel')}${button('restore')}</div><output data-solve-status role="status"></output>
     <output class="bh-scene-summary" data-scene-summary></output><label>${label('object')}<select data-object-menu></select></label><div class="bh-science-buttons">${button('remove')}${button('emit')}</div>
     <div data-branch-controls><label>${label('order')}<select data-order>${[0,1,2,3,4].map(i=>'<option>'+i+'</option>').join('')}</select></label>${button('arrive')}<output data-arrival-message></output></div>
     <label data-reception-field>${label('observer')}<input type="number" step="any" data-reception></label>
@@ -116,12 +113,6 @@ export function mountScience(root, state, language, options) {
     <option>.25</option><option>.5</option><option>1</option><option>2</option><option>4</option></select></label><label><input type="checkbox" data-loop>${label('repeat')}</label></div>
     <label class="bh-timeline-readout">${label('timeline')} <output data-shared-time></output>
       <input type="range" min="0" max="10000" value="0" step="1" data-motion-time></label>`;
-  const tools=document.createElement('div');
-  tools.className='bh-hand-tools';tools.hidden=true;
-  const command=(key)=>'<button type="button" data-hand-command="'+key+'">'+label(key)+'</button>';
-  tools.innerHTML=command('tools')+'<div hidden>'+['cycleView','nextKind','run','reset','togglePaths','toggleObject','edit','confirm','cancel','restore'].map(command).join('')+'</div>';
-  root.querySelector('.bh-field').append(tools);
-  const drawer=tools.lastElementChild;
   const explanation=root.querySelector('.bh-science-caption');
   explanation.innerHTML=`${label('diagram')}<br>${label('colors')}`;
   const find=selector=>root.querySelector(selector);
@@ -131,7 +122,7 @@ export function mountScience(root, state, language, options) {
   const ctrl=key=>find(`[data-science-action="${key}"]`);
   const query=key=>form.elements.namedItem(key);
   const tr=key=>copy[key]?.[language.get()==='en'?1:0] ?? key;
-  let solveFrame=0,solving=false,gesture='Idle';
+  let solveFrame=0,solving=false;
   let open=Boolean(state.open), editing=null, dragMode=false, hovered=null, dirty=true, draftDirty=false;
   let objects=[], samples=new Map(), previousTime=NaN, lastPaint=-Infinity, error=null;
   let lastReadTime='';
@@ -182,8 +173,6 @@ export function mountScience(root, state, language, options) {
     find('[data-edit-note]').hidden=!dragMode;
     for(const key of ['confirm','cancel'])ctrl(key).hidden=!dragMode;
     ctrl('restore').disabled=editing==null;
-    tools.querySelector('[data-hand-command=edit]').disabled=ctrl('edit').disabled;
-    for(const key of ['confirm','cancel','restore'])tools.querySelector('[data-hand-command='+key+']').disabled=key==='restore'?editing==null:!dragMode;
   }
   function setFields(spec) {
     kind.value=spec.experiment;
@@ -196,9 +185,6 @@ export function mountScience(root, state, language, options) {
   }
   function status(code,message='') {
     camStatus=code; camMessage=message;
-    tools.hidden=!open || !['active','tracking','lost'].includes(code);
-    if(tools.hidden)drawer.hidden=true;
-    find('[data-gesture-state]').hidden=tools.hidden;
     const busy=['loading','permission','tracking','lost','active'].includes(code);
     find('.bh-camera-status').textContent=tr(code)+(message && code==='error'?' '+message:'');
     ctrl('startCam').disabled=busy;
@@ -212,7 +198,6 @@ export function mountScience(root, state, language, options) {
     const obj=current();
     const sceneTitle=obj?objectName(obj)+' · '+runTitle(group(obj.group)):tr('noSelection');
     sceneName.textContent=sceneTitle+(obj?' · '+tr(obj.line.role==='light'?'null':'timelike'):'');
-    tools.querySelector('[data-hand-command=nextKind]').title=title(kind.value);
     if(obj){sceneName.style.setProperty('--object-color',obj.color);target.firstElementChild.textContent=objectName(obj);}
     for(const id of state.hidden)if(!objects.some(o=>o.id===id))state.hidden.delete(id);
     dirty=true;
@@ -229,7 +214,7 @@ export function mountScience(root, state, language, options) {
     kind.value=prev;
     query('direction').replaceChildren(new Option(tr('inward'),-1),new Option(tr('outward'),1));
     query('direction').value=lastDirection;
-    gestureState(gesture);status(camStatus,camMessage); specFields(); updateMenu();
+    status(camStatus,camMessage); specFields(); updateMenu();
   }
   function select(id,ray=pendingPick) {
     const object=objects.find(item=>item.id===id);
@@ -270,12 +255,6 @@ export function mountScience(root, state, language, options) {
       state.playing=true;return next;
     }catch(err){feedback(err);}
   }
-  function gestureState(next){
-    gesture=next;
-    const output=find('[data-gesture-state]');
-    output.dataset.gestureState=next;output.textContent=tr(next);
-    output.hidden=!['tracking','active','lost'].includes(camStatus);
-  }
   function stopPendingSolve(){
     cancelAnimationFrame(solveFrame);solveFrame=0;solving=false;
   }
@@ -309,24 +288,7 @@ export function mountScience(root, state, language, options) {
     }
     solveFrame=requestAnimationFrame(()=>{solveFrame=requestAnimationFrame(integrate);});
   }
-  function gestureCommand(key){
-    if(key==='tools'){drawer.hidden=!drawer.hidden;return;}
-    if(key==='nextKind'){
-      kind.selectedIndex=(kind.selectedIndex+1)%kind.options.length;kind.dispatchEvent(new Event('change'));
-      tools.querySelector('[data-hand-command=run]').textContent=tr('run')+' · '+title(kind.value);
-      return;
-    }
-    drawer.hidden=true;
-    if(key==='run'){form.requestSubmit();return;}
-    if(key==='cycleView'){
-      const modes=['optical','coordinate','compare'];setView(modes[(modes.indexOf(state.view)+1)%3]);return;
-    }
-    if(key==='toggleObject'){find('[data-visible]').click();return;}
-    if(key==='togglePaths'){if(optical())setView('coordinate');find('[data-paths]').click();return;}
-    ctrl(key)?.click();
-  }
-  tools.addEventListener('click',event=>{const btn=event.target.closest('[data-hand-command]');if(btn)gestureCommand(btn.dataset.handCommand);},listeners);
-  window.addEventListener('keydown',event=>{if(event.key==='Escape'){drawer.hidden=true;if(dragMode)cancelEdit();options.releaseHands?.();}},listeners);
+  window.addEventListener('keydown',event=>{if(event.key==='Escape' && dragMode)cancelEdit();},listeners);
   function show(next) {
     state.open=open=next;
     root.querySelector('.bh-observation').classList.toggle('bh-with-science',open);
@@ -503,11 +465,11 @@ export function mountScience(root, state, language, options) {
     const coordinate=state.view==='coordinate' || (state.view==='compare' && (offsetX?px>=offsetX:py>=offsetY));
     return {coordinate,x:px-(coordinate?offsetX:0),y:py-(coordinate?offsetY:0)};
   }
-  function hitAt(p){
+  function hitAt(p, pointerEditing=false){
     if(p.x<0 || p.y<0 || p.x>=frameCamera.width || p.y>=frameCamera.height)return null;
     if(p.coordinate){
-      const id=layer.pick(p.x,p.y);
-      return id?{id:dragMode && id===state.selected?'launch':id,ray:null}:null;
+      const id=layer.pick(p.x,p.y,pointerEditing);
+      return id?{id:pointerEditing && dragMode && id===state.selected?'launch':id,ray:null}:null;
     }
     const t=optical()?observer?.time:linkedTime;
     if(frameCamera.diagnosticMode!==0 || !atlas || !Number.isFinite(t))return null;
@@ -523,12 +485,10 @@ export function mountScience(root, state, language, options) {
   function handFeedback(phase,object){
     const output=find('.bh-pinch-status');
     output.hidden=!phase;
-    output.dataset.handTarget=object ?? '';output.dataset.handPhase=phase ?? '';
     if(!phase)return;
-    const held={empty:'heldEmpty',object:'heldObject',timeline:'heldTimeline',launch:'heldLaunch',velocity:'heldVelocity',control:'heldControl',play:'heldPlay'};
+    const held={empty:'heldEmpty',object:'heldObject',timeline:'heldTimeline',launch:'heldLaunch',play:'heldPlay'};
     const item=phase==='object' && objects.find(o=>o.id===object);
-    const name=item?objectName(item):['control','aim-control'].includes(phase)?tr(object):'';
-    const message=tr(held[phase] ?? phase)+(name?' · '+name:'');
+    const message=tr(held[phase] ?? phase)+(item?' · '+objectName(item):'');
     if(output.textContent!==message)output.textContent=message;
   }
   translate();
@@ -538,9 +498,9 @@ export function mountScience(root, state, language, options) {
   updateMenu();show(open);
   return {
     translate, status, toggle(){ show(!open); },compare(){setView(state.view==='compare'?modeBeforeCompare:'compare');}, slider, select, scrub,
-    handFeedback,gestureState,gestureCommand,
+    handFeedback,
     pick(x,y){
-      const hit=frameCamera && hitAt(cursorPoint(x,y));
+      const hit=frameCamera && hitAt(cursorPoint(x,y),true);
       pendingPick=hit?.ray ?? null;
       return hit?.id ?? null;
     },
