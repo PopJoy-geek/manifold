@@ -15,20 +15,20 @@ export function preset(id,m) {
   return settings[id] ?? {};
 }
 let runRevision=0;
-export function compute(spec, previousRuntime) {
+export function compute(spec, previousRuntime, { nativeChart = false, maxSteps } = {}) {
   const start = performance.now(), model = previousRuntime?.parameters.m === spec.m ? previousRuntime : unwrap(schwarzschildRuntime(spec.m));
   const rt = model.inChart(advanced(spec.experiment) ? 'ingoing-ef' : 'static');
   const initial = [spec.t, spec.r, spec.experiment === 'particle' ? Math.PI / 2 : spec.theta, spec.phi];
   const lines = advanced(spec.experiment) ? [blackHoleExperiment(rt,spec)] : spec.experiment === 'clocks' ?
     [staticClock(rt, 'A', spec.r, spec.duration, initial), staticClock(rt, 'B', spec.rB, spec.duration, initial)] :
-    [exteriorTrajectory(rt, { ...spec, role: spec.experiment, initial })];
+    [exteriorTrajectory(rt, { ...spec, role: spec.experiment, initial, maxSteps })];
   if (lines.length === 2) lines[1].color = '#ffca7c';
   const history=Object.fromEntries(lines.map(l=>[l.id,l]));
   const state={ spec:{...spec},runtime:rt,modelRevision:rt.modelRevision,runRevision:++runRevision,chartId:rt.chartId,
     history,emissions:0,chartViews:new Map([[rt.chartId,history]]),worldlinesById:history,
     selectedWorldlineId:lines[0].id,selectedEvent:sampleRefs(lines[0])[0],elapsedMs:performance.now()-start,
     axisLabels:[rt.chartId==='static'?'t':'v','r','θ (rad)','φ (rad)'] };
-  if (['horizon','photon','bending'].includes(spec.experiment) && state.selectedEvent.sample.event.q[1]>=2.2*spec.m) switchChart(state,'static');
+  if (!nativeChart && ['horizon','photon','bending'].includes(spec.experiment) && state.selectedEvent.sample.event.q[1]>=2.2*spec.m) switchChart(state,'static');
   return state;
 }
 
