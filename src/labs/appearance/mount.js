@@ -1,0 +1,82 @@
+import './style.css';
+import { shadowAngle } from './optics.js';
+import { startRenderer } from './renderer.js';
+
+const cameraDefaults={inclination:79,azimuth:.24,distance:42,field:32};
+export const createSession=()=>({...cameraDefaults,inner:6,outer:19,mode:0,orbit:false,paused:false,time:0,overlay:false});
+const words={
+  zh:{back:'返回时空实验室',title:'史瓦西黑洞',hint:'拖动环绕 · 滚轮缩放',inclination:'观测倾角',distance:'相机距离',field:'垂直视场',inner:'盘内缘',outer:'盘外缘',mode:'成像模式',modes:['光学外观','星空与阴影','吸积盘像阶'],overlay:'科学标注',orbit:'自动环绕',play:'继续动画',pause:'暂停动画',reset:'复位相机',busy:'正在计算光线路径…',error:'无法显示光学图像。请启用 WebGL 2 硬件加速后重新加载。',horizon:'事件视界',photon:'光子球',isco:'最内稳定圆轨道',mass:'中心质量',shadow:'阴影角半径',note:'光线被捕获形成阴影。临界光线在光子球附近绕行，把盘面压缩成窄弧。',order:'蓝灰为直接像，橙色为第二次穿盘，薄荷绿为更高阶像。',cam:'相机',disk:'吸积盘'},
+  en:{back:'Spacetime lab',title:'Schwarzschild black hole',hint:'Drag to orbit · Scroll to zoom',inclination:'Inclination',distance:'Camera radius',field:'Vertical field',inner:'Inner edge',outer:'Outer edge',mode:'Imaging mode',modes:['Optical appearance','Lensed sky & shadow','Disk image order'],overlay:'Scientific overlay',orbit:'Auto orbit',play:'Resume motion',pause:'Pause motion',reset:'Reset camera',busy:'Computing light paths…',error:'Optical image unavailable. Enable WebGL 2 hardware acceleration and reload.',horizon:'Event horizon',photon:'Photon sphere',isco:'Innermost stable orbit',mass:'Central mass',shadow:'Shadow angular radius',note:'Captured rays form the shadow. Near the photon sphere, winding light paths compress disk images into narrow arcs.',order:'Slate marks the direct image, amber the second disk crossing, mint the higher orders.',cam:'Camera',disk:'Accretion disk'}
+};
+const ranges=[['inclination',2,86,1,'°'],['distance',34,80,1,' M'],['field',17,62,1,'°'],['inner',6,13,.5,' M'],['outer',15,30,.5,' M']];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+export function mount(root,{session:s,language}) {
+  let lang=language.get(),status='busy', observerRadius=s.distance;
+  const abort=new AbortController(), options={signal:abort.signal};
+  const label=key=>'<span data-text="'+key+'"></span>';
+  const button=key=>'<button type="button" data-action="'+key+'"></button>';
+  const range=([key,min,max,step,unit])=>`<label class="bh-range">${label(key)}<output for="bh-${key}"></output><input id="bh-${key}" data-field="${key}" type="range" min="${min}" max="${max}" step="${step}" data-unit="${unit}"></label>`;
+  root.innerHTML=`<main class="bh-lab"><header class="bh-header"><b>MANIFOLD</b><span class="bh-divider">/</span><span class="bh-section">Schwarzschild</span><nav><a href="#/spacetime/schwarzschild">← ${label('back')}</a>${button('lang')}</nav></header>
+  <section class="bh-field"><canvas tabindex="0"></canvas><div class="bh-title"><h1>${label('title')}</h1><span>G = c = 1 &nbsp; · &nbsp; a = 0</span></div><div class="bh-corner">${button('overlay')}</div>
+  <aside class="bh-overlay" hidden><dl></dl><p>${label('note')}</p></aside><div class="bh-status" role="status"></div>
+  <footer class="bh-caption"><span>${label('hint')}</span><span class="bh-order" hidden>${label('order')}</span></footer></section>
+  <section class="bh-controls"><fieldset><legend>${label('cam')}</legend>${ranges.slice(0,3).map(range).join('')}</fieldset><fieldset><legend>${label('disk')}</legend>${ranges.slice(3).map(range).join('')}</fieldset>
+  <div class="bh-tools"><label>${label('mode')}<select data-mode></select></label><div>${['pause','orbit','reset'].map(button).join('')}</div></div></section></main>`;
+  const find=sel=>root.querySelector(sel),canvas=find('canvas');
+  const inputs=[...root.querySelectorAll('[data-field]')];
+  function values() {
+    const w=words[lang];
+    for(const input of inputs){
+      const val=s[input.dataset.field]; input.value=val; input.previousElementSibling.value=Number(val.toFixed(1))+input.dataset.unit;
+    }
+    find('[data-mode]').value=s.mode;
+    for(const key of ['pause','orbit','overlay']){
+      const active=s[{pause:'paused',orbit:'orbit',overlay:'overlay'}[key]];
+      const btn=find('[data-action="'+key+'"]');btn.setAttribute('aria-pressed',String(active));btn.textContent=w[key==='pause'&&active?'play':key];
+    }
+    find('.bh-overlay').hidden=!s.overlay;
+    if(s.overlay){
+      const shadow=shadowAngle(observerRadius)*180/Math.PI;
+      const entries=[[w.mass,'M = 1'],[w.horizon,'r = 2M'],[w.photon,'r = 3M'],[w.isco,'r = 6M'],[w.shadow,shadow.toFixed(2)+'°'],[w.distance,observerRadius+' M'],[w.inclination,s.inclination.toFixed(0)+'°'],[w.mode,w.modes[s.mode]]];
+      find('dl').innerHTML=entries.map(([key,v])=>'<dt>'+key+'</dt><dd>'+v+'</dd>').join('');
+    }
+    find('.bh-order').hidden=s.mode!==2;
+    find('.bh-status').hidden=status==='ready'; find('.bh-status').textContent=w[status]||'';
+  }
+  function translate(){
+    const w=words[lang]; document.title=w.title+' · MANIFOLD';
+    root.querySelectorAll('[data-text]').forEach(el=>{el.textContent=w[el.dataset.text];});
+    find('[data-mode]').innerHTML=w.modes.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('');
+    find('[data-action="lang"]').textContent=lang==='zh'?'English':'中文';
+    find('[data-action="reset"]').textContent=w.reset;canvas.setAttribute('aria-label',w.title+' · '+w.hint);
+    values();
+  }
+  translate();
+  for(const input of inputs) input.addEventListener('input',()=>{s[input.dataset.field]=Number(input.value);values();},options);
+  find('[data-mode]').addEventListener('change',e=>{s.mode=Number(e.target.value);values();},options);
+  root.addEventListener('click',e=>{
+    const key=e.target.closest('[data-action]')?.dataset.action;
+    if(!key) return;
+    if(key==='lang'){lang=lang==='en'?'zh':'en';language.set(lang);translate();return;}
+    if(key==='reset'){Object.assign(s,cameraDefaults);s.orbit=false;}
+    if(key==='pause')s.paused=!s.paused;
+    if(key==='orbit')s.orbit=!s.orbit;
+    if(key==='overlay')s.overlay=!s.overlay;
+    values();
+  },options);
+  let point=null;
+  canvas.addEventListener('pointerdown',e=>{if(point)return; point=[e.clientX,e.clientY,e.pointerId];canvas.setPointerCapture(e.pointerId);},options);
+  canvas.addEventListener('pointermove',e=>{
+    if(point?.[2]!==e.pointerId)return;
+    s.azimuth-=(e.clientX-point[0])*.007;
+    s.inclination=clamp(s.inclination+(e.clientY-point[1])*.22,2,86);
+    point=[e.clientX,e.clientY,e.pointerId];values();
+  },options);
+  canvas.addEventListener('lostpointercapture',()=>{point=null;},options);
+  canvas.addEventListener('wheel',e=>{e.preventDefault();s.field=clamp(s.field+Math.sign(e.deltaY)*2,17,62);values();},{...options,passive:false});
+  let cleanup;
+  try {cleanup=startRenderer(canvas,s,(next,radius)=>{status=next;if(radius)observerRadius=radius;values();});}
+  catch(error){console.error(error); status='error';values();}
+  return {dispose(){abort.abort();cleanup?.();}};
+}
