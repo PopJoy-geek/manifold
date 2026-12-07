@@ -63,7 +63,7 @@ export function mount(root,{session:s,language,devices,current}){
     <div class="kr-pane" data-pane="structure" hidden><canvas data-diagram hidden></canvas><b class="kr-pane-label">${labels('structure')}</b></div>
     <h1>${labels('title')}</h1><i class="kr-hand" hidden></i>
   </div>
-  <footer><span data-hint></span><output data-picked></output></footer></section><aside><h2>${labels('inspector')}</h2><a class="black-hole-link" href="#/spacetime/wormhole">虫洞 · Wormhole</a>
+  <footer><span data-hint></span><output data-picked></output></footer></section><aside><h2>${labels('inspector')}</h2><span><a class="black-hole-link" href="#/spacetime/wormhole">虫洞 · Wormhole</a> · <a class="black-hole-link" href="#/spacetime/cosmology">宇宙学 · Cosmology</a></span>
   <fieldset><legend>${labels('optics')}</legend>${range('chi','spin',-1,1,.01)}${btn('compare')}${range('m','mass',.5,5,.1)}
   ${range('inclination','inclination',3,89,1,'°')}${range('field','field',17,68,1,'°')}
   <label>${labels('mode')}<select name="mode">${opts(['image','order','captureMap','shiftMap','skyMap'])}</select></label>

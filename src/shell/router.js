@@ -6,6 +6,7 @@ export function resolveRoute(hash) {
   const match = /^#\/geometry\/([^/]+)$/.exec(hash);
   if (match && manifolds.has(match[1])) return { lab: 'geometry', model: match[1] };
   if (hash === '#/spacetime' || hash === '#/spacetime/minkowski') return { lab: 'spacetime', model: 'minkowski' };
+  if (hash === '#/spacetime/cosmology') return { lab: 'cosmology', model: 'flrw' };
   if (hash === '#/spacetime/wormhole') return { lab: 'wormhole', model: 'morris-thorne' };
   if (hash === '#/spacetime/white-hole') return { lab: 'whitehole', model: 'schwarzschild-extension' };
   if (hash === '#/spacetime/kerr') return { lab: 'kerr', model: 'kerr' };

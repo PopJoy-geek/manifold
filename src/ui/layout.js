@@ -41,7 +41,7 @@ export function mountLayout(root) {
         <section class="tool-section">
           <div class="section-heading"><h2>Manifold</h2><span class="active-tag">ACTIVE</span></div>
           <label class="number-label">Select manifold<select name="manifold" data-manifold-select><option value="sphere">Sphere</option><option value="plane">Euclidean Plane</option><option value="cylinder">Cylinder</option><option value="saddle">Saddle</option><option value="torus">Torus</option></select></label>
-          <div class="geometry-card"><span class="geometry-icon">${sphereIcon}</span><div><strong data-manifold-name>2-sphere</strong><span data-manifold-description>Round sphere · S²</span></div><span class="selection-dot" aria-hidden="true"></span></div>
+          <a class="black-hole-link" href="#/spacetime/cosmology">宇宙学 · Cosmology</a> <div class="geometry-card"><span class="geometry-icon">${sphereIcon}</span><div><strong data-manifold-name>2-sphere</strong><span data-manifold-description>Round sphere · S²</span></div><span class="selection-dot" aria-hidden="true"></span></div>
           <div class="property" data-radius-control><label for="radius">Radius <i>R</i></label><span class="fixed-tag" data-radius-range>0.5–2.5</span></div>
           <div class="fixed-value" data-radius-control><input id="radius" name="radius" type="number" min="0.5" max="2.5" step="any" aria-describedby="radius-help" value="1" /><span>unit</span></div>
           <p class="field-help" data-radius-control id="radius-help">Edit R with the input. Two-hand gestures zoom the camera; they do not change geometry.</p><span data-sphere-controls>${helpButton("sphere", "球面与半径说明")}</span>

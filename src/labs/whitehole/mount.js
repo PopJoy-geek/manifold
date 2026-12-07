@@ -64,7 +64,7 @@ export function mount(root,{session:s,language,current}) {
   <div class="wh-legend"><span>${word('futureH')}</span><span>${word('pastH')}</span><span>${word('singularity')}</span></div>
   <div class="wh-tools"><span>${word('pick')}</span><div><button data-action="minus" aria-label="Zoom out">−</button><button data-action="plus" aria-label="Zoom in">+</button>${button('reset')}</div></div>
   <div class="wh-time"><div><span>${word('timeline')}</span><output data-time></output></div><input name="fraction" type="range" min="0" max="1" step=".001" aria-label="Timeline">${button('play')}</div></section>
-  <aside><h2>${word('controls')}</h2>${select('mode','experiment',['compare','light','particle','causal'])}<p data-description></p>
+  <aside><a class="black-hole-link" href="#/spacetime/cosmology">宇宙学 · Cosmology</a><h2>${word('controls')}</h2>${select('mode','experiment',['compare','light','particle','causal'])}<p data-description></p>
   <label>${word('mass')}<input name="m" type="number" min=".25" max="10" step=".25"></label>
   <section data-launch><h3>${word('launch')}</h3>${select('preset','preset',['I','II','III','IV'])}
   <div class="wh-pair"><label>T<input name="T" type="number" step="any"></label><label>X<input name="X" type="number" step="any"></label></div>

@@ -26,7 +26,7 @@ export function mount(root,{session:s,language,devices,current}) {
   <div class="bh-science-caption" hidden></div><footer class="bh-caption"><span>${label('hint')}</span><span class="bh-order" hidden>${label('order')}</span></footer></section><div class="bh-timeline" hidden></div></div>
   <aside class="bh-science" hidden></aside></div><div class="bh-hand-cursor" hidden aria-hidden="true"></div>
   <section class="bh-controls"><fieldset><legend>${label('cam')}</legend>${ranges.slice(0,3).map(range).join('')}</fieldset><fieldset><legend>${label('disk')}</legend>${ranges.slice(3).map(range).join('')}</fieldset>
-  <div class="bh-tools"><a class="black-hole-link" href="#/spacetime/wormhole">虫洞 · Wormhole</a><label>${label('mode')}<select data-mode></select></label><div>${['pause','orbit','reset'].map(button).join('')}</div></div></section></main>`;
+  <div class="bh-tools"><span><a class="black-hole-link" href="#/spacetime/wormhole">虫洞 · Wormhole</a> · <a class="black-hole-link" href="#/spacetime/cosmology">宇宙学 · Cosmology</a></span><label>${label('mode')}<select data-mode></select></label><div>${['pause','orbit','reset'].map(button).join('')}</div></div></section></main>`;
   const find=sel=>root.querySelector(sel),canvas=find('canvas');
   const inputs=[...root.querySelectorAll('[data-field]')];
   function values() {
