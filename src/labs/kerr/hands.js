@@ -11,7 +11,7 @@ export function bindHands({video,devices,busy,orbit,aim,select,status}){
       const [p]=recognizer.recognize(result,time,aspect);
       if(!p){prior=anchor=null;held=false;aim(null);return;}
       if(p.openPalm){
-        if(prior?.id===p.id)orbit(p.palm.x-prior.palm.x,p.palm.y-prior.palm.y);
+        if(prior?.id===p.id)orbit(p.palm.x-prior.palm.x,p.palm.y-prior.palm.y,p.palm,prior.palm);
         prior=p;anchor=null;held=false;aim(null);return;
       }
       prior=null;

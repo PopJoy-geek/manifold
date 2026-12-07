@@ -9,6 +9,7 @@ export const createSession=()=>({m:1,chi:.7,inclination:72,azimuth:.24,field:38,
   kind:'prograde',subject:'photon',pixel:[.55,.05],fraction:0});
 const words={
   title:['克尔黑洞','Kerr black hole'],optical:['光学观测','Optical image'],structure:['坐标结构与轨迹','Structure & orbits'],
+  dual:['双视图对照','Compare views'],dualHint:['点击光学图中的光线，在坐标图中查看它的路径。','Select a ray in the optical image to trace its path in the coordinate diagram.'],
   optics:['观测设置','Observation'],spin:['自旋 χ','Spin χ'],mass:['质量 M','Mass M'],inclination:['相机倾角','Camera inclination'],field:['垂直视场','Vertical field'],
   compare:['对照 χ = 0','Compare χ = 0'],backspin:['恢复自旋','Restore spin'],
   disk:['显示吸积盘','Show accretion disk'],retro:['逆行吸积盘','Retrograde disk'],inner:['内缘偏移（从 ISCO 起）','Inner offset from ISCO'],
@@ -50,8 +51,12 @@ export function mount(root,{session:s,language,devices,current}){
   const check=(key,label)=>'<label class="kr-check"><input type="checkbox" name="'+key+'">'+labels(label)+'</label>';
   const opts=keys=>keys.map(k=>'<option value="'+k+'" data-word="'+k+'"></option>').join('');
   root.innerHTML=`<main class="kr"><header><b>MANIFOLD</b><a href="#/spacetime/schwarzschild/appearance">Schwarzschild</a><button data-action="lang"></button></header>
-  <div class="kr-layout"><section class="kr-stage"><div class="kr-tabs">${btn('optical')}${btn('structure')}</div>
-  <div class="kr-frame"><canvas data-optical></canvas><canvas data-diagram hidden></canvas><h1>${labels('title')}</h1><i class="kr-target" hidden></i><i class="kr-hand" hidden></i><output data-error></output></div>
+  <div class="kr-layout"><section class="kr-stage"><div class="kr-tabs">${btn('optical')}${btn('structure')}${btn('dual')}</div>
+  <div class="kr-frame">
+    <div class="kr-pane" data-pane="optical"><canvas data-optical></canvas><i class="kr-target" hidden></i><b class="kr-pane-label">${labels('optical')}</b><output data-error></output></div>
+    <div class="kr-pane" data-pane="structure" hidden><canvas data-diagram hidden></canvas><b class="kr-pane-label">${labels('structure')}</b></div>
+    <h1>${labels('title')}</h1><i class="kr-hand" hidden></i>
+  </div>
   <footer><span data-hint></span><output data-picked></output></footer></section><aside><h2>${labels('inspector')}</h2>
   <fieldset><legend>${labels('optics')}</legend>${range('chi','spin',-1,1,.01)}${btn('compare')}${range('m','mass',.5,5,.1)}
   ${range('inclination','inclination',3,89,1,'°')}${range('field','field',17,68,1,'°')}
@@ -95,11 +100,11 @@ export function mount(root,{session:s,language,devices,current}){
       else el.value=s[k];
       const out=get('[data-value="'+k+'"]');if(out)out.textContent=number(s[k])+el.dataset.unit;
     }
-    const optical=s.view==='optical';
-    canvas.hidden=!optical;map.hidden=optical;
-    get('[data-action=optical]').setAttribute('aria-pressed',optical);
-    get('[data-action=structure]').setAttribute('aria-pressed',!optical);
-    get('[data-hint]').textContent=translate(optical?'hint':'structHint');
+    frame.dataset.view=s.view;
+    canvas.parentElement.hidden=canvas.hidden=s.view==='structure';
+    map.parentElement.hidden=map.hidden=s.view==='optical';
+    for(const key of ['optical','structure','dual'])get('[data-action='+key+']').setAttribute('aria-pressed',String(s.view===key));
+    get('[data-hint]').textContent=translate({optical:'hint',structure:'structHint',dual:'dualHint'}[s.view]);
     const b=boundaries(s.m,s.chi,s.latitude*Math.PI/180),a=s.m*s.chi;
     const omega=geometry(s.m*s.radius,s.latitude*Math.PI/180,s.m,a).omega;
     get('[data-params]').textContent=rows({M:s.m,a,χ:s.chi,'r₊':b.plus,'r₋':b.minus,'rₑᵣgₒ(θ)':b.ergo,'ω(r,θ)':omega,'ΩH':b.omegaH,
@@ -118,7 +123,7 @@ export function mount(root,{session:s,language,devices,current}){
   function details(){
     const surfaceR={outerH:boundaries(s.m,s.chi,0).plus,innerH:boundaries(s.m,s.chi,0).minus,staticLimit:2*s.m,ring:0,probe:s.radius*s.m};
     const picked=get('[data-picked]');
-    if(pickedSurface && s.view==='structure')picked.textContent=translate(pickedSurface)+' · r = '+number(surfaceR[pickedSurface]);
+    if(pickedSurface && !map.hidden)picked.textContent=translate(pickedSurface)+' · r = '+number(surfaceR[pickedSurface]);
     else picked.textContent=path?translate(path.reason)+(path.shift?' · g = '+number(path.shift):''):'';
     get('[data-detail-title]').textContent=translate(s.subject==='orbit'?'orbitData':'photon');
     get('[data-detail]').textContent=path?translate(path.reason)+'\n'+rows({E:path.E,Lz:path.L,Q:path.Q,...(path.axisPasses?{[language.get()==='en'?'Axis passages':'穿越极轴次数']:path.axisPasses}:{}),
@@ -130,14 +135,14 @@ export function mount(root,{session:s,language,devices,current}){
   }
   function draw(){
     paint=0;
-    const marker=get('.kr-target');marker.hidden=s.view!=='optical' || s.subject!=='photon';
-    if(!marker.hidden){marker.style.left=(50+s.pixel[0]*50*frame.clientHeight/frame.clientWidth)+'%';marker.style.top=(50-s.pixel[1]*50)+'%';}
-    if(s.view==='structure')picks=diagram(map,s,path,idx());
+    const marker=get('.kr-target');marker.hidden=canvas.hidden || s.subject!=='photon';
+    if(!marker.hidden){marker.style.left=(50+s.pixel[0]*50*canvas.clientHeight/canvas.clientWidth)+'%';marker.style.top=(50-s.pixel[1]*50)+'%';}
+    if(!map.hidden)picks=diagram(map,s,path,idx());
   }
   function schedule(){if(!paint)paint=requestAnimationFrame(draw);}
   function updateCamera(){renderer?.update();if(s.subject==='photon')request('photon');schedule();}
-  function orbit(dx,dy){
-    if(s.view==='structure'){
+  function orbit(dx,dy,pane){
+    if(pane===map){
       s.diagramAzimuth=(s.diagramAzimuth??s.azimuth)-dx*5;
       s.diagramInclination=clamp((s.diagramInclination??s.inclination)+dy*100,3,89);schedule();return;
     }
@@ -150,11 +155,22 @@ export function mount(root,{session:s,language,devices,current}){
     lastTime=now;if(s.fraction===1)stopPlay();else play=requestAnimationFrame(playback);
     sample();schedule();
   }
-  function choose(x,y){
+  function paneAt(clientX,clientY){
+    for(const pane of [canvas,map]){
+      if(pane.hidden)continue;
+      const r=pane.getBoundingClientRect();
+      if(clientX>=r.left && clientX<r.right && clientY>=r.top && clientY<r.bottom)return pane;
+    }
+    return null;
+  }
+  function choose(pane,clientX,clientY){
+    if(!pane)return;
+    const rect=pane.getBoundingClientRect();
+    const x=(clientX-rect.left)/rect.width,y=(clientY-rect.top)/rect.height;
     stopPlay();
     pickedSurface=null;
-    if(s.view==='optical'){
-      s.pixel=[(2*x-1)*frame.clientWidth/frame.clientHeight,1-2*y];s.subject='photon';s.fraction=0;request('photon');
+    if(pane===canvas){
+      s.pixel=[(2*x-1)*rect.width/rect.height,1-2*y];s.subject='photon';s.fraction=0;request('photon');
     }else{
       const hit=picks.reduce((best,p)=>{const d=Math.hypot(x*map.clientWidth-p.x,y*map.clientHeight-p.y);return d<best.d?{...p,d}:best;},{d:15});
       if(hit.key && hit.sample==null)pickedSurface=hit.key;
@@ -163,23 +179,33 @@ export function mount(root,{session:s,language,devices,current}){
     }
     details();schedule();
   }
-  const hands=bindHands({video:get('video'),devices,busy:()=>nativePointers.size>0 || document.hidden,orbit,select:choose,
+  const hands=bindHands({video:get('video'),devices,busy:()=>nativePointers.size>0 || document.hidden,
+    orbit(dx,dy,p,prior){
+      const r=frame.getBoundingClientRect(),at=point=>paneAt(r.left+point.x*r.width,r.top+point.y*r.height);
+      const pane=at(p);
+      if(pane && at(prior)===pane)orbit(dx*r.width/pane.clientWidth,dy*r.height/pane.clientHeight,pane);
+    },
+    select(x,y){
+      const r=frame.getBoundingClientRect(),cx=r.left+x*r.width,cy=r.top+y*r.height;
+      choose(paneAt(cx,cy),cx,cy);
+    },
     aim(p){const el=get('.kr-hand');el.hidden=!p;if(p){el.style.left=p.x*100+'%';el.style.top=p.y*100+'%';}},
     status(code,message){camCode=code;camMessage=message;get('[data-camera]').textContent=code==='error'?message:translate(code);}});
-  function view(key){pickedSurface=null;s.view=key;sync();if(key==='optical')renderer?.update();}
+  function view(key){pickedSurface=null;s.view=key;sync();if(!canvas.hidden)renderer?.update();}
+  function showTrajectory(){if(s.view!=='dual')view('structure');else sync();}
   root.addEventListener('click',e=>{
     const key=e.target.closest('[data-action]')?.dataset.action;
     if(key==='lang'){language.set(language.get()==='en'?'zh':'en');sync();}
-    if(key==='optical'||key==='structure')view(key);
+    if(['optical','structure','dual'].includes(key))view(key);
     if(key==='compare'){if(s.chi!==0){previousSpin=s.chi;s.chi=0;}else s.chi=previousSpin;changed('chi');}
-    if(key==='run'||key==='rayPath'){stopPlay();s.subject=key==='run'?'orbit':'photon';s.fraction=0;request(s.subject);view('structure');}
+    if(key==='run'||key==='rayPath'){stopPlay();s.subject=key==='run'?'orbit':'photon';s.fraction=0;request(s.subject);showTrajectory();}
     if(key==='start')hands.start();if(key==='stop')hands.stop();
-    if(key==='play' && path){if(play)stopPlay();else{if(s.fraction===1)s.fraction=0;view('structure');play=requestAnimationFrame(playback);}sample();}
+    if(key==='play' && path){if(play)stopPlay();else{if(s.fraction===1)s.fraction=0;showTrajectory();play=requestAnimationFrame(playback);}sample();}
   },listeners);
   function changed(k){
     if(k==='inclination')s.diagramInclination=s.inclination;
     if(k==='fraction'){stopPlay();sample();schedule();return;}
-    if(k==='kind'){stopPlay();s.subject='orbit';s.fraction=0;view('structure');}
+    if(k==='kind'){stopPlay();s.subject='orbit';s.fraction=0;showTrajectory();}
     if(['radius','latitude','m','chi'].includes(k) && get('details').open)request('metric');
     if(['m','chi','kind'].includes(k) || (s.subject==='orbit'?k==='radius':['field','inclination','offset','outer','disk','retro'].includes(k)))request(s.subject);
     sync();
@@ -191,20 +217,20 @@ export function mount(root,{session:s,language,devices,current}){
   root.addEventListener('pointerdown',e=>{nativePointers.add(e.pointerId);hands.clear();},{...listeners,capture:true});
   for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>nativePointers.delete(e.pointerId),listeners);
   window.addEventListener('blur',()=>{nativePointers.clear();mouse=null;hands.clear();},listeners);
-  frame.addEventListener('pointerdown',e=>{if(mouse || e.button!==0)return;hands.clear();mouse={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,drag:false};frame.setPointerCapture(e.pointerId);},listeners);
+  frame.addEventListener('pointerdown',e=>{const pane=paneAt(e.clientX,e.clientY);if(!pane || mouse || e.button!==0)return;hands.clear();mouse={pane,id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,drag:false};frame.setPointerCapture(e.pointerId);},listeners);
   frame.addEventListener('pointermove',e=>{if(mouse?.id!==e.pointerId)return;
     mouse.drag||=Math.hypot(e.clientX-mouse.startX,e.clientY-mouse.startY)>3;
-    if(mouse.drag)orbit((e.clientX-mouse.x)/frame.clientWidth,(e.clientY-mouse.y)/frame.clientHeight);
+    if(mouse.drag)orbit((e.clientX-mouse.x)/mouse.pane.clientWidth,(e.clientY-mouse.y)/mouse.pane.clientHeight,mouse.pane);
     mouse.x=e.clientX;mouse.y=e.clientY;},listeners);
-  frame.addEventListener('pointerup',e=>{if(mouse?.id!==e.pointerId)return;const r=frame.getBoundingClientRect();
-    if(!mouse.drag)choose((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);mouse=null;},listeners);
+  frame.addEventListener('pointerup',e=>{if(mouse?.id!==e.pointerId)return;
+    if(!mouse.drag && paneAt(e.clientX,e.clientY)===mouse.pane)choose(mouse.pane,e.clientX,e.clientY);mouse=null;},listeners);
   frame.addEventListener('lostpointercapture',()=>{mouse=null;},listeners);
   frame.addEventListener('wheel',e=>{e.preventDefault();s.field=clamp(s.field+Math.sign(e.deltaY)*2,17,68);changed('field');},{...listeners,passive:false});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){hands.stop();stopPlay();}},listeners);
   window.addEventListener('pagehide',()=>hands.stop(),listeners);
   try{renderer=opticalRenderer(canvas,()=>s,(w,h)=>{canvas.dataset.ready=w+'x'+h;},err=>{get('[data-error]').textContent=err;});}
   catch(err){get('[data-error]').textContent=err.message;}
-  const resize=new ResizeObserver(()=>{renderer?.update();schedule();});resize.observe(frame);
+  const resize=new ResizeObserver(()=>{renderer?.update();schedule();});resize.observe(canvas.parentElement);resize.observe(map.parentElement);
   request(s.subject);sync();
   return {dispose(){abort.abort();hands.stop();stopPlay();cancelAnimationFrame(paint);clearTimeout(timer);resize.disconnect();worker.terminate();renderer?.dispose();}};
 }

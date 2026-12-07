@@ -124,7 +124,24 @@ try{
     return hit && hit.order>=2;
   }).length;
   assert.ok(confirmedHigher>0);
-  await change('mode','image');await act('compare').click();assert.equal(await $('[name=chi]').inputValue(),'0');
+  await change('mode','image');
+  await act('dual').click();await settled();
+  const coordinate=$('[data-diagram]'),left=await opt.boundingBox(),right=await coordinate.boundingBox();
+  assert.ok(left.x+left.width<=right.x+1 && Math.abs(left.y-right.y)<1);
+  // A real click is interpreted in the optical pane's own image plane.
+  const cx=Math.floor(left.x+.72*left.width),cy=Math.floor(left.y+.43*left.height);
+  const expected=cameraRay({chi:.7,inclination:72},(2*(cx-left.x)-left.width)/left.height,1-2*(cy-left.y)/left.height);
+  await page.mouse.click(cx,cy);
+  await page.waitForFunction(L=>{
+    const line=document.querySelector('[data-detail]').textContent.match(/Lz\s+([^\s]+)/);
+    return line && Math.abs(Number(line[1])-L)<.0001;
+  },expected.L);
+  await act('play').click();await page.waitForTimeout(250);await act('play').click();
+  assert.ok(Number(await $('[name=fraction]').inputValue())>0);
+  assert.equal(await act('dual').getAttribute('aria-pressed'),'true');
+  await shot('dual-desktop');
+  await act('optical').click();await settled();assert.equal(await coordinate.isVisible(),false);
+  await act('compare').click();assert.equal(await $('[name=chi]').inputValue(),'0');
   await act('compare').click();await settled();
   await opt.click({position:{x:Math.round((await opt.boundingBox()).width*.7),y:190}});
   await $('[data-detail]').filter({hasText:'Lz'}).waitFor();
@@ -186,6 +203,12 @@ try{
   const box=await opt.boundingBox();await $('.kr aside').evaluate(el=>el.scrollTop=el.scrollHeight);
   assert.deepEqual(await opt.boundingBox(),box);assert.ok(box.height>180);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await shot('mobile');assert.deepEqual(errors,[]);
+  await shot('mobile');await act('dual').click();await settled();
+  const upper=await opt.boundingBox(),lower=await coordinate.boundingBox();
+  assert.ok(upper.y+upper.height<=lower.y+1 && Math.abs(upper.x-lower.x)<1);
+  assert.ok(upper.height>100 && lower.height>100);
+  await $('.kr aside').evaluate(el=>el.scrollTop=el.scrollHeight);
+  assert.deepEqual(await opt.boundingBox(),upper);assert.deepEqual(await coordinate.boundingBox(),lower);
+  await shot('dual-mobile');assert.deepEqual(errors,[]);
   console.log(JSON.stringify({chrome:browser.version(),renderer,first,perf,drawCostsMs:costs.filter(e=>e.w===costs[0].w).map(e=>e.ms),compared,shifts,higherPixels:higher.length,confirmedHigher},null,2));
 }finally{await browser.close();}
