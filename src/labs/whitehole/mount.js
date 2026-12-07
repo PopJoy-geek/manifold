@@ -1,10 +1,17 @@
 import { geometry, regionEvent } from '../../math/lorentzian/spacetimes/kruskal.js';
+import { viewPanes } from './cinematicModel.js';
 import { diagram, inks } from './diagram.js';
 import './style.css';
 
 const words={
   title:['白洞探索器','White Hole Explorer'],sub:['永恒史瓦西时空 · 最大解析延拓','Eternal Schwarzschild spacetime · Maximal extension'],
   penrose:['彭罗斯图','Penrose diagram'],kruskal:['克鲁斯卡尔图','Kruskal diagram'],both:['双图对照','Compare diagrams'],
+  cinematic:['宇宙视图','Cinematic view'],theory:['理论可视化 · 非观测图像','Theoretical visualization · Not an observational image'],
+  orbitHint:['拖动环绕 · 滚轮或双指缩放 · 点选亮点','Drag to orbit · Scroll or pinch to zoom · Select a marker'],
+  mathAlongside:['并排数学图','Companion diagram'],solo:['无','None'],overlay:['轨迹与视界','Tracks & horizon'],
+  freeEvent:['选中事件','Selected event'],visualHelp:['亮点使用数学图的同一事件，距中心的半径为 r，虚线标出 r = 2M。发光纹理随选中样本的半径变化，星光偏折采用示意近似。相同半径的不同事件可在此投影中重合。','Each marker uses the same event as the diagrams. Its distance from the center is r. The dashed outline marks r = 2M. Emission follows the selected sample radius; stellar bending is illustrative. Distinct events at equal radius can overlap in this projection.'],
+  outsideFrame:['视场外','Outside frame'],
+  sceneUnavailable:['宇宙背景渲染不可用','Cosmic background unavailable'],
   experiment:['实验','Experiment'],compare:['黑洞与白洞','Black hole vs white hole'],light:['光线传播','Light propagation'],
   particle:['粒子运动','Particle motion'],causal:['两个事件的因果关系','Causal relation of two events'],
   whyCompare:['珊瑚色粒子落入未来视界，金色粒子从过去视界逸出。两者具有相同质量参数与守恒能量。拖动时间轴可对照各自的固有时进度。','The coral particle falls through the future horizon. The gold particle emerges across the past horizon. Both runs share the mass and conserved energy. Scrub to compare their proper-time progress.'],
@@ -40,7 +47,7 @@ const words={
 const fmt=x=>Number.isFinite(x)?Number(x.toPrecision(6)).toString():'—';
 const vec=a=>'('+a.map(fmt).join(', ')+')';
 export const createSession=()=>({m:1,mode:'compare',view:'penrose',point:regionEvent('IV').slice(0,2),a:[-.65,.3],b:[0,.8],
-  speed:.55,direction:1,selected:'white',fraction:0,target:'a'});
+  speed:.55,direction:1,selected:'white',fraction:0,target:'a',overlay:true,camera:{}});
 export function mount(root,{session:s,language,current}) {
   const abort=new AbortController(), {signal}=abort, en=()=>language.get()==='en';
   const tr=k=>words[k]?.[en()?1:0]??k, word=k=>'<span data-w="'+k+'"></span>';
@@ -49,8 +56,10 @@ export function mount(root,{session:s,language,current}) {
   const select=(name,title,keys)=>'<label>'+word(title)+'<select name="'+name+'">'+options(keys)+'</select></label>';
   const panel=(type,title)=>'<section data-pane="'+type+'"><h2>'+title+'</h2><svg data-plot="'+type+'" role="img" aria-label="'+title+'"></svg></section>';
   root.innerHTML=`<main class="wh"><header><a href="#/geometry/sphere">MANIFOLD</a><nav><a href="#/spacetime/schwarzschild">Schwarzschild</a><a href="#/spacetime/kerr">Kerr</a><button data-action="lang"></button></nav></header>
-  <div class="wh-layout"><section class="wh-stage"><div class="wh-heading"><div><p>${word('sub')}</p><h1>${word('title')}</h1></div><div class="wh-tabs">${['penrose','kruskal','both'].map(button).join('')}</div></div>
-  <div class="wh-atlas">${panel('penrose','Penrose')}${panel('kruskal','Kruskal · T–X')}</div>
+  <div class="wh-layout"><section class="wh-stage"><div class="wh-heading"><div><p>${word('sub')}</p><h1>${word('title')}</h1></div><div class="wh-tabs">${['penrose','kruskal','both','cinematic'].map(button).join('')}</div></div>
+  <div class="wh-atlas">${panel('penrose','Penrose')}${panel('kruskal','Kruskal · T–X')}
+  <section data-pane="cinematic" hidden><h2>${word('theory')}</h2><svg class="wh-cinema-overlay" role="img" aria-label="Radial event projection"></svg><output data-cinema-caption></output><output data-cinema-error></output></section></div>
+  <div class="wh-cinema-tools" hidden>${select('companion','mathAlongside',['solo','penrose','kruskal'])}<label><input type="checkbox" name="overlay">${word('overlay')}</label></div>
   <div class="wh-legend"><span>${word('futureH')}</span><span>${word('pastH')}</span><span>${word('singularity')}</span></div>
   <div class="wh-tools"><span>${word('pick')}</span><div><button data-action="minus" aria-label="Zoom out">−</button><button data-action="plus" aria-label="Zoom in">+</button>${button('reset')}</div></div>
   <div class="wh-time"><div><span>${word('timeline')}</span><output data-time></output></div><input name="fraction" type="range" min="0" max="1" step=".001" aria-label="Timeline">${button('play')}</div></section>
@@ -63,11 +72,29 @@ export function mount(root,{session:s,language,current}) {
   <div role="status" data-message></div><h2>${word('investigator')}</h2><section><h3>${word('region')}</h3><strong data-region></strong><p data-region-help></p><pre data-event></pre><p>${word('units')} · ${word('eventHelp')}</p></section>
   <section data-world><h3>${word('curve')}</h3>${select('track','active',[])}<pre data-sample></pre><p>${word('trailHelp')}</p></section>
   <details data-curvature><summary>${word('tensor')}</summary><p>${word('metricHelp')}</p><pre data-tensor></pre></details>
-  <details open><summary>${word('guide')}</summary><p>${word('diagramNote')}</p><p>${word('penNote')}</p><p>${word('krNote')}</p><p>${word('scope')}</p></details></aside></div></main>`;
+  <details open><summary>${word('guide')}</summary><p>${word('diagramNote')}</p><p>${word('penNote')}</p><p>${word('krNote')}</p><p>${word('scope')}</p><p>${word('visualHelp')}</p></details></aside></div></main>`;
   const $=sel=>root.querySelector(sel), all=sel=>[...root.querySelectorAll(sel)], input=k=>$('[name="'+k+'"]');
   const out=(k,v)=>{$('[data-'+k+']').textContent=v;};
   let tracks=[], playing=0,start=0,follow=true, error='',jobs={},serial=0,interval,inspection,curvatureKey='',timer=0,lastRegion=null;
   const workers=new Map();
+  const cinemaPane=$('[data-pane=cinematic]');
+  let cinema=null,sky=null,loadingCinema=false,closed=false;
+  const showingCinema=()=>viewPanes[s.view].includes('cinematic');
+  function syncCinemaView(){
+    if(!showingCinema()){
+      cinema?.dispose();cinema=null;out('cinema-error','');
+      return;
+    }
+    if(cinema||loadingCinema)return;
+    loadingCinema=true;
+    import('./cinematic.js').then(module=>{
+      if(closed||!current()||!showingCinema())return;
+      sky??=module.createSky();
+      cinema=module.cinematic(cinemaPane,{sky,select:pick,settings:s.camera,translate:tr,
+        selectTarget:key=>{s.target=key;sync();},error:msg=>out('cinema-error',tr('sceneUnavailable')+' · '+msg)});
+      refresh();
+    }).catch(e=>{if(!closed&&showingCinema())out('cinema-error',e.message);}).finally(()=>{loadingCinema=false;});
+  }
   function request(task,data,accept) {
     workers.get(task)?.terminate();
     const w=new Worker(new URL('./solver.worker.js',import.meta.url),{type:'module'});
@@ -82,13 +109,14 @@ export function mount(root,{session:s,language,current}) {
     w.postMessage({task,id:serial,m:s.m,...data});
   }
   function selectedTrack(){return tracks.find(t=>t.key===s.selected)??tracks[0];}
-  function sample(track){
+  function sampleIndex(track){
     if(!track)return;
     const values=track.samples, target=s.fraction*values.at(-1).lambda;
     let lo=0,hi=values.length-1;
     while(lo<hi){const mid=Math.floor((lo+hi)/2);if(values[mid].lambda<target)lo=mid+1;else hi=mid;}
-    return lo>0 && target-values[lo-1].lambda<values[lo].lambda-target?values[lo-1]:values[lo];
+    return lo>0 && target-values[lo-1].lambda<values[lo].lambda-target?lo-1:lo;
   }
+  const sample=track=>track?.samples[sampleIndex(track)];
   function point(){return s.mode==='causal'?s[s.target]:follow&&selectedTrack()?sample(selectedTrack()).q.slice(0,2):s.point;}
   function markers(){
     if(s.mode==='causal')return [{p:s.a,name:'A',color:'#f5d27d'},{p:s.b,name:'B',color:'#89dce0'}];
@@ -124,7 +152,17 @@ export function mount(root,{session:s,language,current}) {
     $('[data-pair]').hidden=s.mode!=='causal';$('[data-launch]').hidden=!['light','particle'].includes(s.mode);
     $('[data-speed]').hidden=s.mode!=='particle';
     $('.wh-atlas').dataset.view=s.view;
-    for(const pane of all('[data-pane]'))pane.hidden=s.view!=='both'&&pane.dataset.pane!==s.view;
+    const panes=viewPanes[s.view];
+    for(const pane of all('[data-pane]'))pane.hidden=!panes.includes(pane.dataset.pane);
+    const visible=showingCinema();
+    $('.wh-atlas').classList.toggle('wh-split',panes.length===2);
+    $('.wh-cinema-tools').hidden=!visible;
+    input('companion').value=visible&&panes.length===2?panes[0]:'solo';
+    input('overlay').checked=s.overlay;
+    $('.wh-legend').hidden=visible&&panes.length===1;
+    $('.wh-tools>span').textContent=tr(visible?'orbitHint':'pick');
+    $('[data-action=cinematic]').setAttribute('aria-pressed',String(visible));
+    syncCinemaView();
     for(const k of ['penrose','kruskal','both','a','b'])$('[data-action='+k+']').setAttribute('aria-pressed',String(s.view===k || s.target===k));
     input('track').replaceChildren(...tracks.map(t=>new Option(tr(t.key),t.key)));
     refresh();paint();
@@ -173,6 +211,16 @@ export function mount(root,{session:s,language,current}) {
         'g(v,v) = '+fmt(v.normSquared),'τ = '+fmt(line.kind==='null'?0:v.lambda),
         tr('status')+'  '+tr(line.reason),tr('last')+'  '+vec(last.q),tr('warn')+'  '+line.warnings,'max |Δg(v,v)| = '+fmt(line.drift),line.error].filter(Boolean).join('\n'));
     }else{out('sample',error||tr('pending'));out('time','—');}
+    if(cinema){
+      const rows=tracks.map(t=>{const index=sampleIndex(t);return {...t,index,current:t.samples[index]};});
+      const focus=line&&follow?v.q:p;
+      const events=s.mode==='causal'?['a','b'].map((key,i)=>({key,point:s[key],hot:key===s.target,
+        label:key.toUpperCase(),color:i?'#89dce0':'#f5d27d'})):!line||!follow?[{key:'event',point:p,hot:true,label:tr('freeEvent'),color:'#fff'}]:[];
+      const name=s.mode==='causal'?s.target.toUpperCase():line&&follow?tr(line.key):tr('freeEvent');
+      const label=[name,tr(g.region),'r/M = '+fmt(g.r/s.m)];
+      if(line&&follow)label.push(tr(line.kind),(line.kind==='null'?'λ':'τ')+' = '+fmt(v.lambda));
+      cinema.update({source:tracks,tracks:rows,m:s.m,events,focus,mode:s.mode,selected:s.selected,overlay:s.overlay,captionText:label.join(' · ')});
+    }
     if(s.mode==='causal')showRelation();
     if(!playing || Math.floor(s.fraction*20)!==Math.floor(previousCurvatureFraction*20)){requestCurvature(p);previousCurvatureFraction=s.fraction;}
   }
@@ -195,8 +243,12 @@ export function mount(root,{session:s,language,current}) {
     const key=e.target.closest('[data-action]')?.dataset.action;
     if(!key)return;
     if(key==='lang'){language.set(en()?'zh':'en');sync();if(inspection)tensors();}
-    else if(['both','penrose','kruskal'].includes(key)){s.view=key;sync();}
-    else if(['plus','minus','reset'].includes(key))diagrams.forEach(d=>key==='reset'?d.reset():d.zoomBy(key==='plus'?1.25:.8));
+    else if(['both','penrose','kruskal','cinematic'].includes(key)){s.view=key;sync();}
+    else if(['plus','minus','reset'].includes(key)){
+      const factor=key==='plus'?1.25:.8;
+      if(s.view!=='cinematic')diagrams.forEach(d=>key==='reset'?d.reset():d.zoomBy(factor));
+      if(cinema)key==='reset'?cinema.reset():cinema.zoom(factor);
+    }
     else if(key==='a'||key==='b'){s.target=key;sync();}
     else if(key==='play'&&tracks.length){if(playing){stop();refresh();}else{follow=true;if(s.fraction>=1)s.fraction=0;start=performance.now()-6500*s.fraction;playing=requestAnimationFrame(tick);outPlay();}}
     else if(key==='run'){
@@ -208,7 +260,9 @@ export function mount(root,{session:s,language,current}) {
   },{signal});
   root.addEventListener('change',e=>{
     const el=e.target;
-    if(el.name==='mode'){s.mode=el.value;run();}
+    if(el.name==='companion'){s.view={solo:'cinematic',penrose:'cinemaPenrose',kruskal:'cinemaKruskal'}[el.value];sync();}
+    else if(el.name==='overlay'){s.overlay=el.checked;refresh();}
+    else if(el.name==='mode'){s.mode=el.value;run();}
     else if(el.name==='m'){
       if(!el.validity.valid || !Number.isFinite(el.valueAsNumber)){el.reportValidity();el.value=s.m;return;}
       s.m=el.valueAsNumber;run();
@@ -218,5 +272,5 @@ export function mount(root,{session:s,language,current}) {
   input('fraction').addEventListener('input',()=>{stop();s.fraction=+input('fraction').value;follow=true;refresh();paint();},{signal});
   $('[data-curvature]').addEventListener('toggle',()=>{if($('[data-curvature]').open){curvatureKey='';requestCurvature(point());}},{signal});
   run();
-  return {dispose(){stop();clearTimeout(timer);abort.abort();workers.forEach(w=>w.terminate());workers.clear();diagrams.forEach(d=>d.dispose());}};
+  return {dispose(){closed=true;cinema?.dispose();sky?.dispose();stop();clearTimeout(timer);abort.abort();workers.forEach(w=>w.terminate());workers.clear();diagrams.forEach(d=>d.dispose());}};
 }

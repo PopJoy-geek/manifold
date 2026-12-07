@@ -36,3 +36,16 @@
 .wh-legend>span:before{content:"";display:inline-block;width:20px;margin-right:5px;vertical-align:middle;border-top:2px dashed #efa19c}
 .wh-legend>span:nth-child(2):before{border-color:#d4bf81}.wh-legend>span:last-child:before{border-top:3px solid #ffa698}
 @media(max-width:670px){.wh-legend{padding:2px 10px;gap:4px 8px;font-size:10px}}
+
+.wh-atlas.wh-split{grid-template-columns:1fr 1fr}
+.wh-atlas [data-pane=cinematic]{background:#050b15;isolation:isolate}
+.wh-atlas [data-pane=cinematic] h2{top:10px;left:12px;padding:3px 7px;background:#10171ec9;border-radius:3px;color:#e2d1ae;font:11px/1.4 system-ui,sans-serif}
+.wh-atlas [data-pane=cinematic] canvas,.wh-cinema-overlay{width:100%;height:100%;display:block;position:absolute;inset:0}
+.wh-atlas .wh-cinema-overlay{cursor:grab}.wh-atlas .wh-cinema-overlay:active{cursor:grabbing}
+.wh [data-cinema-caption],.wh [data-cinema-error]{position:absolute;bottom:10px;left:12px;right:12px;width:fit-content;max-width:calc(100% - 24px);color:#f5e9d6;background:#10171ed9;border-radius:3px;padding:3px 7px;font:12px/1.5 system-ui,sans-serif;pointer-events:none}
+.wh [data-cinema-error]{bottom:auto;top:40px;color:#ffbfa4}.wh [data-cinema-error]:empty{display:none}
+.wh-cinema-tools{display:flex;align-items:center;flex-wrap:wrap;gap:5px 18px;padding:0 3% 5px}.wh-cinema-tools label{margin:0;color:#d5e3df;font-size:12px}
+.wh-cinema-tools select{font-size:12px;padding:3px 7px}.wh-cinema-tools input{accent-color:var(--gold)}
+.wh-horizon-circle{stroke:#c6dfdc;opacity:.56;stroke-width:1}.wh-shell-label,.wh-cinema-name{font:12px system-ui,sans-serif;fill:#f4e4cf;paint-order:stroke;stroke:#101921;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+@media(min-width:671px) and (max-width:840px){.wh-atlas.wh-split{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+@media(max-width:670px){.wh [data-cinema-caption]{font-size:10px;bottom:4px;left:4px}.wh-cinema-tools{padding:2px 10px}.wh-atlas [data-pane=cinematic] h2{top:4px;left:4px;font-size:9px}.wh .wh-cinema-name{font-size:10px}.wh-tabs button{font-size:11px}}
