@@ -3,12 +3,12 @@ const button = (id, zh, en) => '<button type="button" data-action="' + id + '">'
 const field = (id, zh, en) => '<label>' + pair(zh, en) + '<input type="number" step="any" required name="' + id + '"></label>';
 export function layout(root) {
   root.innerHTML = `<div class="nv"><header class="st-header"><a class="st-wordmark" href="#/geometry">MANIFOLD</a><nav><a href="#/geometry">Geometry</a><a href="#/spacetime/minkowski">Minkowski</a><a href="#/spacetime/navigator">Navigator</a>
-  <a class="black-hole-link" href="#/spacetime/white-hole">白洞 · White Hole</a> <a class="black-hole-link" href="#/spacetime/wormhole">虫洞 · Wormhole</a> <a class="black-hole-link" href="#/spacetime/kerr">Kerr · 克尔黑洞</a> <a class="black-hole-link" href="#/spacetime/schwarzschild/appearance">${pair('史瓦西黑洞', 'Schwarzschild Black Hole')}</a></nav>${button('language','English','中文')}</header>
+  <a class="black-hole-link" href="#/spacetime/white-hole">白洞 · White Hole</a> <a class="black-hole-link" href="#/spacetime/kerr">Kerr · 克尔黑洞</a> <a class="black-hole-link" href="#/spacetime/schwarzschild/appearance">${pair('史瓦西黑洞', 'Schwarzschild Black Hole')}</a></nav>${button('language','English','中文')}</header>
   <main class="lab-workspace"><section class="lab-stage"><h1>${pair('史瓦西外部时空','Schwarzschild exterior')}</h1>
   <div class="nv-tabs">${button('slice','弯曲空间截面','Curved spatial section')}${button('diagram','半径–时间图','Radius–time diagram')}${button('volume','2+1 时空图','2+1 diagram')}</div>
   <div data-plot-key></div><div class="nv-plot" tabindex="0" aria-label="Schwarzschild spacetime"></div>
   <output data-observable></output><div class="st-playback">${button('play','播放 / 暂停','Play / Pause')}<label><output data-time></output><input name="time" type="range" aria-label="Time navigation" step="1" min="0"></label></div></section>
-  <div class="lab-panels"><section class="lab-panel lab-settings st-card"><h2>${pair('实验设置','Experiment settings')}</h2>
+  <div class="lab-panels"><section class="lab-panel lab-settings st-card"><h2>${pair('实验设置','Experiment settings')}</h2><a class="black-hole-link" href="#/spacetime/wormhole">虫洞 · Wormhole</a>
   <label>${pair('显示坐标图','Display chart')}<select name="displayChart"><option value="static">Schwarzschild (t, r)</option><option value="ingoing-ef">Eddington–Finkelstein (v, r)</option></select></label>
   ${button('extend','从轨迹末端继续积分','Extend from last event')}${button('emit','在当前事件发射双向光线','Emit both radial rays here')}<p data-chart-help></p>
   <form><label>${pair('实验','Experiment')}<select name="experiment"></select></label>

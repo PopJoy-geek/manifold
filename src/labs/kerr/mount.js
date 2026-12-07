@@ -56,14 +56,14 @@ export function mount(root,{session:s,language,devices,current}){
   const range=(key,label,min,max,step,unit='')=>'<label>'+labels(label)+' <output data-value="'+key+'"></output><input aria-label="'+label+'" data-unit="'+unit+'" type="range" name="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'"></label>';
   const check=(key,label)=>'<label class="kr-check"><input type="checkbox" name="'+key+'">'+labels(label)+'</label>';
   const opts=keys=>keys.map(k=>'<option value="'+k+'" data-word="'+k+'"></option>').join('');
-  root.innerHTML=`<main class="kr"><header><b>MANIFOLD</b><a href="#/spacetime/white-hole">白洞 · White Hole</a> <a href="#/spacetime/wormhole">虫洞 · Wormhole</a> <a href="#/spacetime/schwarzschild/appearance">Schwarzschild</a><button data-action="lang"></button></header>
+  root.innerHTML=`<main class="kr"><header><b>MANIFOLD</b><a href="#/spacetime/white-hole">白洞 · White Hole</a> <a href="#/spacetime/schwarzschild/appearance">Schwarzschild</a><button data-action="lang"></button></header>
   <div class="kr-layout"><section class="kr-stage"><div class="kr-tabs">${btn('optical')}${btn('structure')}${btn('dual')}</div>
   <div class="kr-frame">
     <div class="kr-pane" data-pane="optical"><canvas data-optical></canvas><svg class="kr-image-track" aria-hidden="true" style="display:none"><path/><circle r="5"/></svg><output data-beacon hidden></output><i class="kr-target" hidden></i><b class="kr-pane-label">${labels('optical')}</b><output data-error></output></div>
     <div class="kr-pane" data-pane="structure" hidden><canvas data-diagram hidden></canvas><b class="kr-pane-label">${labels('structure')}</b></div>
     <h1>${labels('title')}</h1><i class="kr-hand" hidden></i>
   </div>
-  <footer><span data-hint></span><output data-picked></output></footer></section><aside><h2>${labels('inspector')}</h2>
+  <footer><span data-hint></span><output data-picked></output></footer></section><aside><h2>${labels('inspector')}</h2><a class="black-hole-link" href="#/spacetime/wormhole">虫洞 · Wormhole</a>
   <fieldset><legend>${labels('optics')}</legend>${range('chi','spin',-1,1,.01)}${btn('compare')}${range('m','mass',.5,5,.1)}
   ${range('inclination','inclination',3,89,1,'°')}${range('field','field',17,68,1,'°')}
   <label>${labels('mode')}<select name="mode">${opts(['image','order','captureMap','shiftMap','skyMap'])}</select></label>

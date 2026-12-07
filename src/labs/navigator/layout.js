@@ -7,11 +7,11 @@ const field = (key, text, value = '0') => '<label>' + text + '<input name="' + k
 const tabs = [['diagram', '1+1 时空图', '1+1 diagram'], ['volume', '2+1 时空图', '2+1 diagram'], ['slice', '空间切片', 'Spatial slice']];
 export function layout(root) {
   root.innerHTML = `<div class="nv"><header class="st-header"><a class="st-wordmark" href="#/geometry">MANIFOLD</a><nav><a href="#/geometry">Geometry</a><a href="#/spacetime/minkowski">Minkowski</a><a href="#/spacetime/schwarzschild">${dual('史瓦西时空', 'Schwarzschild spacetime')}</a>
-  <a class="black-hole-link" href="#/spacetime/white-hole">白洞 · White Hole</a> <a class="black-hole-link" href="#/spacetime/wormhole">虫洞 · Wormhole</a> <a class="black-hole-link" href="#/spacetime/kerr">Kerr · 克尔黑洞</a> <a class="black-hole-link" href="#/spacetime/schwarzschild/appearance">${dual('史瓦西黑洞', 'Schwarzschild Black Hole')}</a></nav>${btn('language', 'English', '中文')}</header>
+  <a class="black-hole-link" href="#/spacetime/white-hole">白洞 · White Hole</a> <a class="black-hole-link" href="#/spacetime/kerr">Kerr · 克尔黑洞</a> <a class="black-hole-link" href="#/spacetime/schwarzschild/appearance">${dual('史瓦西黑洞', 'Schwarzschild Black Hole')}</a></nav>${btn('language', 'English', '中文')}</header>
   <main class="lab-workspace"><section class="lab-stage nv-chart"><h1>${dual('时空导航', 'Spacetime Navigator')}</h1>
   <div class="nv-tabs">${tabs.map(([k, z, e]) => btn(k, z, e)).join('')}</div>
   <p data-info></p><div class="nv-plot" tabindex="0" aria-label="Spacetime view"></div></section>
-  <div class="lab-panels"><div class="lab-panel lab-settings">  <section class="st-card"><h2>${dual('时间导航', 'Time navigation')}</h2>
+  <div class="lab-panels"><div class="lab-panel lab-settings">  <section class="st-card"><h2>${dual('时间导航', 'Time navigation')}</h2><a class="black-hole-link" href="#/spacetime/wormhole">虫洞 · Wormhole</a>
   <label>t · s <output data-time></output><input type="range" name="time" step="any"></label>
   <div class="nv-tools">${[['Home', '起点', 'Home'], ['ArrowLeft', '上一个样本', 'Previous'], ['ArrowRight', '下一个样本', 'Next'], ['End', '终点', 'End']].map(x => btn(...x)).join('')}</div>
   ${field('cursor', dual('浏览坐标时 t（秒）', 'Browse coordinate time t (s)'))}<p data-history></p>${conceptHelp('clocks')}<div data-advance>${field('extension',dual('追加实验室时长（秒）','Additional lab duration (s)'),'1')}${btn('advance','推进观察者世界线','Extend observer worldline')}</div></section>
