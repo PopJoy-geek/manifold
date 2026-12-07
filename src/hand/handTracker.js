@@ -1,10 +1,10 @@
-export async function loadLandmarker() {
+export async function loadLandmarker(numHands = 2) {
   const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision');
   const base = import.meta.env.BASE_URL;
   const vision = await FilesetResolver.forVisionTasks(`${base}vendor/mediapipe`);
   return HandLandmarker.createFromOptions(vision, {
     baseOptions: { modelAssetPath: `${base}models/hand_landmarker.task`, delegate: 'CPU' },
-    runningMode: 'VIDEO', numHands: 2,
+    runningMode: 'VIDEO', numHands,
     minHandDetectionConfidence: 0.6, minHandPresenceConfidence: 0.6, minTrackingConfidence: 0.6,
   });
 }

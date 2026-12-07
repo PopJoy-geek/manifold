@@ -1,3 +1,4 @@
+import { contractRiemann } from '../curvature.js';
 import { coordinateUnits, curvatureAt } from '../index.js';
 import { unwrap } from '../results.js';
 import { modelRuntime, registerModel } from './catalog.js';
@@ -104,16 +105,7 @@ export function schwarzschildCurvature(rt, event, outerStep = rt.chartId === ef.
   if (!result.ok) return result;
   const { lowered } = result.value, inverse = unwrap(rt.at(event.q)).inverse;
   // Raise one index at a time, including the EF inverse's off-diagonal terms.
-  const flat = lowered.flat(3);
-  let raised = flat;
-  for (const stride of [64,16,4,1]) {
-    const previous = raised;
-    raised = previous.map((_, i) => {
-      const axis = Math.floor(i / stride) % 4;
-      return inverse[axis].reduce((sum, g, j) => sum + g * previous[i + (j-axis)*stride], 0);
-    });
-  }
-  const K = flat.reduce((sum, v, i) => sum + v*raised[i], 0);
+  const K = contractRiemann(lowered,inverse);
   const reference = 48 * rt.parameters.m ** 2 / event.q[1] ** 6;
   const reliable = Number.isFinite(K) && reference > 0 && Math.abs(K / reference - 1) <= 1e-5;
   if (!reliable) result.warnings.push('kretschmann-precision');

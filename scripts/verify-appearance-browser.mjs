@@ -77,7 +77,7 @@ try {
   await page.locator('.bh-controls').evaluate(el=>el.scrollTop=el.scrollHeight);
   assert.ok((await live.boundingBox()).height>350);
   await live.evaluate(el=>{window.retiredOpticalContext=el.getContext('webgl2');});
-  await page.locator('.bh-header a').click();await page.locator('.nv-plot').waitFor();
+  await page.locator('.bh-header a[href="#/spacetime/schwarzschild"]').click();await page.locator('.nv-plot').waitFor();
   await page.waitForFunction(()=>window.retiredOpticalContext.isContextLost());
   await page.goBack();await live.waitFor();
   assert.equal(await field('distance').inputValue(),'42');
@@ -88,7 +88,7 @@ try {
     await page.setViewportSize({width,height:844});
     for (const hash of navPages) {
       await page.goto(new URL(hash || './',url).href);
-      const entry=page.locator('header nav a.black-hole-link');
+      const entry=page.locator('header nav a[href="#/spacetime/schwarzschild/appearance"]');
       await entry.waitFor();
       assert.match(await entry.innerText(), hash ? (width===1440 ? /Schwarzschild Black Hole/ : /史瓦西黑洞/) : /史瓦西黑洞/);
       const bounds=await entry.boundingBox();
@@ -107,6 +107,6 @@ try {
   });
   await unsupported.goto(url);
   await unsupported.locator('.bh-status').filter({hasText:/WebGL 2/}).waitFor();
-  assert.ok(await unsupported.locator('.bh-header a').isVisible());
+  assert.ok(await unsupported.locator('.bh-header a[href="#/spacetime/schwarzschild"]').isVisible());
   console.log(JSON.stringify({boundary,fallback:true,chrome:browser.version(),gpu,timing,angles:[81,55,18],mobile:true,switchBack:true,navPages:navPages.length}));
 }finally{await browser.close();}

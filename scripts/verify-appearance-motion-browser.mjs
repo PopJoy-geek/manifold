@@ -155,7 +155,13 @@ try{
     const url=performance.getEntriesByType('resource').find(entry=>entry.name.includes('/vision_bundle-')).name;
     const {HandLandmarker}=await import(url);
     const original=HandLandmarker.prototype.detectForVideo;
-    HandLandmarker.prototype.detectForVideo=()=>({landmarks:window.testPalms ?? (window.fakeHand?[window.fakeHand]:[])});
+    HandLandmarker.prototype.detectForVideo=()=>{
+      if(window.testPalms?.length===2){
+        const now=performance.now();
+        window.twoPalmsSince??=now;window.twoPalmsDwell=now-window.twoPalmsSince;
+      }
+      return {landmarks:window.testPalms ?? (window.fakeHand?[window.fakeHand]:[])};
+    };
     window.restoreInference=()=>{HandLandmarker.prototype.detectForVideo=original;};
   });
   async function pose(x,y,closed){
@@ -209,13 +215,13 @@ try{
   await page.waitForFunction(old=>document.querySelector('#bh-inclination').value!==old,inc);
   await palms([.25,.65]);
   const fieldBefore=await $('#bh-field').inputValue();
-  await page.waitForTimeout(200);
+  await page.waitForFunction(()=>window.twoPalmsDwell>=250);
   await palms([.21,.70]);
   await page.waitForFunction(old=>document.querySelector('#bh-field').value!==old,fieldBefore);
   await page.evaluate(()=>{window.fakeHand=null;window.restoreInference();});
   assert.equal(await page.evaluate(()=>window.sceneContexts.size),1);
   await canvas.evaluate(el=>{window.opticalContext=el.getContext('webgl2');});
-  await $('.bh-header a').click();
+  await $('.bh-header a[href="#/spacetime/schwarzschild"]').click();
   await $('.nv-plot').waitFor();
   await page.waitForFunction(()=>window.opticalContext.isContextLost() &&
     window.testTracks.every(track=>track.readyState==='ended'));

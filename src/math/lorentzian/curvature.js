@@ -68,3 +68,16 @@ export function curvatureAt(rt, event, options = {}) {
     return { ...Object.fromEntries(requested.map(key => [key, tensors[key]])), diagnostics };
   });
 }
+
+export function contractRiemann(lowered, inverse) {
+  const flat = lowered.flat(3);
+  let raised = flat;
+  for (const stride of [64,16,4,1]) {
+    const previous = raised;
+    raised = previous.map((_, i) => {
+      const axis = Math.floor(i / stride) % 4;
+      return inverse[axis].reduce((sum, g, j) => sum + g * previous[i + (j-axis)*stride], 0);
+    });
+  }
+  return flat.reduce((sum, v, i) => sum + v*raised[i], 0);
+}
