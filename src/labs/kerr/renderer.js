@@ -1,3 +1,4 @@
+import {fieldSpan} from './cameraPlane.js';
 import fragment from './optics.frag?raw';
 import {isco} from '../../math/lorentzian/spacetimes/kerr.js';
 
@@ -35,7 +36,8 @@ export function opticalRenderer(canvas,settings,onReady,onError){
       if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h;}
       gl.viewport(0,0,w,h);gl.uniform2f(loc.resolution,w,h);
       const innerEdge=isco(1,s.chi,s.retro)+s.offset;
-      const vals={spin:s.chi,inclination:s.inclination*Math.PI/180,azimuth:s.azimuth,field:s.field*Math.PI/180,
+      const vals={spin:s.chi,inclination:s.inclination*Math.PI/180,azimuth:s.azimuth,
+        field:2*Math.atan(Math.tan(s.field*Math.PI/360)*h/fieldSpan(w,h,s.view)),
         innerEdge,outerEdge:s.outer,emissivity:s.emissivity,sense:(s.chi<0?-1:1)*(s.retro?-1:1)};
       for(const [key,value] of Object.entries(vals))gl.uniform1f(loc[key],value);
       gl.uniform1i(loc.mode,s.mode);gl.uniform1i(loc.disk,s.disk);

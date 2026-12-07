@@ -8,7 +8,7 @@ export function diagram(canvas,s,path,index){
   const dpr=Math.min(2,devicePixelRatio);
   if(canvas.width!==Math.round(w*dpr) || canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
   const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-  const a=s.chi,inc=(s.diagramInclination??s.inclination)*Math.PI/180,az=s.diagramAzimuth??s.azimuth, ca=Math.cos(az),sa=Math.sin(az),ci=Math.cos(inc),si=Math.sin(inc);
+  const a=s.chi,inc=s.inclination*Math.PI/180,az=s.azimuth, ca=Math.cos(az),sa=Math.sin(az),ci=Math.cos(inc),si=Math.sin(inc);
   const scale=Math.min(w,h)/((s.field/38)*Math.max(9,s.radius*2.4)),picks=[];
   function project([x,y,z]){
     const along=x*ca+y*sa;

@@ -16,3 +16,7 @@
   .kr-frame[data-view=dual]{grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr)}
   .kr-tabs{gap:4px;flex-wrap:wrap}.kr-tabs button{padding:4px 7px;font-size:13px}
 }
+.kr-image-track{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.kr-image-track path{fill:none;stroke:#ffc464;stroke-width:2;stroke-linejoin:round;filter:drop-shadow(0 0 1px #34200c)}
+.kr-image-track circle{fill:#ffecae;stroke:#33260e;stroke-width:2}
+.kr-pane output[data-beacon]{top:auto;bottom:7px;left:8px;right:8px;width:fit-content;pointer-events:none;padding:2px 6px;border-radius:3px;background:#0a121de0;color:#ffdaa0;font-size:12px}

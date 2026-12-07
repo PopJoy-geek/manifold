@@ -1,3 +1,5 @@
+import {fieldSpan} from './cameraPlane.js';
+import {opticalTrack} from './opticalTrack.js';
 import './style.css';
 import {boundaries,geometry,isco} from '../../math/lorentzian/spacetimes/kerr.js';
 import {opticalRenderer} from './renderer.js';
@@ -11,7 +13,10 @@ export const createSession=()=>({m:1,chi:.7,inclination:72,azimuth:.24,field:38,
 const words={
   title:['克尔黑洞','Kerr black hole'],optical:['光学观测','Optical image'],structure:['坐标结构与轨迹','Structure & orbits'],
   dual:['双视图对照','Compare views'],dualHint:['点击光学图中的光线，在坐标图中查看它的路径。','Select a ray in the optical image to trace its path in the coordinate diagram.'],
-  optics:['观测设置','Observation'],spin:['自旋 χ','Spin χ'],mass:['质量 M','Mass M'],inclination:['相机倾角','Camera inclination'],field:['垂直视场','Vertical field'],
+  orbitOptics:['金线标出沿途各事件的光学像，亮点对应当前取样。拖动或张掌旋转、双掌缩放，两图同步。','Gold traces the images of sampled events. The dot marks the current sample. Drag or move a palm to orbit both views; spread two palms to zoom.'],
+  beaconNote:['光学标注通过克尔光路计算。每个取样点假设发出一次定位闪光；对光子实验，这是标记光子经过事件的假想信标。轨迹汇集不同时刻抵达的像。','Each sample is assigned a diagnostic flash traced along a Kerr light path. In photon experiments the beacon marks an event along the photon’s path. The trail collects images arriving at different times.'],
+  emittedAt:['发射','Emitted'],arrivesAt:['到达','Arrives'],waiting:['正在定位光学像…','Locating optical image…'],unresolved:['此取样尚无已解光路','No resolved light path for this sample'],offscreen:['像在视场外，可缩小或转动视角','Image outside the field; zoom out or orbit'],received:['定位闪光','Event beacon'],
+  optics:['观测设置','Observation'],spin:['自旋 χ','Spin χ'],mass:['质量 M','Mass M'],inclination:['相机倾角','Camera inclination'],field:['垂直视场','Vertical field'],shortField:['短边视场','Short-edge field'],
   compare:['对照 χ = 0','Compare χ = 0'],backspin:['恢复自旋','Restore spin'],
   disk:['显示吸积盘','Show accretion disk'],retro:['逆行吸积盘','Retrograde disk'],inner:['内缘偏移（从 ISCO 起）','Inner offset from ISCO'],
   outer:['盘外缘','Outer edge'],power:['辐射率指数','Emissivity exponent'],mode:['光学模式','Imaging mode'],image:['接收亮度','Received intensity'],
@@ -54,7 +59,7 @@ export function mount(root,{session:s,language,devices,current}){
   root.innerHTML=`<main class="kr"><header><b>MANIFOLD</b><a href="#/spacetime/schwarzschild/appearance">Schwarzschild</a><button data-action="lang"></button></header>
   <div class="kr-layout"><section class="kr-stage"><div class="kr-tabs">${btn('optical')}${btn('structure')}${btn('dual')}</div>
   <div class="kr-frame">
-    <div class="kr-pane" data-pane="optical"><canvas data-optical></canvas><i class="kr-target" hidden></i><b class="kr-pane-label">${labels('optical')}</b><output data-error></output></div>
+    <div class="kr-pane" data-pane="optical"><canvas data-optical></canvas><svg class="kr-image-track" aria-hidden="true" style="display:none"><path/><circle r="5"/></svg><output data-beacon hidden></output><i class="kr-target" hidden></i><b class="kr-pane-label">${labels('optical')}</b><output data-error></output></div>
     <div class="kr-pane" data-pane="structure" hidden><canvas data-diagram hidden></canvas><b class="kr-pane-label">${labels('structure')}</b></div>
     <h1>${labels('title')}</h1><i class="kr-hand" hidden></i>
   </div>
@@ -66,7 +71,7 @@ export function mount(root,{session:s,language,devices,current}){
   <p>${labels('diskNote')}</p><p>${labels('colorGuide')}</p></fieldset>
   <fieldset><legend>${labels('probe')}</legend>${range('radius','radius',2.05,22,.05,' M')}${range('latitude','latitude',2,178,1,'°')}${check('ergo','ergo')}${check('drag','drag')}
   <pre data-params></pre><p data-special></p><p>${labels('boundsNote')}</p><p>${labels('structureNote')}</p><p>${labels('dragNote')}</p></fieldset>
-  <fieldset><legend>${labels('orbit')}</legend><select name="kind">${opts(['prograde','retrograde','infall','capture','escape'])}</select>${btn('run')}${btn('rayPath')}
+  <fieldset><legend>${labels('orbit')}</legend><select name="kind">${opts(['prograde','retrograde','infall','capture','escape'])}</select>${btn('run')}${btn('rayPath')}<p>${labels('beaconNote')}</p>
   ${range('fraction','timeline',0,1,.001)}${btn('play')}<pre data-sample></pre></fieldset>
   <fieldset><legend data-detail-title></legend><pre data-detail></pre><p>${labels('selectedNote')}</p><p>${labels('boundary')}</p></fieldset>
   <details><summary>${labels('curvature')}</summary><p>${labels('metricNote')}</p><pre data-curvature></pre></details>
@@ -77,6 +82,7 @@ export function mount(root,{session:s,language,devices,current}){
   const translate=k=>words[k]?.[language.get()==='en'?1:0]??k;
   let renderer,picks=[],path=null,metric=null,job=0,jobs={},timer=0,paint=0,play=0,lastTime=0,previousSpin=.7,camCode='off',camMessage='',mouse=null;
   const tasks=new Set(),nativePointers=new Set();
+  const images=opticalTrack(canvas.parentElement,schedule);
   let selectedError='',pickedSurface=null;
   function request(...names){
     for(const name of names){tasks.add(name);jobs[name]=++job;if(name==='metric')metric=null;else if(name===s.subject){path=null;selectedError='';}}
@@ -102,10 +108,11 @@ export function mount(root,{session:s,language,devices,current}){
       const out=get('[data-value="'+k+'"]');if(out)out.textContent=number(s[k])+el.dataset.unit;
     }
     frame.dataset.view=s.view;
+    get('[name=field]').parentElement.querySelector('span').textContent=translate(s.view==='dual'?'shortField':'field');
     canvas.parentElement.hidden=canvas.hidden=s.view==='structure';
     map.parentElement.hidden=map.hidden=s.view==='optical';
     for(const key of ['optical','structure','dual'])get('[data-action='+key+']').setAttribute('aria-pressed',String(s.view===key));
-    get('[data-hint]').textContent=translate({optical:'hint',structure:'structHint',dual:'dualHint'}[s.view]);
+    get('[data-hint]').textContent=translate(s.subject==='orbit' && !canvas.hidden?'orbitOptics':{optical:'hint',structure:'structHint',dual:'dualHint'}[s.view]);
     const b=boundaries(s.m,s.chi,s.latitude*Math.PI/180),a=s.m*s.chi;
     const omega=geometry(s.m*s.radius,s.latitude*Math.PI/180,s.m,a).omega;
     get('[data-params]').textContent=rows({M:s.m,a,χ:s.chi,'r₊':b.plus,'r₋':b.minus,'rₑᵣgₒ(θ)':b.ergo,'ω(r,θ)':omega,'ΩH':b.omegaH,
@@ -137,16 +144,23 @@ export function mount(root,{session:s,language,devices,current}){
   function draw(){
     paint=0;
     const marker=get('.kr-target');marker.hidden=canvas.hidden || s.subject!=='photon';
-    if(!marker.hidden){marker.style.left=(50+s.pixel[0]*50*canvas.clientHeight/canvas.clientWidth)+'%';marker.style.top=(50-s.pixel[1]*50)+'%';}
+    if(!marker.hidden){
+      const span=fieldSpan(canvas.clientWidth,canvas.clientHeight,s.view);
+      marker.style.left=(50+s.pixel[0]*50*span/canvas.clientWidth)+'%';
+      marker.style.top=(50-s.pixel[1]*50*span/canvas.clientHeight)+'%';
+    }
+    const hit=images.draw(!canvas.hidden && s.subject==='orbit'?path:null,s,idx());
+    const badge=get('[data-beacon]');badge.hidden=!hit;
+    if(hit){
+      badge.dataset.state=hit.state;
+      const eventTime=path.samples[idx()][0]/s.m;
+      badge.textContent=translate(hit.state)+' · '+translate('emittedAt')+' tₑ/M = '+number(eventTime)+(hit.arrival!=null?' · '+translate('arrivesAt')+' tₒ/M = '+number(hit.arrival/s.m):'');
+    }
     if(!map.hidden)picks=diagram(map,s,path,idx());
   }
   function schedule(){if(!paint)paint=requestAnimationFrame(draw);}
   function updateCamera(){renderer?.update();if(s.subject==='photon')request('photon');schedule();}
-  function orbit(dx,dy,pane){
-    if(pane===map){
-      s.diagramAzimuth=(s.diagramAzimuth??s.azimuth)-dx*5;
-      s.diagramInclination=clamp((s.diagramInclination??s.inclination)+dy*100,3,89);schedule();return;
-    }
+  function orbit(dx,dy){
     s.azimuth-=dx*5;s.inclination=clamp(s.inclination+dy*100,3,89);
     get('[name=inclination]').value=s.inclination;get('[data-value=inclination]').textContent=number(s.inclination)+'°';
     updateCamera();}
@@ -171,14 +185,17 @@ export function mount(root,{session:s,language,devices,current}){
     stopPlay();
     pickedSurface=null;
     if(pane===canvas){
-      s.pixel=[(2*x-1)*rect.width/rect.height,1-2*y];s.subject='photon';s.fraction=0;request('photon');
+      const index=s.subject==='orbit' && path?images.pick(clientX-rect.left,clientY-rect.top):null;
+      if(index!==null){s.fraction=index/Math.max(1,path.samples.length-1);details();schedule();return;}
+      const span=fieldSpan(rect.width,rect.height,s.view);
+      s.pixel=[(2*x-1)*rect.width/span,(1-2*y)*rect.height/span];s.subject='photon';s.fraction=0;request('photon');
     }else{
       const hit=picks.reduce((best,p)=>{const d=Math.hypot(x*map.clientWidth-p.x,y*map.clientHeight-p.y);return d<best.d?{...p,d}:best;},{d:15});
       if(hit.key && hit.sample==null)pickedSurface=hit.key;
       if(hit.key==='probe'){get('details').open=true;get('details').scrollIntoView({block:'nearest'});}
       else if(hit.sample!=null && path)s.fraction=hit.sample/Math.max(1,path.samples.length-1);
     }
-    details();schedule();
+    sync();
   }
   const hands=bindHands({video:get('video'),devices,busy:()=>nativePointers.size>0 || document.hidden,
     zoom:createViewZoom(()=>s.field,next=>{
@@ -189,11 +206,7 @@ export function mount(root,{session:s,language,devices,current}){
       }
       return s.field;
     }),
-    orbit(dx,dy,p,prior){
-      const r=frame.getBoundingClientRect(),at=point=>paneAt(r.left+point.x*r.width,r.top+point.y*r.height);
-      const pane=at(p);
-      if(pane && at(prior)===pane)orbit(dx*r.width/pane.clientWidth,dy*r.height/pane.clientHeight,pane);
-    },
+    orbit,
     select(x,y){
       const r=frame.getBoundingClientRect(),cx=r.left+x*r.width,cy=r.top+y*r.height;
       choose(paneAt(cx,cy),cx,cy);
@@ -201,7 +214,10 @@ export function mount(root,{session:s,language,devices,current}){
     aim(p){const el=get('.kr-hand');el.hidden=!p;if(p){el.style.left=p.x*100+'%';el.style.top=p.y*100+'%';}},
     status(code,message){camCode=code;camMessage=message;get('[data-camera]').textContent=code==='error'?message:translate(code);}});
   function view(key){pickedSurface=null;s.view=key;sync();if(!canvas.hidden)renderer?.update();}
-  function showTrajectory(){if(s.view!=='dual')view('structure');else sync();}
+  function showTrajectory(){
+    if(s.view==='optical' && s.subject==='photon')view('dual');
+    else sync();
+  }
   root.addEventListener('click',e=>{
     const key=e.target.closest('[data-action]')?.dataset.action;
     if(key==='lang'){language.set(language.get()==='en'?'zh':'en');sync();}
@@ -212,7 +228,6 @@ export function mount(root,{session:s,language,devices,current}){
     if(key==='play' && path){if(play)stopPlay();else{if(s.fraction===1)s.fraction=0;showTrajectory();play=requestAnimationFrame(playback);}sample();}
   },listeners);
   function changed(k){
-    if(k==='inclination')s.diagramInclination=s.inclination;
     if(k==='fraction'){stopPlay();sample();schedule();return;}
     if(k==='kind'){stopPlay();s.subject='orbit';s.fraction=0;showTrajectory();}
     if(['radius','latitude','m','chi'].includes(k) && get('details').open)request('metric');
@@ -229,7 +244,7 @@ export function mount(root,{session:s,language,devices,current}){
   frame.addEventListener('pointerdown',e=>{const pane=paneAt(e.clientX,e.clientY);if(!pane || mouse || e.button!==0)return;hands.clear();mouse={pane,id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,drag:false};frame.setPointerCapture(e.pointerId);},listeners);
   frame.addEventListener('pointermove',e=>{if(mouse?.id!==e.pointerId)return;
     mouse.drag||=Math.hypot(e.clientX-mouse.startX,e.clientY-mouse.startY)>3;
-    if(mouse.drag)orbit((e.clientX-mouse.x)/mouse.pane.clientWidth,(e.clientY-mouse.y)/mouse.pane.clientHeight,mouse.pane);
+    if(mouse.drag)orbit((e.clientX-mouse.x)/mouse.pane.clientWidth,(e.clientY-mouse.y)/mouse.pane.clientHeight);
     mouse.x=e.clientX;mouse.y=e.clientY;},listeners);
   frame.addEventListener('pointerup',e=>{if(mouse?.id!==e.pointerId)return;
     if(!mouse.drag && paneAt(e.clientX,e.clientY)===mouse.pane)choose(mouse.pane,e.clientX,e.clientY);mouse=null;},listeners);
@@ -241,5 +256,5 @@ export function mount(root,{session:s,language,devices,current}){
   catch(err){get('[data-error]').textContent=err.message;}
   const resize=new ResizeObserver(()=>{renderer?.update();schedule();});resize.observe(canvas.parentElement);resize.observe(map.parentElement);
   request(s.subject);sync();
-  return {dispose(){abort.abort();hands.stop();stopPlay();cancelAnimationFrame(paint);clearTimeout(timer);resize.disconnect();worker.terminate();renderer?.dispose();}};
+  return {dispose(){abort.abort();hands.stop();stopPlay();cancelAnimationFrame(paint);clearTimeout(timer);resize.disconnect();images.dispose();worker.terminate();renderer?.dispose();}};
 }

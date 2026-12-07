@@ -152,3 +152,22 @@ test('registered BL chart and Carter flow agree with shared Christoffel solver a
     near(u.reduce((sum,ui,i)=>sum+ui*g[i].reduce((row,gij,j)=>row+gij*u[j],0),0),launch.expectedClass==='null'?0:-1);
   }
 });
+
+test('linked optical event reproduces the analytic radial Schwarzschild light travel time',async()=>{
+  const {imageOfEvent}=await import('../src/labs/kerr/launchImage.js');
+  const camera={chi:0,m:1,azimuth:0,inclination:90,field:38};
+  const hit=imageOfEvent(camera,[7,9,Math.PI/2,0]);
+  near(hit.x,0);near(hit.y,0);near(hit.arrival,7+26+2*Math.log(33/7),.0002);
+  assert.equal(imageOfEvent(camera,[0,40,Math.PI/2,0]),null);
+});
+test('linked optical directions retrace to the selected events at the inferred times for either spin sign',async()=>{
+  const {imageOfEvent}=await import('../src/labs/kerr/launchImage.js');
+  for(const chi of [-.8,.8]){
+    const camera={chi,m:2,azimuth:.3,inclination:65,field:38},event=[14,15,1.2,1.5];
+    const hit=imageOfEvent(camera,event);
+    const trace=integrate(cameraRay(camera,hit.x,hit.y),{duration:hit.duration/camera.m,step:.0003});
+    assert.equal(trace.reason,'duration');
+    const last=trace.samples.at(-1);near(last[1],event[1],.0001);near(last[2],event[2],.00001);near(last[3],event[3],.00001);
+    near(hit.arrival+last[0],event[0],.0003);
+  }
+});

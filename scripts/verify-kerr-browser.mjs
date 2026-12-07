@@ -130,7 +130,8 @@ try{
   assert.ok(left.x+left.width<=right.x+1 && Math.abs(left.y-right.y)<1);
   // A real click is interpreted in the optical pane's own image plane.
   const cx=Math.floor(left.x+.72*left.width),cy=Math.floor(left.y+.43*left.height);
-  const expected=cameraRay({chi:.7,inclination:72},(2*(cx-left.x)-left.width)/left.height,1-2*(cy-left.y)/left.height);
+  const span=Math.min(left.width,left.height);
+  const expected=cameraRay({chi:.7,inclination:72},(2*(cx-left.x)-left.width)/span,(left.height-2*(cy-left.y))/span);
   await page.mouse.click(cx,cy);
   await page.waitForFunction(L=>{
     const line=document.querySelector('[data-detail]').textContent.match(/Lz\s+([^\s]+)/);
@@ -146,7 +147,29 @@ try{
   await opt.click({position:{x:Math.round((await opt.boundingBox()).width*.7),y:190}});
   await $('[data-detail]').filter({hasText:'Lz'}).waitFor();
   await act('rayPath').click();await $('[data-diagram]').waitFor();
-  await $('[name=kind]').selectOption('retrograde');await act('run').click();
+  for(const kind of ['prograde','infall','capture','escape','retrograde']){
+    await $('[name=kind]').selectOption(kind);await act('run').click();
+    await $('[data-beacon][data-state=received]').waitFor();
+    await page.waitForFunction(()=>document.querySelector('.kr-image-track path').getAttribute('d')?.includes('L'));
+    const readout=await $('[data-beacon]').textContent();
+    assert.match(readout,/Emitted tₑ\/M = 0 .*Arrives tₒ\/M = [1-9]/);
+    assert.equal(await act('dual').getAttribute('aria-pressed'),'true');
+  }
+  const beacon=$('.kr-image-track circle'),startX=await beacon.getAttribute('cx');
+  await change('field',17);
+  await $('[name=fraction]').fill('0.1');
+  await $('[data-beacon][data-state=offscreen]').waitFor();
+  assert.equal(await beacon.isVisible(),false);
+  await change('field',38);
+  await $('[name=fraction]').fill('0.03');
+  const eventReadout=await $('[data-sample]').textContent(),stamp=Number(eventReadout.split('   ')[1]);
+  await page.waitForFunction(({startX,stamp})=>{
+    const badge=document.querySelector('[data-beacon]'),event=badge.textContent.match(/tₑ\/M = ([\d.e+-]+)/);
+    return badge.dataset.state==='received' && event && Number(event[1])===stamp &&
+      document.querySelector('.kr-image-track circle').getAttribute('cx')!==startX;
+  },{startX,stamp});
+  const opticalTime=Number((await $('[data-beacon]').textContent()).match(/tₑ\/M = ([\d.e+-]+)/)[1]);
+  assert.ok(Math.abs(stamp-opticalTime)<.001);
   await $('[data-detail-title]').filter({hasText:'Selected experiment'}).waitFor();
   await $('[data-detail]').filter({hasText:'Integration interval completed'}).waitFor();
   await act('play').click();await page.waitForTimeout(300);await act('play').click();
@@ -179,26 +202,34 @@ try{
       h[4]={x:x+(kind==='closed'?.005:.13),y};window.hand=h;
     },{kind,x,y});await page.waitForTimeout(350);
   }
+  await act('dual').click();await settled();
+  const coordImage=()=>coordinate.evaluate(c=>c.toDataURL());
+  const orbitBefore=await coordImage();
+  const drawsBefore=await page.evaluate(()=>window.frameCosts.length);
   const before=await $('[name=inclination]').inputValue();
   await gesture('palm',.48,.40);await gesture('palm',.48,.49);
   assert.notEqual(await $('[name=inclination]').inputValue(),before);
+  assert.notEqual(await coordImage(),orbitBefore);
+  assert.ok(await page.evaluate(n=>window.frameCosts.length>n,drawsBefore));
   async function palms(xs){
     await page.evaluate(xs=>{
       window.palms=xs.map(x=>window.hand.map(p=>({...p,x:p.x+x-window.hand[0].x})));
     },xs);
     await page.waitForTimeout(420);
   }
+  const coordBeforeZoom=await coordImage();
   const zoomBefore=Number(await $('[name=field]').inputValue());
   const angleBefore=await $('[name=inclination]').inputValue();
   await palms([.3,.66]);await palms([.20,.76]);
   const zoomed=Number(await $('[name=field]').inputValue());
-  assert.ok(zoomed<zoomBefore-2);
+  assert.ok(zoomed<zoomBefore-2);assert.notEqual(await coordImage(),coordBeforeZoom);
   await palms([.34,.62]);assert.ok(Number(await $('[name=field]').inputValue())>zoomed+2);
   assert.equal(await $('[name=inclination]').inputValue(),angleBefore);
   await palms([]);
   const released=await $('[name=field]').inputValue();
   await palms([.18,.80]);assert.equal(await $('[name=field]').inputValue(),released);
   await page.evaluate(()=>{window.palms=null;window.hand=null;});
+  await act('optical').click();await settled();
   const marker=await $('.kr-target').getAttribute('style');
   await gesture('point',.4,.42);await gesture('closed',.4,.42);
   assert.notEqual(await $('.kr-target').getAttribute('style'),marker);
