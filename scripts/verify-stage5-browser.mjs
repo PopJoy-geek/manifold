@@ -62,7 +62,11 @@ try {
   await $('a[href="#/spacetime/navigator"]').click();await $('[name=chart]').waitFor();
   await page.goBack();await $('[data-region]').waitFor();assert.equal(await revision(),saved);assert.equal(await event(),before);
   await page.goForward();await $('[name=chart]').waitFor();await page.goBack();await $('[data-region]').waitFor();
-  await page.setViewportSize({width:390,height:844});const plot=await $('.nv-plot').boundingBox();
+  await page.setViewportSize({width:390,height:844});
+  // fitVisibleViewport applies the mobile height in a visualViewport resize event.
+  // Compare scroll positions at the same viewport size on both measurements.
+  await page.waitForFunction(()=>parseFloat(document.querySelector('#app').style.getPropertyValue('--lab-height'))===844);
+  const plot=await $('.nv-plot').boundingBox();
   await $('.lab-panels').evaluate(el=>el.scrollTop=el.scrollHeight);
   assert.deepEqual(await $('.nv-plot').boundingBox(),plot);assert.ok(plot.height>90);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
