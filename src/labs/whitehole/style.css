@@ -1,0 +1,38 @@
+.wh { --line:#314146; --muted:#a8bab9; --gold:#eed49f; background:#10181c;color:#eef2ec;font:14px/1.5 "DM Sans",system-ui,sans-serif; height:100dvh;display:flex;flex-direction:column;overflow:hidden; }
+.wh *{box-sizing:border-box}.wh [hidden]{display:none!important}
+.wh header,.wh header nav,.wh-heading,.wh-tabs,.wh-tools,.wh-tools div,.wh-time,.wh-targets{display:flex;align-items:center}
+.wh header{height:52px;flex:none;justify-content:space-between;padding:0 3%;border-bottom:1px solid var(--line);background:#101719}
+.wh header a{color:#d6e3df;text-decoration:none}.wh header>a{font:600 14px/1 "Space Mono",monospace;letter-spacing:.22em}.wh header nav{gap:20px}
+.wh button,.wh select,.wh input:not([type=range]){border:1px solid #425659;border-radius:5px;color:#e8f0ee;background:#1c2a2e;padding:6px 10px;font:inherit}
+.wh button{cursor:pointer}.wh button:hover,.wh button:focus-visible{border-color:var(--gold)}.wh button:disabled{opacity:.5}
+.wh button[aria-pressed=true],.wh [data-action=run]{color:#19201e;background:var(--gold);border-color:var(--gold)}
+.wh-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(285px,28%,400px);flex:1;min-height:0}
+.wh-stage{min-width:0;min-height:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 44% 53%,#1b2e33,#10191e 73%)}
+.wh-heading{align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:22px 4% 6px}
+.wh h1,.wh h2,.wh h3,.wh p{margin:0}.wh h1{font:normal clamp(26px,3vw,45px)/1.22 Georgia,"Songti SC",serif;color:#f1ede2;letter-spacing:-.025em}
+.wh-heading p,.wh-tools>span,.wh-time span{color:var(--muted);font-size:12px}.wh-heading p{margin-bottom:4px}
+.wh-tabs{gap:4px;flex-wrap:wrap}.wh-tabs button{font-size:12px}.wh-atlas{flex:1;min-height:0;display:grid;padding:12px;gap:8px}
+.wh-atlas[data-view=both]{grid-template-columns:1fr 1fr}
+.wh-atlas section{position:relative;min-width:0;min-height:0;border:1px solid #3a4d50;border-radius:8px;background:linear-gradient(150deg,#152427,#10191d);overflow:hidden}
+.wh-atlas h2{position:absolute;left:13px;top:9px;pointer-events:none;z-index:1;color:#bed2cb;font:13px Georgia,serif;letter-spacing:.04em}
+.wh-atlas svg{height:100%;width:100%;display:block;touch-action:none;cursor:crosshair}
+.wh-region{font:italic 20px Georgia,serif;fill:#f1ede3}.wh-boundary,.wh-point-label{font:11px system-ui,sans-serif;fill:#ffe8d9;paint-order:stroke;stroke:#142126;stroke-width:3px}.wh-symbol{font:italic 14px Georgia,serif;fill:#d2e5dd}
+.wh-tools,.wh-time{justify-content:space-between;gap:12px;padding:0 3% 12px}.wh-tools div,.wh-targets{gap:4px}.wh-tools button{padding:3px 9px}
+.wh-time{border-top:1px solid var(--line);padding:12px 3%;background:#152125}.wh-time div{min-width:100px}.wh-time output{display:block;font:11px monospace;color:#e2d4ae}
+.wh-time input{flex:1;min-width:25px;accent-color:#e6ca8e}.wh aside{min-height:0;overflow:auto;overscroll-behavior:contain;border-left:1px solid var(--line);padding:20px;background:#162023;color:#e0e6df}
+.wh aside h2{font:normal 22px Georgia,"Songti SC",serif;margin:0 0 12px}.wh aside h2:not(:first-child){margin-top:18px}
+.wh aside h3,.wh summary{font-size:15px;color:#f2e3c5;margin-bottom:7px}.wh aside section,.wh details{border-top:1px solid var(--line);padding:12px 0}
+.wh aside p{font-size:13px;line-height:1.65;color:var(--muted);margin:7px 0}.wh label{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:7px 0}
+.wh aside input,.wh aside select{max-width:65%;min-width:0}.wh input[type=number]{width:6em}.wh-pair{display:flex;gap:10px}.wh .wh-pair label{min-width:0;flex:1}
+.wh pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.62 "IBM Plex Mono",monospace;color:#d5e5df;background:#101a1d;padding:9px;border-radius:4px;margin:7px 0}
+.wh summary{cursor:pointer}.wh [data-message]:not(:empty){color:var(--gold);padding:5px 0}
+@media(max-width:840px){.wh-heading{padding:12px 14px 2px}.wh-atlas[data-view=both]{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.wh-tabs button{padding:4px 8px}}
+@media(max-width:670px){.wh header{height:38px;padding:0 12px}.wh header nav{gap:10px}.wh header nav a,.wh header button{font-size:11px}.wh-layout{grid-template-columns:1fr;grid-template-rows:minmax(0,60%) minmax(0,40%)}.wh aside{border-left:0;border-top:1px solid var(--line);padding:12px 15px}.wh-heading{padding:6px 12px;gap:5px}.wh-heading p{display:none}.wh-heading h1{font-size:22px}.wh-atlas{padding:3px 8px;gap:3px}.wh-tools{padding:3px 10px}.wh-tools>span{font-size:10px}.wh-time{padding:4px 10px}.wh-time div{min-width:80px}.wh-atlas h2{font-size:11px;top:3px;left:6px}.wh-atlas[data-view=both]{grid-template-columns:1fr 1fr;grid-template-rows:1fr}.wh-region{font-size:14px}.wh-boundary,.wh-symbol{font-size:9px}}
+
+.wh-axis{font:11px monospace;fill:#b9cbc6}
+
+.wh-region-name{font:12px system-ui,sans-serif;fill:#dde6db}
+.wh-legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;padding:0 3% 8px;font-size:11px;color:#c6d3cf}
+.wh-legend>span:before{content:"";display:inline-block;width:20px;margin-right:5px;vertical-align:middle;border-top:2px dashed #efa19c}
+.wh-legend>span:nth-child(2):before{border-color:#d4bf81}.wh-legend>span:last-child:before{border-top:3px solid #ffa698}
+@media(max-width:670px){.wh-legend{padding:2px 10px;gap:4px 8px;font-size:10px}}

@@ -32,7 +32,7 @@ export function mountLayout(root) {
       <div class="header-meta"><span class="version">v${packageInfo.version}</span></div>
       <nav class="geometry-labs" aria-label="Laboratories">
         <a class="lab-switch" href="#/spacetime/minkowski">Spacetime Lab ↗</a>
-        <a class="black-hole-link" href="#/spacetime/kerr">Kerr · 克尔黑洞</a> <a class="black-hole-link" href="#/spacetime/schwarzschild/appearance"><span lang="zh-CN">史瓦西黑洞</span> · Black Hole</a>
+        <a class="black-hole-link" href="#/spacetime/white-hole">白洞 · White Hole</a> <a class="black-hole-link" href="#/spacetime/kerr">Kerr · 克尔黑洞</a> <a class="black-hole-link" href="#/spacetime/schwarzschild/appearance"><span lang="zh-CN">史瓦西黑洞</span> · Black Hole</a>
       </nav>
     </header>
     <main class="workspace">

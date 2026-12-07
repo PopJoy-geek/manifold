@@ -244,7 +244,7 @@ try{
   assert.equal(await page.evaluate(()=>window.detectorLoads),1);
   assert.equal(await page.evaluate(()=>window.tracks.length),1);
   await page.evaluate(()=>{window.oldGL=document.querySelector('[data-optical]').getContext('webgl2');});
-  await $('.kr header a').click();await page.waitForFunction(()=>window.oldGL.isContextLost() && window.tracks.every(t=>t.readyState==='ended') && !window.kerrWorkers.size && !window.kerrFrames.size);
+  await $('.kr header a[href="#/spacetime/schwarzschild/appearance"]').click();await page.waitForFunction(()=>window.oldGL.isContextLost() && window.tracks.every(t=>t.readyState==='ended') && !window.kerrWorkers.size && !window.kerrFrames.size);
   await page.goBack();await settled();await page.goForward();await $('.bh-field').waitFor();
   await page.goBack();await page.reload();await settled();
   await page.setViewportSize({width:390,height:844});await settled();
