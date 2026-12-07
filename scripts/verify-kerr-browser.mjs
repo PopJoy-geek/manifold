@@ -169,7 +169,7 @@ try{
   await act('start').click();await page.waitForFunction(()=>window.tracks.some(t=>t.readyState==='live'));
   await page.evaluate(async()=>{
     const url=performance.getEntriesByType('resource').find(e=>e.name.includes('/vision_bundle-')).name;
-    const {HandLandmarker}=await import(url);HandLandmarker.prototype.detectForVideo=()=>({landmarks:window.hand?[window.hand]:[]});
+    const {HandLandmarker}=await import(url);HandLandmarker.prototype.detectForVideo=()=>({landmarks:window.palms??(window.hand?[window.hand]:[])});
   });
   async function gesture(kind,x,y){
     await page.evaluate(({kind,x,y})=>{
@@ -182,6 +182,23 @@ try{
   const before=await $('[name=inclination]').inputValue();
   await gesture('palm',.48,.40);await gesture('palm',.48,.49);
   assert.notEqual(await $('[name=inclination]').inputValue(),before);
+  async function palms(xs){
+    await page.evaluate(xs=>{
+      window.palms=xs.map(x=>window.hand.map(p=>({...p,x:p.x+x-window.hand[0].x})));
+    },xs);
+    await page.waitForTimeout(420);
+  }
+  const zoomBefore=Number(await $('[name=field]').inputValue());
+  const angleBefore=await $('[name=inclination]').inputValue();
+  await palms([.3,.66]);await palms([.20,.76]);
+  const zoomed=Number(await $('[name=field]').inputValue());
+  assert.ok(zoomed<zoomBefore-2);
+  await palms([.34,.62]);assert.ok(Number(await $('[name=field]').inputValue())>zoomed+2);
+  assert.equal(await $('[name=inclination]').inputValue(),angleBefore);
+  await palms([]);
+  const released=await $('[name=field]').inputValue();
+  await palms([.18,.80]);assert.equal(await $('[name=field]').inputValue(),released);
+  await page.evaluate(()=>{window.palms=null;window.hand=null;});
   const marker=await $('.kr-target').getAttribute('style');
   await gesture('point',.4,.42);await gesture('closed',.4,.42);
   assert.notEqual(await $('.kr-target').getAttribute('style'),marker);
@@ -210,5 +227,13 @@ try{
   await $('.kr aside').evaluate(el=>el.scrollTop=el.scrollHeight);
   assert.deepEqual(await opt.boundingBox(),upper);assert.deepEqual(await coordinate.boundingBox(),lower);
   await shot('dual-mobile');assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({chrome:browser.version(),renderer,first,perf,drawCostsMs:costs.filter(e=>e.w===costs[0].w).map(e=>e.ms),compared,shifts,higherPixels:higher.length,confirmedHigher},null,2));
+  const retina=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:2});
+  await retina.goto(base+'#/spacetime/kerr');
+  await retina.waitForFunction(()=>{
+    const c=document.querySelector('[data-optical]');
+    return c?.dataset.ready && c.width===Math.round(c.clientWidth*devicePixelRatio) && c.height===Math.round(c.clientHeight*devicePixelRatio);
+  });
+  const retinaSize=await retina.locator('[data-optical]').evaluate(c=>[c.clientWidth,c.clientHeight,c.width,c.height]);
+  await retina.close();
+  console.log(JSON.stringify({chrome:browser.version(),renderer,first,perf,retinaSize,zoomBefore,zoomed,drawCostsMs:costs.filter(e=>e.w===costs[0].w).map(e=>e.ms),compared,shifts,higherPixels:higher.length,confirmedHigher},null,2));
 }finally{await browser.close();}

@@ -6,6 +6,7 @@ export function opticalRenderer(canvas,settings,onReady,onError){
   const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true});
   if(!gl)throw new Error('WebGL 2 unavailable');
   const program=gl.createProgram(),textures=[],shaders=[];
+  const [maxWidth,maxHeight]=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
   function compile(type,source){
     const shader=gl.createShader(type);shaders.push(shader);gl.shaderSource(shader,source);gl.compileShader(shader);
     if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader));
@@ -29,7 +30,7 @@ export function opticalRenderer(canvas,settings,onReady,onError){
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,img.w,img.h,0,gl.RGBA,gl.UNSIGNED_BYTE,img.bytes);gl.generateMipmap(gl.TEXTURE_2D);gl.uniform1i(loc[key],unit);
     }
     function draw(scale){
-      if(!canvas.clientWidth || !canvas.clientHeight)return;
+      if(canvas.hidden || !canvas.clientWidth || !canvas.clientHeight)return;
       const s=settings(),w=Math.max(1,Math.round(canvas.clientWidth*scale)),h=Math.max(1,Math.round(canvas.clientHeight*scale));
       if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h;}
       gl.viewport(0,0,w,h);gl.uniform2f(loc.resolution,w,h);
@@ -44,8 +45,14 @@ export function opticalRenderer(canvas,settings,onReady,onError){
       if(!loaded || canvas.hidden)return;
       cancelAnimationFrame(frame);clearTimeout(settle);
       frame=requestAnimationFrame(()=>{
-        const cap=Math.min(1.5,devicePixelRatio,Math.sqrt(1000000/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
-        draw(Math.min(.32,cap));settle=setTimeout(()=>{frame=requestAnimationFrame(()=>draw(cap));},180);
+        const w=canvas.clientWidth,h=canvas.clientHeight;
+        if(!w || !h)return;
+        // Trace close to CSS resolution during motion. Refine once at rest,
+        // including Retina pixels, with a 4K pixel budget for large displays.
+        const full=Math.min(Math.max(1.25,devicePixelRatio),Math.sqrt(8294400/(w*h)),maxWidth/w,maxHeight/h);
+        const moving=Math.min(.90,Math.sqrt(600000/(w*h)),full);
+        draw(moving);
+        settle=setTimeout(()=>{frame=requestAnimationFrame(()=>draw(full));},120);
       });
     }
     worker=new Worker(new URL('./assets.worker.js',import.meta.url),{type:'module'});

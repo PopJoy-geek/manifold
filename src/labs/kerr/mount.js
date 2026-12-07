@@ -2,6 +2,7 @@ import './style.css';
 import {boundaries,geometry,isco} from '../../math/lorentzian/spacetimes/kerr.js';
 import {opticalRenderer} from './renderer.js';
 import {diagram} from './diagram.js';
+import {createViewZoom} from '../../scene/cameraGestures.js';
 import {bindHands} from './hands.js';
 
 export const createSession=()=>({m:1,chi:.7,inclination:72,azimuth:.24,field:38,radius:9,latitude:65,
@@ -29,7 +30,7 @@ const words={
   hint:['拖动旋转 · 滚轮缩放 · 点击选择光线','Drag to orbit · Scroll to zoom · Click to inspect a ray'],
   structHint:['点击轨迹可查看该点的坐标与参数','Select a point on the trajectory to inspect its coordinates'],
   camera:['手势控制','Hand controls'],start:['启用摄像头','Start camera'],stop:['关闭摄像头','Stop camera'],
-  handHint:['单掌移动可旋转视角。先用食指指向目标，再捏合拇指和食指以选中。','Move an open palm to orbit. Point at a target, then pinch thumb and index finger to select it.'],
+  handHint:['单掌移动可旋转视角。双手张开，停稳后拉远两掌可放大，靠近可缩小。先用食指指向目标，再捏合拇指和食指以选中。','Move an open palm to orbit. Hold both palms open, then spread them to zoom in or bring them closer to zoom out. Point at a target, then pinch thumb and index finger to select it.'],
   selectedNote:['E 为能量，Lz 为轴向角动量，Q 描述离开赤道面的运动。反向追踪采用指向过去的 k。g 是接收与发射频率之比。偏折角比较相机与逃逸球面测得的方向，以扁球坐标轴对齐两端局部标架。Δφ 保留绕转圈数。','E is energy, Lz axial angular momentum and Q the Carter constant for polar motion. Backward rays have past-directed k. The frequency ratio g compares reception to emission. The deflection compares local sky directions at the camera and escape sphere using oblate-coordinate axes to align the frames. Δφ retains winding.'],
   metricNote:['g 将坐标分量转换为时空间隔，Γ 给出坐标基的变化，Ric 是 Ricci 张量，K 是 Riemann 曲率的完全收缩。','g measures spacetime intervals, Γ describes the changing coordinate basis, Ric is the Ricci tensor and K is the full Riemann contraction.'],
   outerH:['外事件视界','Outer horizon'],innerH:['内柯西视界','Inner Cauchy horizon'],staticLimit:['赤道静止极限','Equatorial static limit'],ring:['赤道奇点','Equatorial singularity'],
@@ -180,6 +181,14 @@ export function mount(root,{session:s,language,devices,current}){
     details();schedule();
   }
   const hands=bindHands({video:get('video'),devices,busy:()=>nativePointers.size>0 || document.hidden,
+    zoom:createViewZoom(()=>s.field,next=>{
+      const value=clamp(next,17,68);
+      if(Math.abs(value-s.field)>=.05){
+        s.field=value;get('[name=field]').value=value;get('[data-value=field]').textContent=number(value)+'°';
+        updateCamera();
+      }
+      return s.field;
+    }),
     orbit(dx,dy,p,prior){
       const r=frame.getBoundingClientRect(),at=point=>paneAt(r.left+point.x*r.width,r.top+point.y*r.height);
       const pane=at(p);
