@@ -1,3 +1,4 @@
+import {nearestSampleIndex} from '../spacetime/sampleTimeline.js';
 import { geometry, regionEvent } from '../../math/lorentzian/spacetimes/kruskal.js';
 import { viewPanes } from './cinematicModel.js';
 import { diagram, inks } from './diagram.js';
@@ -55,7 +56,7 @@ export function mount(root,{session:s,language,current}) {
   const button=k=>'<button type="button" data-action="'+k+'">'+word(k)+'</button>';
   const select=(name,title,keys)=>'<label>'+word(title)+'<select name="'+name+'">'+options(keys)+'</select></label>';
   const panel=(type,title)=>'<section data-pane="'+type+'"><h2>'+title+'</h2><svg data-plot="'+type+'" role="img" aria-label="'+title+'"></svg></section>';
-  root.innerHTML=`<main class="wh"><header><a href="#/geometry/sphere">MANIFOLD</a><nav><a href="#/spacetime/schwarzschild">Schwarzschild</a><a href="#/spacetime/kerr">Kerr</a><button data-action="lang"></button></nav></header>
+  root.innerHTML=`<main class="wh"><header><a href="#/geometry/sphere">MANIFOLD</a><nav><a href="#/spacetime/wormhole">虫洞 · Wormhole</a> <a href="#/spacetime/schwarzschild">Schwarzschild</a><a href="#/spacetime/kerr">Kerr</a><button data-action="lang"></button></nav></header>
   <div class="wh-layout"><section class="wh-stage"><div class="wh-heading"><div><p>${word('sub')}</p><h1>${word('title')}</h1></div><div class="wh-tabs">${['penrose','kruskal','both','cinematic'].map(button).join('')}</div></div>
   <div class="wh-atlas">${panel('penrose','Penrose')}${panel('kruskal','Kruskal · T–X')}
   <section data-pane="cinematic" hidden><h2>${word('theory')}</h2><svg class="wh-cinema-overlay" role="img" aria-label="Radial event projection"></svg><output data-cinema-caption></output><output data-cinema-error></output></section></div>
@@ -111,10 +112,7 @@ export function mount(root,{session:s,language,current}) {
   function selectedTrack(){return tracks.find(t=>t.key===s.selected)??tracks[0];}
   function sampleIndex(track){
     if(!track)return;
-    const values=track.samples, target=s.fraction*values.at(-1).lambda;
-    let lo=0,hi=values.length-1;
-    while(lo<hi){const mid=Math.floor((lo+hi)/2);if(values[mid].lambda<target)lo=mid+1;else hi=mid;}
-    return lo>0 && target-values[lo-1].lambda<values[lo].lambda-target?lo-1:lo;
+    return nearestSampleIndex(track.samples,s.fraction);
   }
   const sample=track=>track?.samples[sampleIndex(track)];
   function point(){return s.mode==='causal'?s[s.target]:follow&&selectedTrack()?sample(selectedTrack()).q.slice(0,2):s.point;}

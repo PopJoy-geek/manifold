@@ -7,7 +7,7 @@ const field = (key, text, value = '0') => '<label>' + text + '<input name="' + k
 const tabs = [['diagram', '1+1 时空图', '1+1 diagram'], ['volume', '2+1 时空图', '2+1 diagram'], ['slice', '空间切片', 'Spatial slice']];
 export function layout(root) {
   root.innerHTML = `<div class="nv"><header class="st-header"><a class="st-wordmark" href="#/geometry">MANIFOLD</a><nav><a href="#/geometry">Geometry</a><a href="#/spacetime/minkowski">Minkowski</a><a href="#/spacetime/schwarzschild">${dual('史瓦西时空', 'Schwarzschild spacetime')}</a>
-  <a class="black-hole-link" href="#/spacetime/white-hole">白洞 · White Hole</a> <a class="black-hole-link" href="#/spacetime/kerr">Kerr · 克尔黑洞</a> <a class="black-hole-link" href="#/spacetime/schwarzschild/appearance">${dual('史瓦西黑洞', 'Schwarzschild Black Hole')}</a></nav>${btn('language', 'English', '中文')}</header>
+  <a class="black-hole-link" href="#/spacetime/white-hole">白洞 · White Hole</a> <a class="black-hole-link" href="#/spacetime/wormhole">虫洞 · Wormhole</a> <a class="black-hole-link" href="#/spacetime/kerr">Kerr · 克尔黑洞</a> <a class="black-hole-link" href="#/spacetime/schwarzschild/appearance">${dual('史瓦西黑洞', 'Schwarzschild Black Hole')}</a></nav>${btn('language', 'English', '中文')}</header>
   <main class="lab-workspace"><section class="lab-stage nv-chart"><h1>${dual('时空导航', 'Spacetime Navigator')}</h1>
   <div class="nv-tabs">${tabs.map(([k, z, e]) => btn(k, z, e)).join('')}</div>
   <p data-info></p><div class="nv-plot" tabindex="0" aria-label="Spacetime view"></div></section>

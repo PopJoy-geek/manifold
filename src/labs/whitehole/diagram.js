@@ -116,7 +116,9 @@ export function diagram(svg,type,{select,invalid,signal}) {
   svg.addEventListener('pointerup',e=>{
     if(!drag||drag.id!==e.pointerId)return;
     const moved=drag.moved;drag=null;svg.releasePointerCapture(e.pointerId);if(moved)return;
-    const p=local(e);
+    pickLocal(local(e));
+  },{signal});
+  function pickLocal(p){
     let best,dist=9;
     for(const tr of tracks)tr.samples.forEach((sample,index)=>{
       const [x,y]=toXY(project(sample.q)),d=Math.hypot(x-p[0],y-p[1]);
@@ -130,10 +132,11 @@ export function diagram(svg,type,{select,invalid,signal}) {
       if(Math.abs(Math.abs(t)-Math.abs(x))*scale<3)t=Math.sign(t)*Math.abs(x);
       const point=pen?expand(t,x):[t,x];locate(...point);select({point});
     }catch{invalid();}
-  },{signal});
+  }
   svg.addEventListener('lostpointercapture',()=>{drag=null;},{signal});
   const observer=new ResizeObserver(draw);observer.observe(svg);
   return {set(data){({tracks,selected,english,region,markers}=data);draw();},
+    pick(x,y){pickLocal([x*svg.clientWidth,y*svg.clientHeight]);},
     mark(next){markers=next;drawMarkers();},zoomBy,reset(){zoom=1;pan=[0,0];draw();},
     dispose(){if(drag&&svg.hasPointerCapture(drag.id))svg.releasePointerCapture(drag.id);observer.disconnect();}};
 }
