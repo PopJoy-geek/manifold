@@ -3,6 +3,7 @@ const manifolds = new Set(['sphere', 'plane', 'cylinder', 'saddle', 'torus']);
 export function resolveRoute(hash) {
   if (hash === '' || hash === '#') return { lab: 'geometry', model: 'sphere' };
   if (hash === '#/geometry') return { lab: 'geometry', model: null };
+  if (hash === '#/geometry/sculptor') return { lab: 'sculptor', model: 'graph' };
   const match = /^#\/geometry\/([^/]+)$/.exec(hash);
   if (match && manifolds.has(match[1])) return { lab: 'geometry', model: match[1] };
   if (hash === '#/spacetime' || hash === '#/spacetime/minkowski') return { lab: 'spacetime', model: 'minkowski' };

@@ -21,7 +21,7 @@ export function mount(root,{session:s,language,devices}){
   const button=k=>'<button type="button" data-act="'+k+'">'+word(k)+'</button>';
   const select=(k,label=k)=>'<label>'+word(label)+'<select name="'+k+'"></select></label>';
   const number=k=>'<label>'+word(k)+'<input type="number" step="any" required name="'+k+'" min="'+bounds[k][0]+'" max="'+bounds[k][1]+'"></label>';
-  root.innerHTML=`<main class="gw"><header><a href="#/geometry">MANIFOLD</a><nav><a href="#/spacetime/cosmology">宇宙学 · Cosmology</a><button data-act="lang"></button></nav></header><div class="gw-layout">
+  root.innerHTML=`<main class="gw"><header><a href="#/geometry">MANIFOLD</a><nav><a href="#/geometry/sculptor">雕塑台 · Sculptor</a><a href="#/spacetime/cosmology">宇宙学 · Cosmology</a><button data-act="lang"></button></nav></header><div class="gw-layout">
   <section class="gw-stage"><h1>${word('title')}</h1><nav class="gw-tabs">${views.map(button).join('')}</nav><div class="gw-field"><canvas data-world></canvas><canvas data-chart></canvas><canvas data-far hidden></canvas>
   <div class="gw-caption" data-caption></div><div class="gw-panel-title" data-left></div><div class="gw-panel-title right" data-right></div><i data-cursor hidden></i></div>
   <div class="gw-plot"><canvas data-strip></canvas></div><div class="gw-meters"><span>h₊ <b data-hp></b></span><span>h× <b data-hc></b></span><span>ΔL <b data-dl></b></span></div>
