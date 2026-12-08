@@ -1,10 +1,12 @@
+import {createPalmZoom} from '../../hand/palmZoom.js';
 import {createHandTracker,loadLandmarker} from '../../hand/handTracker.js';
 import {createGestureRecognizer} from '../../hand/gestureRecognizer.js';
 
 export function bindHands({video,devices,busy,orbit,zoom,aim,select,status}){
   const recognizer=createGestureRecognizer({reportPinchIntent:true});
-  let lease,prior,anchor,pair,held=false;
-  function clear(){pair=prior=anchor=null;zoom.reset();held=false;aim(null);recognizer.reset();}
+  const palmZoom=createPalmZoom(zoom);
+  let lease,prior,anchor,held=false;
+  function clear(){prior=anchor=null;palmZoom.reset();held=false;aim(null);recognizer.reset();}
   const tracker=createHandTracker({video,onStatus(code,message){clear();status(code,message);},
     onResults(result,time,aspect){
       if(busy() || !lease){clear();return;}
@@ -12,17 +14,10 @@ export function bindHands({video,devices,busy,orbit,zoom,aim,select,status}){
       if(result.landmarks?.length===2){
         // A pinch already held when the other hand leaves must not select.
         prior=anchor=null;held=true;aim(null);
-        const palms=pointers.filter(p=>p.openPalm).sort((a,b)=>a.id-b.id);
-        if(palms.length!==2){pair=null;zoom.reset();return;}
-        const [a,b]=palms,ids=a.id+':'+b.id;
-        const span=Math.hypot((a.palm.x-b.palm.x)*aspect,a.palm.y-b.palm.y);
-        if(span<.04){pair=null;zoom.reset();return;}
-        if(pair?.ids!==ids){
-          pair={ids,span};zoom.handle({kind:'zoom',phase:'begin'});
-        }else zoom.handle({kind:'zoom',phase:'move',ratio:span/pair.span});
+        palmZoom.update(pointers,aspect);
         return;
       }
-      pair=null;zoom.reset();
+      palmZoom.reset();
       const [p]=pointers;
       if(!p){prior=anchor=null;held=false;aim(null);return;}
       if(p.openPalm){

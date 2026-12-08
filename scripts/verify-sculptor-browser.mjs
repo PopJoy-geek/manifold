@@ -13,7 +13,7 @@ try{
   await page.addInitScript(()=>{
     window.draws=[];window.tracks=[];const proto=WebGL2RenderingContext.prototype,fn=proto.drawElements;
     proto.drawElements=function(...args){const r=fn.apply(this,args);
-      if(args[1]>20000&&this.canvas.closest('.sculpt')){window.latestGL=this;draws.push(performance.now());}return r;};
+      if(args[1]>20000&&this.canvas.closest('.sculpt')){window.latestGL=this;if(window.readZoom){const program=this.getParameter(this.CURRENT_PROGRAM);window.cameraRange=-this.getUniform(program,this.getUniformLocation(program,'modelViewMatrix'))[14];}draws.push(performance.now());}return r;};
     navigator.mediaDevices.getUserMedia=async()=>{const c=document.createElement('canvas');c.width=320;c.height=240;const ctx=c.getContext('2d'),s=c.captureStream(20),track=s.getVideoTracks()[0];tracks.push(track);
       const timer=setInterval(()=>{if(track.readyState==='ended')return clearInterval(timer);ctx.fillRect(0,0,320,240);},50);return s;};
   });
@@ -60,13 +60,26 @@ try{
   await act('camera').click();await until(()=>tracks.some(t=>t.readyState==='live'));
   await until(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('vision_bundle-')));
   await page.evaluate(async()=>{const u=performance.getEntriesByType('resource').find(r=>r.name.includes('vision_bundle-')).name;
-    const {HandLandmarker}=await import(u);HandLandmarker.prototype.detectForVideo=()=>({landmarks:window.hand?[window.hand]:[]});});
+    const {HandLandmarker}=await import(u);HandLandmarker.prototype.detectForVideo=()=>({landmarks:window.palms??(window.hand?[window.hand]:[])});});
   async function hand(kind,span=.16,x=.5){await page.evaluate(({kind,span,x})=>{
     const y=.50,h=Array.from({length:21},()=>({x,y:y+.11}));
     h[0]={x,y:y+.23};h[5]={x:x-span/2,y:y+.14};h[17]={x:x+span/2,y:y+.14};
     for(const tip of [8,12,16,20]){h[tip]={x,y:kind==='palm'||tip===8?y:y+.17};h[tip-2]={x,y:y+.10};}
     h[4]={x:x+(kind==='held'?.006:.16),y};window.hand=h;window.inputAt=performance.now();},{kind,span,x});}
   await hand('palm',.16,.43);await page.waitForTimeout(520);await hand('palm',.16,.51);await until(()=>draws.at(-1)>inputAt);
+  await page.evaluate(()=>window.readZoom=true);
+  await hand('palm',.16,.54);await until(()=>window.cameraRange>0);
+  const initialRange=await page.evaluate(()=>cameraRange);
+  async function openPair(halfSpan){
+    await page.evaluate(d=>{window.palms=[.5-d,.5+d].map(x=>hand.map(p=>({...p,x:p.x+x-hand[8].x})));},halfSpan);
+  }
+  await openPair(.16);await page.waitForTimeout(540);await openPair(.25);
+  await page.waitForFunction(r=>cameraRange<r*.83,initialRange);
+  await openPair(.17);await page.waitForTimeout(360);await openPair(.11);
+  await page.waitForFunction(r=>cameraRange>r*1.10,initialRange);
+  assert.match(await $('[data-stroke]').textContent(),/0\/48/);
+  assert.equal(+(await canvas.getAttribute('data-height')),0);
+  await page.evaluate(()=>{window.readZoom=false;window.palms=null;});
   await hand('point');await page.waitForTimeout(300);await hand('held');await until(()=>document.querySelector('[data-stroke]').textContent.includes('塑形中'));
   await hand('held',.23);await until(()=>+document.querySelector('canvas').dataset.height>.15);const latency=await page.evaluate(()=>performance.now()-inputAt);
   await shot('hand-synthetic');const costs=await canvas.evaluate(e=>({surfaceMs:+e.dataset.updateMs,curvatureMs:+e.dataset.curvatureMs}));

@@ -26,7 +26,7 @@ export function mount(root,{session,language,devices}){
   <div class="sc-view"><canvas aria-label="Interactive graph surface"></canvas><div class="sc-toolbar">${button('sculpt','雕刻','Sculpt')}${button('orbit','环绕','Orbit')}${button('probe','选点 P','Pick P')}</div><i data-pointer hidden></i>
   <div class="sc-key" data-key></div></div><div class="sc-bottom"><span data-tip></span><strong data-stroke></strong></div></section>
   <aside><section class="sc-tools"><h2>${text('塑形工具','Sculpting tools')}</h2><div class="sc-actions">${button('camera','启用手势','Start hands')}${button('off','关闭摄像头','Stop camera')}</div><small data-camera></small>
-  <p>${text('张掌移动可环绕。指向网格，捏住拇指和食指，向镜头靠近可拉高，远离可压低。松开保留形状。','Move an open palm to orbit. Point at the grid, pinch and hold, then move toward the camera to lift or away to lower. Release to keep the shape.')}</p>
+  <p>${text('单手张掌移动可环绕。双掌朝向镜头，五指张开并稍停；拉开双手放大，靠拢缩小。指向网格，捏住拇指和食指，向镜头靠近可拉高，远离可压低。松开保留形状。','Move one open palm to orbit. Face both open palms toward the camera, hold briefly, then spread them to zoom in or bring them together to zoom out. Point at the grid, pinch and hold, then move toward the camera to lift or away to lower. Release to keep the shape.')}</p>
   ${select('depth','手势深度输入','Hand depth input',options(['depth','screen'],['相对掌宽','上下移动替代深度'],['Relative palm size','Vertical drag fallback']))}
   <div class="sc-row">${select('brush','笔触','Brush',options(['raise','lower','smooth'],['提拉','下压','局部平滑'],['Raise','Lower','Smooth']))}${select('preset','起始曲面','Starting surface',option('','选择预设…','Load preset…')+options(presets,presetsZh,['Flat plane','Gaussian hill','Gaussian well','Saddle','Ridge','Multi-bump']))}</div>
   <label>${text('编辑对象','Brush target')}<select name="target"></select></label>
@@ -148,7 +148,7 @@ export function mount(root,{session,language,devices}){
   function lift(e){activePointers.delete(e.pointerId);touches.delete(e.pointerId);if(touches.size<2){pinchSpan=0;scene.zoom.reset();}if(pointer?.id!==e.pointerId)return;pointer=null;end();}
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,lift,opts);
   hands=cameraInput($('video'),devices,{busy:()=>activePointers.size>0||document.hidden,screenDepth:()=>f('depth').value==='screen',
-    begin:p=>begin(p.x,p.y),move:a=>move(a,f('depth').value==='depth'),end,orbit:scene.orbit,cursor:p=>{const e=$('[data-pointer]');e.hidden=!p;e.classList.toggle('held',!!p?.pinching);
+    begin:p=>begin(p.x,p.y),move:a=>move(a,f('depth').value==='depth'),end,orbit:scene.orbit,zoom:scene.zoom,cursor:p=>{const e=$('[data-pointer]');e.hidden=!p;e.classList.toggle('held',!!p?.pinching);
       if(p){e.style.left=100*p.x+'%';e.style.top=100*p.y+'%';}}},(code,msg)=>{cameraState=code==='off'?'off':msg;set('[data-camera]',code==='off'?lang('摄像头已关闭','Camera off'):msg);});
   function cancelInteraction(){pointer=null;touches.clear();pinchSpan=0;scene.zoom.reset();hands.clear();end();}
   async function run(){
