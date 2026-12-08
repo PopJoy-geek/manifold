@@ -6,7 +6,7 @@
 
 [打开 MANIFOLD 在线实验室](https://popjoy-geek.github.io/manifold/#/)
 
-![MANIFOLD 实验室首页](docs/release-screenshots/home.png)
+![MANIFOLD 实验室首页](readme-home.png)
 
 **几何**：五曲面探索器、可手势塑形的几何雕塑台。**时空**：闵可夫斯基、时空导航、史瓦西（含黑洞光学）、克尔、白洞、虫洞、宇宙学、引力波。可在检查器比较度规、曲率、测地线、平行移动、光线、钟读数、宇宙学距离和探测器应变。目录中可以切换中英文、查看科学说明及模型适用范围。
 

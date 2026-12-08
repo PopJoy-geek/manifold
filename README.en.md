@@ -6,7 +6,7 @@ MANIFOLD is an interactive laboratory for geometry and general relativity. The c
 
 [Open MANIFOLD online](https://popjoy-geek.github.io/manifold/#/)
 
-![MANIFOLD laboratory home page](docs/release-screenshots/home.png)
+![MANIFOLD laboratory home page](readme-home.png)
 
 The Geometry labs include a five-surface explorer and a gesture-controlled Geometry Sculptor. The Spacetime labs cover Minkowski spacetime, spacetime navigation, Schwarzschild spacetime and black hole optics, Kerr spacetime, white holes, wormholes, cosmology, and gravitational waves. The Inspector exposes quantities such as metrics, curvature, geodesics, parallel transport, light rays, clock readings, cosmological distances, and detector strain. Open the catalog for the language switcher, scientific explanations, and the scope of each model.
 
