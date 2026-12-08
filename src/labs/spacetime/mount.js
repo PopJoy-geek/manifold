@@ -24,7 +24,7 @@ export function mount(root, { session, language, current }) {
         <div class="st-meters"><div><span>${label('实验室已过时间', 'Elapsed lab time')} Δt</span><strong data-duration></strong></div><div><span>${label('运动钟固有时', 'Moving clock proper time')} τ</span><strong data-proper></strong></div><div><span>${label('静止钟固有时', 'Rest clock proper time')}</span><strong data-stationary></strong></div></div>
       </section>
       <div class="lab-panels"><section class="lab-panel lab-settings st-card st-controls"><h2>${label('实验设置', 'Experiment settings')}</h2>
-        <a class="black-hole-link" href="#/spacetime/cosmology">宇宙学 · Cosmology</a> <a class="lab-switch" href="#/spacetime/wormhole">虫洞 · Wormhole</a> <a class="lab-switch" href="#/spacetime/white-hole">白洞 · White Hole</a> <a class="lab-switch" href="#/spacetime/kerr">${label('克尔黑洞','Kerr black hole')} →</a>
+        <a class="black-hole-link" href="#/spacetime/cosmology">宇宙学 · Cosmology</a> <a class="black-hole-link" href="#/spacetime/gravitational-waves">引力波 · Gravitational waves</a> <a class="lab-switch" href="#/spacetime/wormhole">虫洞 · Wormhole</a> <a class="lab-switch" href="#/spacetime/white-hole">白洞 · White Hole</a> <a class="lab-switch" href="#/spacetime/kerr">${label('克尔黑洞','Kerr black hole')} →</a>
         <a class="lab-switch" href="#/spacetime/schwarzschild">${label('史瓦西时空', 'Schwarzschild spacetime')} →</a>
         <div class="st-boost"><label for="frame-beta">${label('运动参考系的速度', 'Moving frame speed')} β</label><output for="frame-beta" data-beta-value></output>
         <input id="frame-beta" type="range" min="-0.99" max="0.99" step="0.01"></div>

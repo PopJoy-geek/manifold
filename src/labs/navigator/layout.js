@@ -11,7 +11,7 @@ export function layout(root) {
   <main class="lab-workspace"><section class="lab-stage nv-chart"><h1>${dual('时空导航', 'Spacetime Navigator')}</h1>
   <div class="nv-tabs">${tabs.map(([k, z, e]) => btn(k, z, e)).join('')}</div>
   <p data-info></p><div class="nv-plot" tabindex="0" aria-label="Spacetime view"></div></section>
-  <div class="lab-panels"><div class="lab-panel lab-settings">  <section class="st-card"><h2>${dual('时间导航', 'Time navigation')}</h2><span><a class="black-hole-link" href="#/spacetime/wormhole">虫洞 · Wormhole</a> · <a class="black-hole-link" href="#/spacetime/cosmology">宇宙学 · Cosmology</a></span>
+  <div class="lab-panels"><div class="lab-panel lab-settings">  <section class="st-card"><h2>${dual('时间导航', 'Time navigation')}</h2><span><a class="black-hole-link" href="#/spacetime/wormhole">虫洞 · Wormhole</a> · <a class="black-hole-link" href="#/spacetime/cosmology">宇宙学 · Cosmology</a> <a class="black-hole-link" href="#/spacetime/gravitational-waves">引力波 · Gravitational waves</a></span>
   <label>t · s <output data-time></output><input type="range" name="time" step="any"></label>
   <div class="nv-tools">${[['Home', '起点', 'Home'], ['ArrowLeft', '上一个样本', 'Previous'], ['ArrowRight', '下一个样本', 'Next'], ['End', '终点', 'End']].map(x => btn(...x)).join('')}</div>
   ${field('cursor', dual('浏览坐标时 t（秒）', 'Browse coordinate time t (s)'))}<p data-history></p>${conceptHelp('clocks')}<div data-advance>${field('extension',dual('追加实验室时长（秒）','Additional lab duration (s)'),'1')}${btn('advance','推进观察者世界线','Extend observer worldline')}</div></section>

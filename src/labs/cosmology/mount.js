@@ -26,7 +26,7 @@ export function mount(root,{session:s,language,devices}){
   <nav class="cx-views">${views.map(btn).join('')}</nav><div class="cx-field"><canvas data-space></canvas><canvas data-plots hidden></canvas><div class="cx-scene-caption"><strong data-caption></strong><span data-subtitle></span></div><b data-target hidden></b><i data-aim hidden></i></div>
   <div class="cx-meters"><div>a(t)<b data-scale></b></div><div>Δt · Gyr<b data-time></b></div><div>H · km/s/Mpc<b data-h></b></div></div>
   <div class="cx-timeline">${btn('play')}${btn('rewind')}<input type="range" name="timeline" aria-label="Cosmic time" min="0" max="1" step=".00005"><output data-epoch></output></div></section>
-  <aside><div class="cx-controls">${select('experiment')}<p data-guide></p>${select('model')}
+  <aside><div class="cx-controls"><a class="black-hole-link" href="#/spacetime/gravitational-waves">引力波 · Gravitational waves</a>${select('experiment')}<p data-guide></p>${select('model')}
   <details><summary>${label('params')}</summary><form data-parameters><div class="cx-pairs">${[['h0','H₀ · km/s/Mpc',10,180],['r','Ωr',0,4],['m','Ωm',0,4],['k','Ωk',-4,4],['L','ΩΛ',-4,4]].map(x=>num(...x)).join('')}</div><p>${label('constraint')}</p><button type="submit">${label('apply')}</button></form></details>
   <output data-status role="status"></output><div class="cx-pairs">${select('receiver')}${select('source')}</div>
   <label>${label('spacing')}<input name="spacing" type="range" min=".2" max="2.8" step=".02"></label>
