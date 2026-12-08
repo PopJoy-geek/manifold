@@ -1,0 +1,30 @@
+.wm{--muted:#adc0c6;--edge:#30424b;--gold:#efd199;height:100dvh;display:flex;flex-direction:column;background:#101922;color:#e6efec;font:14px/1.5 system-ui,sans-serif;overflow:hidden}
+.wm *{box-sizing:border-box}.wm [hidden]{display:none!important}.wm a{color:#d4e4e5;text-decoration:none}
+.wm header,.wm header nav,.wm-top,.wm-top>div,.wm-timeline,.wm-timeline label{display:flex;align-items:center;gap:9px}
+.wm header{height:48px;flex:none;justify-content:space-between;padding:0 2.6%;background:#0d161b;border-bottom:1px solid var(--edge)}
+.wm header>a{font:600 15px monospace;letter-spacing:.2em}.wm header nav{gap:18px}
+.wm-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,27%,400px);flex:1;min-height:0}
+.wm-stage{min-height:0;min-width:0;display:flex;flex-direction:column;background:linear-gradient(155deg,#182830,#101b26 68%)}
+.wm-top{justify-content:space-between;flex-wrap:wrap;padding:14px 2.6% 12px}.wm-top>div{gap:4px;flex-wrap:wrap}
+.wm h1,.wm h2,.wm h3,.wm p{margin:0}.wm h1{font:normal clamp(24px,3vw,42px)/1.2 Georgia,"Songti SC",serif;color:#e3eee9}
+.wm button,.wm select,.wm input:not([type=range]):not([type=checkbox]){border:1px solid #465d65;background:#213139;color:#e4ede9;border-radius:5px;font:inherit;padding:5px 9px}
+.wm button{cursor:pointer}.wm button:focus-visible,.wm button:hover{border-color:var(--gold)}.wm button[aria-pressed=true],.wm button[type=submit]{background:var(--gold);border-color:var(--gold);color:#172027}.wm button:disabled{opacity:.5}
+.wm-views{flex:1;min-height:0;display:grid;padding:0 12px;gap:7px}.wm-views[data-layout=split]{grid-template-columns:1fr 1fr}
+.wm-views section{position:relative;min-width:0;min-height:0;background:#0a1520;border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.wm-views canvas,.wm-views svg{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.wm-views h2,.wm-views output{position:absolute;z-index:1;pointer-events:none;background:#0b151cbb;border-radius:4px;color:#e3ebe6;padding:3px 8px}
+.wm-views h2{top:9px;left:10px;font:14px/1.4 Georgia,"Songti SC",serif}.wm-views output{bottom:8px;left:9px;font:11px/1.4 monospace}
+.wm-views i{position:absolute;border:2px solid white;border-radius:50%;width:16px;height:16px;transform:translate(-50%,-50%);pointer-events:none}
+.wm-note{padding:9px 2.6%;font-size:12px;color:var(--muted);min-height:2.9em}
+.wm-timeline{padding:10px 2.6%;border-top:1px solid var(--edge);background:#16232b}.wm-timeline label{flex:1}.wm-timeline input{flex:1;min-width:32px;accent-color:var(--gold)}.wm-timeline output{color:#efd7a9;font:12px monospace}
+.wm aside{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;border-left:1px solid var(--edge);padding:18px;background:#142026}
+.wm aside h2{font:23px Georgia,"Songti SC",serif;margin:12px 0}.wm aside h3,.wm summary{font-size:15px;color:#eeddbb;font-weight:600}
+.wm aside section,.wm aside details{border-top:1px solid var(--edge);padding:10px 0}.wm aside p{font-size:12px;line-height:1.6;color:var(--muted);margin:7px 0}
+.wm aside label{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:5px 0;font-size:13px}
+.wm aside input[type=number]{width:6em;min-width:0}.wm aside select{max-width:68%}.wm summary{cursor:pointer}.wm-form{padding-top:5px}
+.wm-check{display:flex;gap:5px 12px;flex-wrap:wrap}.wm pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 monospace;color:#dce9e6;background:#0e181e;border-radius:4px;padding:8px;margin:5px 0}
+.wm [data-error]{color:#ffcc9b}.wm aside svg{width:100%;background:#0e181e;border-radius:4px;font:10px monospace}.wm [data-camera]{display:block;color:var(--muted)}
+@media(max-width:760px){.wm-layout{grid-template-columns:1fr;grid-template-rows:minmax(0,58%) minmax(0,42%)}.wm header{height:36px}.wm aside{border-left:0;border-top:1px solid var(--edge);padding:10px 14px}.wm-top{gap:5px;padding:6px 9px}.wm-top button,.wm-timeline button{font-size:11px;padding:4px 7px}.wm-top h1{font-size:22px}.wm-views{padding:0 7px}.wm-note{font-size:10px;padding:4px 9px;max-height:4.8em;overflow:auto}.wm-timeline{padding:4px 8px;gap:4px}.wm-timeline label{font-size:0}.wm-timeline output{font-size:10px}.wm-views h2{font-size:11px;left:4px;top:4px}.wm-views output{font-size:9px}}
+.wm-geo-label{position:absolute;transform:translate(-50%,-50%);font:12px system-ui,sans-serif;color:#ffe6b9;background:#101b23a8;border-radius:3px;padding:1px 5px;pointer-events:none}
+.wm svg .wh-region{font:italic 18px Georgia,serif;fill:#e5ede8}.wm svg .wh-axis,.wm svg .wh-symbol,.wm svg .wh-region-name{font:12px system-ui,sans-serif;fill:#cbdcdb}
+.wm svg .wh-boundary,.wm svg .wh-point-label{font:11px system-ui,sans-serif;fill:#f7d4c5;paint-order:stroke;stroke:#14212a;stroke-width:2px}
