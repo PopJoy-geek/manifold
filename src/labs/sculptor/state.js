@@ -16,8 +16,9 @@ export function workspace(initial=preset('flat')) {
 }
 const key='manifold.sculptor.library.v1';
 export function library(storage){
-  function read(){const list=JSON.parse(storage.getItem(key)||'[]');if(!Array.isArray(list))throw Error('Invalid library');return list;}
-  const write=rows=>storage.setItem(key,JSON.stringify(rows));
+  const backend=()=>storage??globalThis.localStorage;
+  function read(){const list=JSON.parse(backend().getItem(key)||'[]');if(!Array.isArray(list))throw Error('Invalid library');return list;}
+  const write=rows=>backend().setItem(key,JSON.stringify(rows));
   const title=s=>{if(typeof s!=='string'||!s.trim()||s.trim().length>80)throw RangeError('请输入 1–80 字名称 / Name must have 1–80 characters');return s.trim();};
   function save(name,shape){const rows=read(),id=crypto.randomUUID();rows.push({id,name:title(name),shape:validateShape(shape)});write(rows);return id;}
   function entry(id){const found=read().find(row=>row.id===id);if(!found)throw RangeError('请选择作品 / Select a saved shape');return found;}

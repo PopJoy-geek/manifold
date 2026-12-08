@@ -110,3 +110,5 @@
   .lab-stage .st-tabs button,.nv .nv-tabs button { padding:3px 5px; }
   .lab-stage .st-meters span { font-size:10px; }.lab-stage .st-meters strong { font-size:13px; }
 }
+
+.st-main [hidden]{display:none!important}.st-plot [data-measure-chart]{flex:1;min-height:0;background:#101d28}.st-plot [data-measure-chart] svg{height:100%;width:100%}.st-inspector [data-measure-reading]{white-space:pre-wrap;color:#c3e6dd}.st-controls [data-measure]{display:block;max-width:100%;margin:5px 0 12px}

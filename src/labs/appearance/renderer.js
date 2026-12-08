@@ -1,3 +1,4 @@
+import {renderDensity} from '../../shell/renderQuality.js';
 import * as THREE from 'three';
 import { vertex, trace, glow, composite } from './shaders.js';
 import { columns, rows, maxAngle, radii } from './optics.js';
@@ -71,10 +72,10 @@ export function startRenderer(canvas,state,onStatus,onFrame) {
     if(!w || !h) return;
     const split=state.motion.view==='compare';
     const orientation=split?(w<600?'stack':'side'):'single';
-    if(width!==w || height!==h || layout!==orientation) {
+    const scale=Math.min(renderDensity(window.devicePixelRatio||1),Math.sqrt(1150000/(w*h)),2);
+    if(width!==w || height!==h || layout!==orientation || canvas.width!==Math.round(w*scale)) {
       layout=orientation;canvas.parentElement.dataset.layout=layout;
       width=w; height=h; dirty=true;
-      const scale=Math.min(window.devicePixelRatio||1,Math.sqrt(1150000/(w*h)),2);
       renderer.setSize(Math.round(w*scale),Math.round(h*scale),false);
       const rw=layout==='side'?Math.floor(canvas.width/2):canvas.width;
       const rh=layout==='stack'?Math.floor(canvas.height/2):canvas.height;

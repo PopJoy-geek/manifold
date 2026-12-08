@@ -1,7 +1,7 @@
 const manifolds = new Set(['sphere', 'plane', 'cylinder', 'saddle', 'torus']);
 
 export function resolveRoute(hash) {
-  if (hash === '' || hash === '#') return { lab: 'geometry', model: 'sphere' };
+  if (hash === '' || hash === '#' || hash === '#/') return { lab: 'home', model: null };
   if (hash === '#/geometry') return { lab: 'geometry', model: null };
   if (hash === '#/geometry/sculptor') return { lab: 'sculptor', model: 'graph' };
   const match = /^#\/geometry\/([^/]+)$/.exec(hash);

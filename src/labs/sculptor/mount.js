@@ -38,7 +38,7 @@ export function mount(root,{session,language,devices}){
   <div data-transport>${select('path','输运路径','Transport path',options(['circle','ellipse','arc'],['闭合圆','闭合椭圆','开弧'],['Closed circle','Closed ellipse','Open arc']))}${range('loop','路径半径','Path radius',.15,1.2,.05,.65)}</div>
   <div data-causal>${select('causal','世界线类型','Worldline',options(['timelike','null'],['类时','零 / 光线'],['Timelike','Null ray']))}</div>
   <div class="sc-actions">${button('run','运行','Launch')}${button('play','播放 / 暂停','Play / pause')}${button('clear','清除轨迹','Clear paths')}</div>${range('timeline','实验进度','Trajectory',0,1,.001,0)}<pre data-result></pre></div>
-  <p data-guide></p></section><section><h2>${text('P 点的几何','Geometry at P')}</h2><pre data-reading></pre>
+  <p data-guide></p></section><section><details open><summary>${text('P 点的几何','Geometry at P')}</summary><pre data-reading></pre></details>
   <details><summary>${text('联络与曲率张量','Connection & curvature tensors')}</summary><pre data-tensors></pre></details></section>
   <section><h2>${text('我的曲面','My surfaces')}</h2><label>${text('名称','Name')}<input name="name" maxlength="80"></label><select aria-label="Saved surfaces" name="library"></select>
   <div class="sc-actions">${[['save','另存','Save new'],['load','载入','Load'],['rename','改名','Rename'],['duplicate','复制','Duplicate'],['delete','删除','Delete'],['export','导出 JSON','Export JSON'],['import','导入 JSON','Import JSON']].map(x=>action(...x)).join('')}</div><input name="file" type="file" accept=".json,application/json" hidden></section></aside></div>
@@ -49,7 +49,7 @@ export function mount(root,{session,language,devices}){
   let anchorHeight=0,lastAmount=null,timeDirty=true,pointer=null,rt,info,hands,cameraState='off',shapeRef=null,tipTimer=0,runToken=0;
   const activePointers=new Set(),touches=new Map();let pinchSpan=0;
   const span=()=>{const [a,b]=touches.values();return Math.hypot(a[0]-b[0],a[1]-b[1]);};
-  const scene=surfaceScene(canvas,request),lib=library(localStorage);
+  const scene=surfaceScene(canvas,request),lib=library();
   function message(msg){const e=$('.sc-message');e.hidden=!msg;e.textContent=msg;clearTimeout(tipTimer);if(msg)tipTimer=setTimeout(()=>e.hidden=true,4500);}
   function rangeText(k){set('[data-out="'+k+'"]',fmt(+f(k).value));}
   function targets(){

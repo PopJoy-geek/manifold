@@ -37,6 +37,7 @@ export function comparison(rt) {
 // For the physical interval solve the radial geodesic boundary-value problem.
 // Choose the monotone coordinate as parameter and integrate its physical length.
 export function causalPair(a,b,m) {
+  if(!Number.isFinite(m)||m<=0)throw RangeError('Mass must be finite and positive.');
   const A=locate(...a), B=locate(...b);
   const dU=B.U-A.U, dV=B.V-A.V, dt=b[0]-a[0], dx=b[1]-a[1];
   const conformal=-dU*dV;

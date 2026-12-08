@@ -12,6 +12,9 @@ import { format } from '../spacetime/diagram.js';
 import '../spacetime/spacetime.css';
 import './navigator.css';
 
+import {inertialPair} from '../spacetime/measurements.js';
+import {boostMatrix} from '../../math/lorentzian/spacetimes/minkowski.js';
+import {matrixVectorMultiply} from '../../math/matrix.js';
 export const createSession = createNavigatorStore;
 export function mount(root, { session, language, devices, current }) {
   layout(root);
@@ -81,6 +84,7 @@ export function mount(root, { session, language, devices, current }) {
     }
     draw();
   }
+  let pinned=null;
   function render(canonical, action) {
     if (!live() || action?.type === 'input') return;
     if (action?.type === 'camera') { draw(); return; }
@@ -128,6 +132,12 @@ export function mount(root, { session, language, devices, current }) {
     $('[data-reading]').textContent = !value ? t('当前时刻超出已计算范围，选择已有样本可查看位置。', 'The cursor is outside the computed interval. Select a sample to see its position.') :
       t(`在当前参考系的 ${seconds} 秒，${line.name} 位于 ${position} 光秒。三个数依次是 x、y、z。`,
         `At ${seconds} s in this frame, ${line.name} is at ${position} light-seconds. The three numbers give x, y and z in order.`);
+    if(pinned&&pinned.revision!==canonical.modelRevision)pinned=null;
+    const pair=pinned&&value?inertialPair(pinned.q,canonical.selectedEvent.sample.event.q):null;
+    const bPrime=pair&&matrixVectorMultiply(boostMatrix(canonical.runtime.parameters.beta),canonical.selectedEvent.sample.event.q);
+    const direction=pair?.order===1?t('未来','future'):pair?.order===-1?t('过去','past'):'';
+    const shownA=pinned&&(s.chartId==='boosted'?matrixVectorMultiply(boostMatrix(canonical.runtime.parameters.beta),pinned.q):pinned.q);
+    $('[data-pair-reading]').textContent=pair?'A = '+vec(shownA)+' ls\nB(S) = '+vec(canonical.selectedEvent.sample.event.q)+' ls\nB(S′) = '+vec(bPrime)+' ls\nΔs² = '+format(pair.s2)+' ls² · '+({timelike:t('类时','timelike'),spacelike:t('类空','spacelike'),null:t('类光','null'),coincident:t('重合','coincident')})[pair.kind]+' '+direction:t('选择事件后固定 A。','Select an event and pin A.');
     $('[data-event]').textContent = value ? [
       line.name + ' · ' + line.role + ' · ' + line.integrationStatus + (line.integrationStatus === 'completed' ? '' : ' · ' + line.termination.reason),
       'q = ' + vec(value.event.q) + ' ls', 'dq/dλ = ' + vec(value.u), 'g(u,u) = ' + format(value.normSquared) + ' · ' + value.causal.kind + ' / ' + value.causal.orientation,
@@ -135,7 +145,7 @@ export function mount(root, { session, language, devices, current }) {
       t('轨迹段 ', 'Segment ') + (ref.segment + 1) + ' / ' + line.segments.length + (line.segments.some(seg => seg.corner) ? t(' · 分段测地线，转角处改变速度', ' · Piecewise geodesic with velocity corners') : ''),
       value.interpolation ? t('插值', 'Interpolated') + ' · ' + t('源区间 ', 'source interval ') + value.interpolation.interval + ' · ε ≈ ' + format(value.interpolation.estimatedError) : t('积分样本', 'Integrated sample'),
       'RK ε (normalized) = ' + (value.diagnostics ? format(value.diagnostics.normalizedError) : t('未记录', 'unrecorded')),
-      t('全局可达性：未确定（未选择第二个事件）', 'Global reachability undetermined (no second event selected)')].join('\n') : t('此时刻没有已计算事件。', 'No computed event at this time.');
+      (pair?t('与固定事件 A 的关系见下方对照。','See the comparison with pinned event A below.'):t('全局可达性：未确定（未选择第二个事件）', 'Global reachability undetermined (no second event selected)'))].join('\n') : t('此时刻没有已计算事件。', 'No computed event at this time.');
     const fr = scene.observer;
     $('[data-frame]').textContent = fr ? frameReadout(fr, t) +
       (scene.cone ? '\nmax |g(k,k)| = ' + format(Math.max(...scene.cone.rings.flat().map(k => Math.abs(k.causal.normSquared)))) : '') : scene.observerError ?? '—';
@@ -164,6 +174,12 @@ export function mount(root, { session, language, devices, current }) {
     if (['diagram', 'volume', 'slice'].includes(a)) send({ type: 'view', mode: a });
     else if (['Home', 'ArrowLeft', 'ArrowRight', 'End'].includes(a)) send({ type: 'key', key: a });
     else if (a === 'language') { language.set(en() ? 'zh' : 'en'); render(s); }
+    else if (a === 'pin'&&s.selectedEvent){pinned={revision:s.modelRevision,q:[...s.selectedEvent.sample.event.q]};render(s);}
+    else if(a==='pinInput'){
+      const q=[0,1,2,3].map(i=>control('q'+i).valueAsNumber);
+      if(!q.every(Number.isFinite)){ $('[data-pair-reading]').textContent=t('请填写四个有限的 S 坐标。','Enter four finite S coordinates.');return;}
+      pinned={revision:s.modelRevision,q};render(s);
+    }
     else if (a === 'create') save(crypto.randomUUID());
     else if (a === 'save' && s.selectedWorldlineId) save(s.selectedWorldlineId);
     else if (a === 'delete') send({ type: 'delete', id: s.selectedWorldlineId });

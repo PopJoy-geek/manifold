@@ -1,3 +1,4 @@
+import {geometryText} from './geometryLanguage.js';
 import {
   FORMULA_SECTIONS,
   coordinateSections,
@@ -7,7 +8,7 @@ import {
   renderFormula,
 } from './formulaPanel.js';
 
-export function bindInspector(root, store, getModel, getCoordinates) {
+export function bindInspector(root, store, getModel, getCoordinates, language) {
   const panel = root.querySelector('.inspector');
   const fields = new Map();
   const previousExpressions = new Map();
@@ -21,7 +22,7 @@ export function bindInspector(root, store, getModel, getCoordinates) {
   let previousModel;
   let previousRadius;
   let previousChart;
-  let previousManifold;
+  let previousManifold,previousLanguage;
   let initialized = false;
   let frame = 0;
   function update() {
@@ -30,8 +31,9 @@ export function bindInspector(root, store, getModel, getCoordinates) {
     const model = getModel(state);
     const radius = state.geometry.radius;
     const chart = state.coordinates.chart;
-    if (initialized && model === previousModel && radius === previousRadius && chart === previousChart && state.manifoldId === previousManifold) return;
-    if (chart !== previousChart || state.manifoldId !== previousManifold) {
+    const locale=language?.get();
+    if (initialized && previousLanguage===locale && model === previousModel && radius === previousRadius && chart === previousChart && state.manifoldId === previousManifold) return;
+    if (previousLanguage!==locale || chart !== previousChart || state.manifoldId !== previousManifold) {
       const sections = state.manifoldId === 'sphere'
         ? coordinateSections(chart)
         : manifoldFormulaSections(state.manifoldId);
@@ -53,12 +55,12 @@ export function bindInspector(root, store, getModel, getCoordinates) {
           }
           renderFormula(row, expression);
         });
-        block.querySelector('.formula-note').textContent = section.note;
+        block.querySelector('.formula-note').textContent = geometryText(section.note,language);
         block.querySelector('.math-symbol').textContent = section.symbol;
-        block.querySelector('h3').textContent = section.title;
+        block.querySelector('h3').textContent = geometryText(section.title,language);
       }
     }
-    previousManifold = state.manifoldId;
+    previousLanguage=locale;previousManifold = state.manifoldId;
     previousChart = chart;
     initialized = true;
     previousModel = model;
@@ -85,5 +87,6 @@ export function bindInspector(root, store, getModel, getCoordinates) {
   const unsubscribe = store.subscribe(() => {
     if (!frame) frame = requestAnimationFrame(update);
   });
-  return () => { unsubscribe(); cancelAnimationFrame(frame); };
+  const win=root.ownerDocument?.defaultView;win?.addEventListener('manifold-language',update);
+  return () => { win?.removeEventListener('manifold-language',update);unsubscribe(); cancelAnimationFrame(frame); };
 }

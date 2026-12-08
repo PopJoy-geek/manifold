@@ -1,5 +1,5 @@
 export function createLabHost({ root, load, context, showError }) {
-  let active = null, generation = 0, closed = false;
+  let latest=null, active = null, generation = 0, closed = false;
   const sessions = new Map();
   function clear() {
     active?.dispose();
@@ -8,6 +8,7 @@ export function createLabHost({ root, load, context, showError }) {
   }
   async function visit(route) {
     if (closed) return;
+    latest=route;
     if (active?.lab === route.lab) {
       active.updateRoute?.(route);
       return;
@@ -28,7 +29,7 @@ export function createLabHost({ root, load, context, showError }) {
     }
   }
   return {
-    visit, dispose() {
+    visit, retry(){if(!closed&&latest){clear();return visit(latest);}}, dispose() {
       if (closed) return;
       closed = true; generation++; clear(); sessions.clear();
     }

@@ -20,3 +20,4 @@
 .kr-image-track path{fill:none;stroke:#ffc464;stroke-width:2;stroke-linejoin:round;filter:drop-shadow(0 0 1px #34200c)}
 .kr-image-track circle{fill:#ffecae;stroke:#33260e;stroke-width:2}
 .kr-pane output[data-beacon]{top:auto;bottom:7px;left:8px;right:8px;width:fit-content;pointer-events:none;padding:2px 6px;border-radius:3px;background:#0a121de0;color:#ffdaa0;font-size:12px}
+@media(max-width:640px){.kr header{flex-wrap:wrap}.kr header a{margin-left:0}.kr header button[data-action=lang]{margin-left:auto}}

@@ -1,3 +1,4 @@
+import {renderDensity} from '../../shell/renderQuality.js';
 import * as T from 'three';
 import {received} from '../../math/lorentzian/spacetimes/cosmicOptics.js';
 const vertex=`
@@ -77,7 +78,7 @@ export function skyCanvas(canvas,onSelect,onMotion){
   }
   function resized(){
     const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
-    const ratio=Math.min(window.devicePixelRatio||1,1.55);
+    const ratio=Math.min(renderDensity(window.devicePixelRatio||1),1.55);
     if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)){renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);}
     camera.aspect=w/h;mat.uniforms.height.value=h;back.material.uniforms.aspect.value=w/h;
   }

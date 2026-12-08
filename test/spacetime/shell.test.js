@@ -5,7 +5,7 @@ import { createLabHost } from '../../src/shell/labHost.js';
 import { createDeviceLease } from '../../src/shell/deviceLease.js';
 
 test('hash routes are allowlisted, deep links survive refresh and unavailable labs never resolve', () => {
-  assert.deepEqual(resolveRoute(''), { lab: 'geometry', model: 'sphere' });
+  for (const hash of ['', '#', '#/']) assert.deepEqual(resolveRoute(hash), { lab: 'home', model: null });
   for (const id of ['sphere', 'plane', 'cylinder', 'saddle', 'torus'])
     assert.deepEqual(resolveRoute('#/geometry/' + id), { lab: 'geometry', model: id });
   assert.deepEqual(resolveRoute('#/spacetime/schwarzschild'), { lab: 'schwarzschild', model: 'schwarzschild' });
@@ -40,7 +40,7 @@ test('host disposes before mounting and drops delayed modules and generation-bou
       };
     }
   });
-  const delayed = host.visit(resolveRoute(''));
+  const delayed = host.visit(resolveRoute('#/geometry/sphere'));
   await host.visit(resolveRoute('#/spacetime')); unblock(); await delayed; slow = false;
   assert.deepEqual(events, ['mount spacetime']);
   await host.visit(resolveRoute('#/geometry/torus'));

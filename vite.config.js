@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite';
 
-// Both libraries are needed on first paint. Separate hashes let browsers
-// reuse them across releases that only change the laboratory.
+// Scientific labs load these chunks on demand and reuse them across routes.
 export default defineConfig({
   build: {
     rolldownOptions: {

@@ -1,3 +1,4 @@
+import {renderDensity} from '../../shell/renderQuality.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {createCameraGestureController} from '../../scene/cameraGestures.js';
@@ -113,7 +114,7 @@ export function stage(canvas,onPick,invalidate){
   }
   function render(s){
     current=s;canvas.dataset.cameraDistance=camera.position.distanceTo(controls.target).toFixed(4);const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
-    const ratio=Math.min(devicePixelRatio,1.7,Math.sqrt(1500000/(w*h)));if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)){renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);}
+    const ratio=Math.min(renderDensity(devicePixelRatio),1.7,Math.sqrt(1500000/(w*h)));if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)){renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);}
     const parts=s.view==='split'?['binary','detector']:[s.view];renderer.setScissorTest(true);
     parts.forEach((mode,i)=>{field.visible=mode==='propagation'||mode==='polarization';source.visible=mode==='binary';det.visible=direction.visible=mode==='detector';
       if(field.visible)prepareField(s);if(source.visible)prepareSource(s);if(det.visible)prepareDetector(s);

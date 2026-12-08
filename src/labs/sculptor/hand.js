@@ -4,8 +4,8 @@ import {createGestureRecognizer} from '../../hand/gestureRecognizer.js';
 // Monocular relative range from the projected palm width. Recalibrate at each grab.
 export function handInput(actions){
   const recognizer=createGestureRecognizer({reportPinchIntent:true});
-  let grab=null,previous=null,aim=null;
-  function release(){if(grab)actions.end();grab=null;}
+  let grab=null,previous=null,aim=null,attempted=null;
+  function release(){if(grab)actions.end();grab=null;attempted=null;}
   function clear(){release();previous=aim=null;actions.cursor(null);recognizer.reset();}
   function update(result,time,aspect){
     if(actions.busy()||result.landmarks?.length!==1){clear();return;}
@@ -15,7 +15,7 @@ export function handInput(actions){
     if(grab&&grab.id!==p.id)release();
     if(p.pinching){
       const h=result.landmarks[0],span=Math.hypot((h[5].x-h[17].x)*aspect,h[5].y-h[17].y);
-      if(!grab){const anchor=aim?.id===p.id&&Math.hypot((aim.x-p.x)*aspect,aim.y-p.y)<.08?aim:p;
+      if(!grab){if(attempted===p.id)return;attempted=p.id;const anchor=aim?.id===p.id&&Math.hypot((aim.x-p.x)*aspect,aim.y-p.y)<.08?aim:p;
         if(actions.begin(anchor))grab={id:p.id,span,y:p.y,depth:0,last:time};}
       else {
         const raw=actions.screenDepth()?(grab.y-p.y)*5:3.2*Math.log(span/grab.span);

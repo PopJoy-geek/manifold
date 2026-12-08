@@ -1,3 +1,4 @@
+import { bindGeometryLanguage } from '../../ui/geometryLanguage.js';
 import 'katex/dist/katex.min.css';
 import { createStore } from '../../app/store.js';
 import { createModelSelector } from '../../app/model.js';
@@ -31,8 +32,8 @@ export function mount(root, { session: store, route, devices, navigate, current,
     const getCoordinates = createCoordinateSelector(getModel);
     cleanups.push(mountLayout(root));
     cleanups.push(bindMathHelp(root, store, language));
-    cleanups.push(bindToolbar(root, store, getModel, getCoordinates));
-    cleanups.push(bindInspector(root, store, getModel, getCoordinates));
+    cleanups.push(bindToolbar(root, store, getModel, getCoordinates,language));
+    cleanups.push(bindInspector(root, store, getModel, getCoordinates,language));
     cleanups.push(bindTransformationPanel(root, store, getModel, getCoordinates));
     cleanups.push(bindChartView(root, store, getCoordinates, getModel));
     try {
@@ -47,6 +48,7 @@ export function mount(root, { session: store, route, devices, navigate, current,
     cleanups.push(store.subscribe((state, command) => {
       if (current() && ['manifold/select', 'lab/reset'].includes(command.type)) navigate('#/geometry/' + state.manifoldId);
     }));
+    cleanups.push(bindGeometryLanguage(root,language));
     document.title = 'MANIFOLD — Geometry Laboratory';
     return { updateRoute, dispose };
   } catch (error) {

@@ -11,7 +11,9 @@ export function nextEnd(start, end, stepSize) {
   const distance = end - start;
   const next = Math.abs(distance) <= stepSize * (1 + 16 * Number.EPSILON) ? end : start + Math.sign(distance) * stepSize;
   if (next === start) fault('step-underflow', 'RK4', 'Step makes no progress.', { start, stepSize }, 'numerical-failure');
-  return next;
+  // Roundoff in accumulated steps can leave a terminal tail smaller than a paired RK step.
+  const rounding = 2 * Number.EPSILON * Math.max(Math.abs(next), Math.abs(end));
+  return Math.abs(end - next) <= Math.min(rounding, stepSize * 1e-8) ? end : next;
 }
 
 export function rk4(start, end, state, rhs, signal) {

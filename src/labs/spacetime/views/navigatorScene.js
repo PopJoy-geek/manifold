@@ -60,6 +60,8 @@ export function buildScene(s, section) {
       pickIndex.push(...p.pickIndex); omittedRanges.push(...p.omittedRanges);
       for (const run of p.primitives) {
         shape(run.map(v => v.coords), color, line.role === 'light' ? 'dash' : 'solid', run.length === 1 ? 'point' : 'line');
+        // Mark progression only on actual worldlines, never on a cone generator or grid axis.
+        if(!section && axes.length===2 && run.length>1)shapes.at(-1).direction=true;
         const end = run.at(-1);
         if (end?.sample === line.segments.at(-1).samples.at(-1)) labels.push({ coords: end.coords, text: line.name + (line.integrationStatus === 'completed' ? '' : ' ⊣') });
         if (line.segments[run[0].segment].corner) shape([run[0].coords], color, 'solid', 'point');

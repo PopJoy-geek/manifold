@@ -65,7 +65,7 @@ test('navigator has an independent lazy mount, expires pending generations and r
     }
   });
   const goto = hash => host.visit(resolveRoute(hash));
-  const delayed = goto(''); await goto('#/spacetime/navigator'); resolve(); await delayed;
+  const delayed = goto('#/geometry/sphere'); await goto('#/spacetime/navigator'); resolve(); await delayed;
   await goto('#/spacetime'); await goto('#/spacetime/navigator');
   assert.deepEqual(order, ['navigator', '-navigator', 'spacetime', '-spacetime', 'navigator']);
   assert.equal(sessions[2], sessions[0]); assert.equal(guards[0](), false);

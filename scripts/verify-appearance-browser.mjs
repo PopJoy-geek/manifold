@@ -83,14 +83,14 @@ try {
   assert.equal(await field('distance').inputValue(),'42');
   assert.equal(await page.evaluate(()=>[...performance.getEntriesByType('resource')].some(e=>/vision_bundle/.test(e.name))),false);
   assert.equal(gpu.error,0);assert.deepEqual(errors,[]);
-  const navPages=['', '#/spacetime/minkowski', '#/spacetime/navigator', '#/spacetime/schwarzschild'];
+  const navPages=['', '#/geometry/sphere', '#/spacetime/minkowski', '#/spacetime/navigator', '#/spacetime/schwarzschild'];
   for (const width of [1440, 390]) {
     await page.setViewportSize({width,height:844});
     for (const hash of navPages) {
       await page.goto(new URL(hash || './',url).href);
-      const entry=page.locator('header nav a[href="#/spacetime/schwarzschild/appearance"]');
+      const entry=hash?page.locator('header nav a[href="#/spacetime/schwarzschild/appearance"]'):page.locator('.atlas-hero a');
       await entry.waitFor();
-      assert.match(await entry.innerText(), hash ? (width===1440 ? /Schwarzschild Black Hole/ : /史瓦西黑洞/) : /史瓦西黑洞/);
+      assert.match(await entry.innerText(), hash==='#/geometry/sphere' ? /史瓦西黑洞/ : width===1440 ? /Schwarzschild/ : /史瓦西黑洞/);
       const bounds=await entry.boundingBox();
       assert.ok(bounds.x>=0 && bounds.x+bounds.width<=width);
       await entry.click();

@@ -35,11 +35,13 @@ try {
       return stream;
     };
   });
-  await enter(''); await page.locator('.route-error, [data-manifold-select]').first().waitFor();
+  await enter(''); await page.locator('.atlas a[href="#/geometry/sphere"]').click(); await page.locator('.route-error, [data-manifold-select]').first().waitFor();
   if (await page.locator('.route-error').count()) throw new Error(await page.locator('.route-error').innerText());
   await geometry('sphere');
   await page.locator('[data-point-form] button[type=submit]').click();
-  const selected = await page.locator('[data-point-status]').innerText();
+  assert.equal(await page.locator('[data-point-status]').innerText(),'已选择');
+  const physicalPoint=()=>page.locator('[data-point-form] input').evaluateAll(inputs=>inputs.map(el=>el.value));
+  const selected=await physicalPoint();
   await page.locator('[data-hand-start]').click();
   await page.waitForFunction(() => window.fixtureTrack?.readyState === 'live');
   await page.locator('.app-header a[href="#/spacetime/minkowski"]').click();
@@ -115,7 +117,8 @@ try {
   await run.click();
   assert.match(await feedback.innerText(), /Run 5 totals/);
   await page.goBack(); await geometry('sphere');
-  assert.equal(await page.locator('[data-point-status]').innerText(), selected);
+  assert.equal(await page.locator('[data-point-status]').innerText(),'SELECTED');
+  assert.deepEqual(await physicalPoint(),selected);
   await page.goForward(); await wait('[data-diagram]');
   assert.equal(await page.locator('[data-proper]').innerText(), '3 s');
   assert.equal(await page.locator('h1').innerText(), 'Minkowski Explorer');
@@ -157,5 +160,5 @@ try {
   assert.equal(await direct.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   assert.ok(!requests.some(u => /\/three-|vision_bundle|hand_landmarker/.test(u)));
   assert.deepEqual(errors, []);
-  console.log('PASS production Chrome', browser.version(), 'default sphere, five deep links, clock/frame/language, history, refresh, error recovery, repeated mounts, synthetic track release, mobile layout and independent Spacetime load.');
+  console.log('PASS production Chrome', browser.version(), 'home to sphere, five deep links, clock/frame/language, history, refresh, error recovery, repeated mounts, synthetic track release, mobile layout and independent Spacetime load.');
 } finally { await browser.close(); }

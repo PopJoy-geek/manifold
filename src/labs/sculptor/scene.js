@@ -1,3 +1,4 @@
+import {renderDensity} from '../../shell/renderQuality.js';
 import * as T from 'three';
 import {Line2} from 'three/addons/lines/Line2.js';
 import {LineGeometry} from 'three/addons/lines/LineGeometry.js';
@@ -117,7 +118,7 @@ export function surfaceScene(canvas,request){
   }
   function draw(){
     const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
-    const d=Math.min(devicePixelRatio,1.7,Math.sqrt(1500000/(w*h)));
+    const d=Math.min(renderDensity(devicePixelRatio),1.7,Math.sqrt(1500000/(w*h)));
     if(canvas.width!==Math.floor(w*d)||canvas.height!==Math.floor(h*d)){renderer.setPixelRatio(d);renderer.setSize(w,h,false);}
     camera.aspect=w/h;camera.updateProjectionMatrix();renderer.render(scene,camera);
   }

@@ -347,7 +347,7 @@ export function bindMathHelp(root, store, preference) {
     preference?.set(language);
     try { localStorage.setItem(LANGUAGE_KEY, language); } catch { /* In-memory switching still works. */ }
     translateChrome();
-    show(currentKey, false);
+    if(dialog.open)show(currentKey, false);
   }, options));
   field('topic').addEventListener('change', event => show(event.target.value, false), options);
   field('close').addEventListener('click', () => dialog.close(), options);

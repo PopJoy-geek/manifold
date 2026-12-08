@@ -4,6 +4,7 @@ import { conceptHelp } from './conceptHelp.js';
 import { clockSnapshot } from './clockPlayback.js';
 import { fitVisibleViewport } from './viewport.js';
 import { renderInspector } from './inspector.js';
+import {measurementView} from './measurements.js';
 import './spacetime.css';
 
 export const createSession = createSpacetimeStore;
@@ -19,13 +20,15 @@ export function mount(root, { session, language, current }) {
       <section class="lab-stage st-plot"><header><h1>${label('闵可夫斯基探索器', 'Minkowski Explorer')}</h1>
         <div class="st-tabs" role="group" aria-label="Reference frame"><button data-frame="cartesian">${label('实验室系', 'Lab frame')} S</button><button data-frame="boosted">${label('运动系', 'Moving frame')} S′</button></div></header>
         <div class="st-legend"><span class="st-key moving"></span>${label('运动钟','Moving clock')}<span class="st-key rest"></span>${label('实验室静止钟','Lab rest clock')}</div>
-        <div data-diagram></div>
+        <div data-diagram></div><div data-measure-chart hidden></div>
         <div class="st-playback"><button type="button" data-play></button><label>${label('实验进度','Experiment progress')}<input data-progress type="range" min="0" max="1" step="0.001" value="1"></label></div>
         <div class="st-meters"><div><span>${label('实验室已过时间', 'Elapsed lab time')} Δt</span><strong data-duration></strong></div><div><span>${label('运动钟固有时', 'Moving clock proper time')} τ</span><strong data-proper></strong></div><div><span>${label('静止钟固有时', 'Rest clock proper time')}</span><strong data-stationary></strong></div></div>
       </section>
       <div class="lab-panels"><section class="lab-panel lab-settings st-card st-controls"><h2>${label('实验设置', 'Experiment settings')}</h2>
         <a class="black-hole-link" href="#/spacetime/cosmology">宇宙学 · Cosmology</a> <a class="black-hole-link" href="#/spacetime/gravitational-waves">引力波 · Gravitational waves</a> <a class="lab-switch" href="#/spacetime/wormhole">虫洞 · Wormhole</a> <a class="lab-switch" href="#/spacetime/white-hole">白洞 · White Hole</a> <a class="lab-switch" href="#/spacetime/kerr">${label('克尔黑洞','Kerr black hole')} →</a>
         <a class="lab-switch" href="#/spacetime/schwarzschild">${label('史瓦西时空', 'Schwarzschild spacetime')} →</a>
+        <label>${label('比较实验','Comparison experiment')}<select data-measure><option value="clocks" data-zh="惯性钟与间隔" data-en="Clocks and interval"></option><option value="simultaneous" data-zh="同时性的相对性" data-en="Simultaneity"></option><option value="rod" data-zh="运动系中的量杆" data-en="Length contraction"></option><option value="twins" data-zh="双生子重逢" data-en="Twin reunion"></option></select></label>
+        <label data-return-control hidden>${label('返程速率 |v|/c','Return speed |v|/c')}<input data-return type="range" min=".05" max=".95" step=".05" value=".75"><output data-return-value></output></label>
         <div class="st-boost"><label for="frame-beta">${label('运动参考系的速度', 'Moving frame speed')} β</label><output for="frame-beta" data-beta-value></output>
         <input id="frame-beta" type="range" min="-0.99" max="0.99" step="0.01"></div>
         <form novalidate><div class="st-fields"><label>${label('时钟速度', 'Clock speed')} vₓ/c<input required name="speed" type="number" step="any"></label>
@@ -36,12 +39,12 @@ export function mount(root, { session, language, current }) {
         <p data-run-status role="status" aria-live="polite" aria-atomic="true"></p>
         <p class="st-error" role="alert" hidden></p></form>
         ${conceptHelp('clocks')}
-        <p class="st-note">${label('两只钟从 A 出发，比较在实验室系 S 同时结束的读数。更换参考系只改变表示。', 'Both clocks start at A. Their final readings are simultaneous in S. Switching frames re-expresses those events.')}</p>
+        <p data-clock-note class="st-note">${label('两只钟从 A 出发，比较在实验室系 S 同时结束的读数。更换参考系只改变表示。', 'Both clocks start at A. Their final readings are simultaneous in S. Switching frames re-expresses those events.')}</p>
         <details><summary>${label('参考系怎样改变坐标？', 'How do the coordinates change?')}</summary>
         <p>ct′ = γ(ct − βx), x′ = γ(x − βct), γ = 1/√(1 − β²).</p>
         <p class="st-note">${label('β 是 S′ 相对 S 沿 x 方向的速度除以光速。调节 β 可以从另一个参考系观察同一次实验。时钟速度决定钟从 A 出发后经过哪些事件。', 'β is the velocity of S′ along x relative to S, divided by the speed of light. Adjust β to observe the same experiment from another frame. The clock speed determines which events the clock passes after A.')}</p></details>
-        <details><summary>${label('数值诊断', 'Numerical diagnostics')}</summary><p class="st-note">${label('RK4 把世界线分成小步计算。范数漂移表示本应守恒的量改变了多少；其余差值把数值结果与解析公式或另一参考系对照。越接近零，一致性越好。','RK4 computes a worldline in small steps. Norm drift measures change in a conserved quantity. The other differences compare the numerical result with a formula or the other frame. Values near zero indicate close agreement.')}</p><dl data-diagnostics></dl></details>
-      </section><aside class="lab-panel lab-inspection st-card st-inspector"><div data-inspector></div><div class="st-events"><span>${label('选中事件', 'Selected event')}</span><div class="st-tabs"><button data-select="departure">A · ${label('出发', 'Departure')}</button><button data-select="arrival">B · ${label('到达', 'Arrival')}</button></div></div><p class="st-note">${label('从 A 沿运动钟的线读到 B：两点的高度差给出当前系的经过时间，横向距离给出位置变化。切到 S′ 后，再比较检查器里的四个坐标。','Follow the moving clock from A to B. The height change gives elapsed time in the plotted frame; the horizontal change gives displacement. Switch to S′ and compare the four coordinates in the inspector.')}</p>${conceptHelp('diagram')}<p class="st-note">${label('图中投影出 x 和 ct，另两轴见检查器。1 光秒（ls）是光在 1 秒中传播的距离。', 'The plot shows x and ct. All four coordinates appear in the inspector. One light-second (ls) is the distance light travels in one second.')}</p>${conceptHelp('causal')}</aside></div></main>`;
+        <details data-clock-note><summary>${label('数值诊断', 'Numerical diagnostics')}</summary><p class="st-note">${label('RK4 把世界线分成小步计算。范数漂移表示本应守恒的量改变了多少；其余差值把数值结果与解析公式或另一参考系对照。越接近零，一致性越好。','RK4 computes a worldline in small steps. Norm drift measures change in a conserved quantity. The other differences compare the numerical result with a formula or the other frame. Values near zero indicate close agreement.')}</p><dl data-diagnostics></dl></details>
+      </section><aside class="lab-panel lab-inspection st-card st-inspector"><pre data-measure-reading hidden></pre><p class="st-note" data-measure-help hidden></p><div data-inspector></div><div class="st-events"><span>${label('选中事件', 'Selected event')}</span><div class="st-tabs"><button data-select="departure">A · ${label('出发', 'Departure')}</button><button data-select="arrival">B · ${label('到达', 'Arrival')}</button></div></div><p data-clock-note class="st-note">${label('从 A 沿运动钟的线读到 B：两点的高度差给出当前系的经过时间，横向距离给出位置变化。切到 S′ 后，再比较检查器里的四个坐标。','Follow the moving clock from A to B. The height change gives elapsed time in the plotted frame; the horizontal change gives displacement. Switch to S′ and compare the four coordinates in the inspector.')}</p>${conceptHelp('diagram')}<p class="st-note">${label('图中投影出 x 和 ct，另两轴见检查器。1 光秒（ls）是光在 1 秒中传播的距离。', 'The plot shows x and ct. All four coordinates appear in the inspector. One light-second (ls) is the distance light travels in one second.')}</p>${conceptHelp('causal')}</aside></div></main>`;
   const query = selector => root.querySelector(selector);
   const form = query('form');
   const slider = query('#frame-beta');
@@ -56,11 +59,31 @@ export function mount(root, { session, language, current }) {
   let fraction = session.getState().selected === 'departure' ? 0 : 1;
   let drawClocks, readInspector, animation = null;
 
+  const comparison=measurementView(query('[data-measure-chart]'));
   function paint() {
     const state = session.getState();
     const snapshot = clockSnapshot(state, fraction);
-    drawClocks(snapshot);
-    readInspector(snapshot);
+    const mode=query('[data-measure]').value,extra=mode!=='clocks';
+    for(const sel of ['[data-diagram]','.st-meters','.st-legend','[data-inspector]','.st-events'])query(sel).hidden=extra;
+    query('[data-measure-chart]').hidden=query('[data-measure-reading]').hidden=!extra;
+    query('[data-return-control]').hidden=mode!=='twins';
+    const help=query('[data-measure-help]');help.hidden=!extra;
+    if(extra){
+      const text={
+        twins:['在 A 同步两只钟，旅行者折返后与留守者重逢。假设转向瞬时完成。两段分别沿真实路径积分 dτ=√(1−v²/c²) dt，再相加。','Synchronize both clocks at A. The traveller turns instantaneously and meets the home clock again. Integrate dτ=√(1−v²/c²) dt on each leg and add the readings.'],
+        rod:['两条竖直世界线表示量杆的两端在 S 静止。在 S′ 同时记录两端，所得距离为 L′=L√(1−β²)。切换参考系检查两个端点的时刻。','The two ends are at rest in S. Record their positions at the same time in S′ to obtain L′=L√(1−β²). Switch frames to inspect the paired events.'],
+        simultaneous:['实线连接 S 同时测量的两个事件；虚线连接 S′ 同时测量的另一对。改变 β，观察实线两端在 S′ 的时间差 Δt′=−γβL（c=1）。','The solid segment joins simultaneous events in S. The dashed segment joins a different pair simultaneous in S′. Vary β to measure Δt′=−γβL for the solid pair (c=1).']
+      }[mode][Number(language.get()==='en')];
+      if(help.textContent!==text)help.textContent=text;
+    }
+    for(const note of root.querySelectorAll('[data-clock-note]'))note.hidden=extra;
+    if(extra){
+      const back=+query('[data-return]').value;query('[data-return-value]').textContent=back.toFixed(2);
+      try{query('[data-measure-reading]').textContent=comparison(state,mode,fraction,back,language.get()==='en');}
+      catch(error){stopPlayback();query('[data-measure-chart]').hidden=true;
+        query('[data-measure-reading]').textContent=(language.get()==='en'?'Comparison unavailable. ':'未能计算本次对照。')+error.message;}
+    }
+    if(!extra){drawClocks(snapshot);readInspector(snapshot);}
     const values = [snapshot.elapsed, snapshot.moving.properSeconds, snapshot.stationary.properSeconds];
     values.forEach((seconds, i) => { meters[i].textContent = format(seconds, fraction === 1 ? 6 : 2) + ' s'; });
     progress.value = fraction;
@@ -102,6 +125,12 @@ export function mount(root, { session, language, current }) {
     if (issue) { status.textContent = ''; return; }
     if (edited) {
       status.textContent = en ? 'Inputs changed. Run the experiment to update the clocks.' : '参数已修改，点击运行即可更新两只钟的读数。';
+      return;
+    }
+    const mode=query('[data-measure]').value;
+    if(mode!=='clocks'){
+      status.textContent=mode==='twins'?(en?'Travelling clock follows the two legs shown. Read its elapsed proper time beside the plot.':'旅行钟沿图中两段世界线行进，当前固有时见图旁读数。'):
+        (en?'Compare the solid and dashed pairs at one end of the rod. Change β to vary the moving frame.':'比较量杆实线和虚线配对的端点。改变 β 可更换运动参考系。');
       return;
     }
     const moving = format(state.experiment.moving.properSeconds);
@@ -211,6 +240,8 @@ export function mount(root, { session, language, current }) {
       speed: form.elements.speed.valueAsNumber, duration: form.elements.duration.valueAsNumber, beta: session.getState().beta
     });
   }, options);
+  query('[data-measure]').addEventListener('change',()=>{stopPlayback();paint();showFeedback(session.getState());},options);
+  query('[data-return]').addEventListener('input',paint,options);
   render(session.getState());
   const unsubscribe = session.subscribe(render);
   const resize = new ResizeObserver(() => {

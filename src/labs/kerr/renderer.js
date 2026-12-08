@@ -1,3 +1,4 @@
+import {renderDensity} from '../../shell/renderQuality.js';
 import {fieldSpan} from './cameraPlane.js';
 import fragment from './optics.frag?raw';
 import {isco} from '../../math/lorentzian/spacetimes/kerr.js';
@@ -51,7 +52,7 @@ export function opticalRenderer(canvas,settings,onReady,onError){
         if(!w || !h)return;
         // Trace close to CSS resolution during motion. Refine once at rest,
         // including Retina pixels, with a 4K pixel budget for large displays.
-        const full=Math.min(Math.max(1.25,devicePixelRatio),Math.sqrt(8294400/(w*h)),maxWidth/w,maxHeight/h);
+        const full=Math.min(renderDensity(Math.max(1.25,devicePixelRatio)),Math.sqrt(8294400/(w*h)),maxWidth/w,maxHeight/h);
         const moving=Math.min(.90,Math.sqrt(600000/(w*h)),full);
         draw(moving);
         settle=setTimeout(()=>{frame=requestAnimationFrame(()=>draw(full));},120);

@@ -1,3 +1,4 @@
+import {renderDensity} from '../../shell/renderQuality.js';
 import * as THREE from 'three';
 import transferShader from './transfer.frag?raw';
 import skyShader from './appearance.frag?raw';
@@ -21,7 +22,7 @@ export function appearance(canvas){
   function render(moving=false){
     if(!state||dead)return;
     const {q,basis,s,image}=state,w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
-    const ratio=Math.min(devicePixelRatio,Math.sqrt((moving?310000:1700000)/(w*h)),moving?.9:1.8);
+    const ratio=Math.min(renderDensity(devicePixelRatio),Math.sqrt((moving?310000:1700000)/(w*h)),moving?.9:1.8);
     const W=Math.max(1,Math.round(w*ratio)),H=Math.max(1,Math.round(h*ratio));
     if(canvas.width!==W||canvas.height!==H)renderer.setSize(W,H,false);
     params.observerL.value=q[1]/s.a;params.alpha.value=s.alpha;

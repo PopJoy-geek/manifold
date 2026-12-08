@@ -1,3 +1,4 @@
+import {geometryText} from './geometryLanguage.js';
 import { VECTOR_LIMIT, MAX_DURATION } from '../app/store.js';
 import { getManifoldDefinition } from '../math/manifolds/index.js';
 
@@ -72,7 +73,7 @@ export function selectParallelPath(store, path) {
   store.dispatch({ type: 'parallel/path', path });
 }
 
-export function bindToolbar(root, store, getModel, getCoordinates) {
+export function bindToolbar(root, store, getModel, getCoordinates, language) {
   const abort = new AbortController();
   const options = { signal: abort.signal };
   const on = (selector, event, listener) => root.querySelectorAll(selector).forEach((element) => element.addEventListener(event, () => listener(element), options));
@@ -167,6 +168,7 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
   on('[data-path-clear]', 'click', () => store.dispatch({ type: 'path/clear' }));
   const setText = (selector, text) => {
     const element = root.querySelector(selector);
+    text=geometryText(text,language);
     if (element.textContent !== text) element.textContent = text;
   };
   const update = (state, command = {}) => {
@@ -183,7 +185,8 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
       saddle: 'z = (u² − v²) / 2a',
       torus: 'T²',
     }[state.manifoldId]);
-    setText('[data-manifold-name]', definition.name.en);
+    const title=language?.get()==='zh'?definition.name.zh:definition.name.en;
+    setText('[data-manifold-name]', title);
     setText('[data-manifold-description]', {
       sphere: 'Round sphere · S²',
       plane: 'Euclidean plane · E²',
@@ -191,15 +194,17 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
       saddle: 'Hyperbolic paraboloid · K < 0',
       torus: 'Ring torus · T²',
     }[state.manifoldId]);
-    setText('[data-workspace-title]', `${definition.name.en} workspace`);
+    setText('[data-workspace-title]', language?.get()==='zh'?title+'实验区':title+' workspace');
     setText('[data-scene-eyebrow]', `GEOMETRY / ${definition.name.en.toUpperCase()}`);
-    root.querySelector('[data-scene-title]').innerHTML = {
+    const heroTitle=root.querySelector('[data-scene-title]');
+    const hero=language?.get()==='zh'?title:{
       sphere: 'The sphere<span>.</span>',
       plane: 'The plane<span>.</span>',
       cylinder: 'The cylinder<span>.</span>',
       saddle: 'The saddle<span>.</span>',
       torus: 'The torus<span>.</span>',
     }[state.manifoldId];
+    if(heroTitle.innerHTML!==hero)heroTitle.innerHTML=hero;
     setText('[data-scene-description]', sphere
       ? 'Select a point. Follow its direction.'
       : 'Select a point from the surface or coordinate form.');
@@ -382,6 +387,7 @@ export function bindToolbar(root, store, getModel, getCoordinates) {
     });
   };
   update(store.getState());
+  root.ownerDocument?.defaultView?.addEventListener('manifold-language',()=>update(store.getState()),options);
   const unsubscribe = store.subscribe(update);
   return () => { abort.abort(); unsubscribe(); };
 }
