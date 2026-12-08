@@ -38,10 +38,12 @@ try {
   await enter(''); await page.locator('.atlas a[href="#/geometry/sphere"]').click(); await page.locator('.route-error, [data-manifold-select]').first().waitFor();
   if (await page.locator('.route-error').count()) throw new Error(await page.locator('.route-error').innerText());
   await geometry('sphere');
+  await page.locator('[data-point-form] input[name=theta]').fill('72.5');
+  await page.locator('[data-point-form] input[name=phi]').fill('210');
   await page.locator('[data-point-form] button[type=submit]').click();
   assert.equal(await page.locator('[data-point-status]').innerText(),'已选择');
-  const physicalPoint=()=>page.locator('[data-point-form] input').evaluateAll(inputs=>inputs.map(el=>el.value));
-  const selected=await physicalPoint();
+  const physicalPoint=()=>page.locator('[data-point-form] input').evaluateAll(inputs=>inputs.map(el=>el.valueAsNumber));
+  const selected=await physicalPoint();assert.deepEqual(selected,[72.5,210]);
   await page.locator('[data-hand-start]').click();
   await page.waitForFunction(() => window.fixtureTrack?.readyState === 'live');
   await page.locator('.app-header a[href="#/spacetime/minkowski"]').click();

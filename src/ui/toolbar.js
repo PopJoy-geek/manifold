@@ -274,7 +274,7 @@ export function bindToolbar(root, store, getModel, getCoordinates, language) {
       : state.manifoldId === 'plane' ? 'vy · units/t'
         : state.manifoldId === 'cylinder' ? 'vz · units/t' : 'vv · units/t');
     setText('[data-vector-help]', stereo ? 'Components in the u,v basis. Converted spherical velocities must remain within ±2 rad/t. Arrow = 0.6 × velocity.' : 'Coordinate components, not unit-basis components. Arrow length = 0.6 × speed.');
-    if (comparison && ['point/set','point/stereographic','geometry/radius','coordinates/chart'].includes(command.type)) {
+    if (comparison && ['toolbar/mount','point/set','point/stereographic','geometry/radius','coordinates/chart'].includes(command.type)) {
       stereoForm.elements.u.value = Number(comparison.uv[0].toPrecision(7));
       stereoForm.elements.v.value = Number(comparison.uv[1].toPrecision(7));
     }
@@ -302,11 +302,11 @@ export function bindToolbar(root, store, getModel, getCoordinates, language) {
     if (document.activeElement !== duration) duration.value = state.geodesic.duration;
     root.querySelectorAll('[data-clear]').forEach(button => { button.disabled = !state.point; });
     root.querySelector('[data-zero-vector]').disabled = !state.point;
-    if (sphere && state.point && ['point/set', 'point/stereographic', 'lab/reset'].includes(command.type)) {
+    if (sphere && state.point && ['toolbar/mount','point/set', 'point/stereographic', 'lab/reset'].includes(command.type)) {
       theta.value = (state.point.theta * 180 / Math.PI).toFixed(4);
       phi.value = (state.point.phi * 180 / Math.PI).toFixed(4);
     }
-    if (!sphere && state.point && ['point/coordinates', 'lab/reset'].includes(command.type)) {
+    if (!sphere && state.point && ['toolbar/mount','point/coordinates', 'lab/reset'].includes(command.type)) {
       genericPointForm.elements.coordinate0.value = state.point.coordinates[0];
       genericPointForm.elements.coordinate1.value = state.point.coordinates[1];
     }
@@ -386,7 +386,7 @@ export function bindToolbar(root, store, getModel, getCoordinates, language) {
       option.hidden = !sphere && !['geodesic', 'drawn'].includes(option.value);
     });
   };
-  update(store.getState());
+  update(store.getState(),{type:'toolbar/mount'});
   root.ownerDocument?.defaultView?.addEventListener('manifold-language',()=>update(store.getState()),options);
   const unsubscribe = store.subscribe(update);
   return () => { abort.abort(); unsubscribe(); };
