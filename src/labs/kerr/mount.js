@@ -256,5 +256,5 @@ export function mount(root,{session:s,language,devices,current}){
   catch(err){get('[data-error]').textContent=err.message;}
   const resize=new ResizeObserver(()=>{renderer?.update();schedule();});resize.observe(canvas.parentElement);resize.observe(map.parentElement);
   request(s.subject);sync();
-  return {dispose(){abort.abort();hands.stop();stopPlay();cancelAnimationFrame(paint);clearTimeout(timer);resize.disconnect();images.dispose();worker.terminate();renderer?.dispose();}};
+  return {scienceState:()=>({path,sample:path?.samples[idx()]}),dispose(){abort.abort();hands.stop();stopPlay();cancelAnimationFrame(paint);clearTimeout(timer);resize.disconnect();images.dispose();worker.terminate();renderer?.dispose();}};
 }

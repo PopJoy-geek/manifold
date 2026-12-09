@@ -251,6 +251,7 @@ export function mount(root, { session, language, current }) {
   });
   resize.observe(query('[data-diagram]'));
   return {
+    scienceState: () => ({clock:clockSnapshot(session.getState(),fraction),mode:query('[data-measure]').value,back:+query('[data-return]').value}),
     dispose() {
       if (controls.signal.aborted) return;
       stopPlayback(); resize.disconnect(); unfit(); controls.abort(); unsubscribe(); root.replaceChildren();

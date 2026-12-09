@@ -124,5 +124,5 @@ export function mount(root,{session:s,language,devices,current}) {
   let cleanup;
   try {cleanup=startRenderer(canvas,s,(next,radius)=>{status=next;if(radius)observerRadius=radius;values();},science.frame);}
   catch(error){console.error(error); status='error';values();}
-  return {dispose(){abort.abort();hands.dispose();science.dispose();cleanup?.();}};
+  return {scienceState:()=>({observerRadius}),dispose(){abort.abort();hands.dispose();science.dispose();cleanup?.();}};
 }

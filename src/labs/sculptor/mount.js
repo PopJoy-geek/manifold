@@ -196,5 +196,8 @@ export function mount(root,{session,language,devices}){
   }catch(err){message(err.message);}},opts);
   const resize=new ResizeObserver(request);resize.observe(canvas);
   f('name').value=lang('我的曲面','My surface');try{saved();}catch(e){message(e.message);}labels();request();
-  return {dispose(){dead=true;runToken++;clearTimeout(tipTimer);abort.abort();resize.disconnect();hands.stop();work.end();cancelAnimationFrame(frame);scene.dispose();}};
+  return {scienceState(){
+    const i=exp?Math.round(+f('timeline').value*(exp.count-1)):0;
+    return {rt,mode,exp,i};
+  },dispose(){dead=true;runToken++;clearTimeout(tipTimer);abort.abort();resize.disconnect();hands.stop();work.end();cancelAnimationFrame(frame);scene.dispose();}};
 }

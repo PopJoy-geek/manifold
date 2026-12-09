@@ -50,7 +50,7 @@ export function mount(root, { session: store, route, devices, navigate, current,
     }));
     cleanups.push(bindGeometryLanguage(root,language));
     document.title = 'MANIFOLD — Geometry Laboratory';
-    return { updateRoute, dispose };
+    return { updateRoute, dispose, scienceState: () => ({model:getModel(store.getState()), comparison:getCoordinates(store.getState())}) };
   } catch (error) {
     dispose();
     throw error;

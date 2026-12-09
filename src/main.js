@@ -1,5 +1,6 @@
 import './styles/main.css';
 import {productNavigation} from './shell/productNav.js';
+import {bindSciencePanel} from './shell/sciencePanel.js';
 import { bindRouter } from './shell/router.js';
 import { createLabHost } from './shell/labHost.js';
 import { createDeviceLease } from './shell/deviceLease.js';
@@ -21,7 +22,13 @@ const host = createLabHost({
   root: document.querySelector('#app'),
   load: async lab => {
     const mod=await modules['./labs/'+lab+'/mount.js']();
-    return {...mod,mount(el,ctx){const mounted=mod.mount(el,ctx);nav.update(lab);return mounted;}};
+    return {...mod,mount(el,ctx){
+      const mounted=mod.mount(el,ctx);
+      nav.update(lab);
+      if(lab==='home')return mounted;
+      const closePanel=bindSciencePanel(lab,ctx,mounted);
+      return {...mounted,dispose(){closePanel();mounted.dispose();}};
+    }};
   },
   context: { devices: createDeviceLease(), language, navigate(hash) {
     if (location.hash !== hash) location.hash = hash;

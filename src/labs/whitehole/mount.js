@@ -270,5 +270,5 @@ export function mount(root,{session:s,language,current}) {
   input('fraction').addEventListener('input',()=>{stop();s.fraction=+input('fraction').value;follow=true;refresh();paint();},{signal});
   $('[data-curvature]').addEventListener('toggle',()=>{if($('[data-curvature]').open){curvatureKey='';requestCurvature(point());}},{signal});
   run();
-  return {dispose(){closed=true;cinema?.dispose();sky?.dispose();stop();clearTimeout(timer);abort.abort();workers.forEach(w=>w.terminate());workers.clear();diagrams.forEach(d=>d.dispose());}};
+  return {scienceState:()=>({point:point(),sample:follow&&s.mode!=='causal'?sample(selectedTrack()):null}),dispose(){closed=true;cinema?.dispose();sky?.dispose();stop();clearTimeout(timer);abort.abort();workers.forEach(w=>w.terminate());workers.clear();diagrams.forEach(d=>d.dispose());}};
 }

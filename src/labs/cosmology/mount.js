@@ -165,10 +165,11 @@ out('hand',handStatus==='off'?loc('摄像头关闭','Camera off'):handStatus);
     const tri=triangle(bg.K,s.size);out('triangle',['K = '+fmt(bg.K)+'    ³R = '+fmt(at.spatialR),'Σ∠ = '+fmt(tri.sum*180/Math.PI)+'°','D = '+fmt(at.a*s.size*lengthGpc)+' Gpc    C = '+fmt(at.a*tri.circumference*lengthGpc)+' Gpc'].join('\n'));
     inspectTensor(at);
   }
+  let currentTrack=null;
   function draw(full=false){
     if(disposed||!bg)return;const at=bg.at(s.a),hz=bg.horizons(s.a),g=rows[s.target],pos=g.chi-(at.eta-bg.at(s.ae).eta);
     const signalPosition=at.a>=s.ae&&pos>=0?pos:null;
-    let currentTrack=null;
+    currentTrack=null;
     if(track){const samples=track.samples;
       if(at.t>=samples[0].event.q[0]-1e-10&&at.t<=samples.at(-1).event.q[0]+1e-10)currentTrack=samples[nearestValueIndex(samples,at.t,v=>v.event.q[0])];}
     const state={...s,bg,currentTrack,rows,history,comparisons,transverse,target:s.target,horizons:hz,sig,signalPosition,track,lengthUnit:lengthGpc,en:en()};
@@ -233,5 +234,5 @@ out('hand',handStatus==='off'?loc('摄像头关闭','Camera off'):handStatus);
   },opts);
   for(const k of ['tensors','signal','horizons'])$('[data-'+k+']').addEventListener('toggle',()=>{if(!disposed&&bg){if(k==='tensors'&&!$('[data-tensors]').open)clearTensor();draw(true);}},opts);
   const resize=new ResizeObserver(requestDraw);resize.observe($('.cx-field'));
-  build();view(s.view);return {dispose(){disposed=true;playing=false;cancelAnimationFrame(frame);controller.abort();resize.disconnect();hands.stop();clearTensor();trackJob?.terminate();renderer?.dispose();}};
+  build();view(s.view);return {scienceState:()=>({q:regularQ(bg.at(s.a)),at:bg.at(s.a),obs:received(bg,s.a,rows[s.target].chi),currentTrack}),dispose(){disposed=true;playing=false;cancelAnimationFrame(frame);controller.abort();resize.disconnect();hands.stop();clearTensor();trackJob?.terminate();renderer?.dispose();}};
 }
