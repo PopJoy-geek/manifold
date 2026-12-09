@@ -2,9 +2,9 @@
 
 **中文** · [English](README.en.md)
 
-[打开 MANIFOLD v2.1 在线实验室](https://popjoy-geek.github.io/manifold/v2.1/#/)
+[打开 MANIFOLD v2.1 在线实验室](https://popjoy-geek.github.io/manifold/#/)
 
-MANIFOLD 是交互式几何与广义相对论实验平台。首页分为几何和时空两个实验区，图卡取自项目实际渲染。[打开 v2.0 候选版](https://popjoy-geek.github.io/manifold/#/)
+MANIFOLD 是交互式几何与广义相对论实验平台。首页分为几何和时空两个实验区，图卡取自项目实际渲染。
 
 ![MANIFOLD 实验室首页](readme-home.png)
 

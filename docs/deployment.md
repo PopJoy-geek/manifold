@@ -8,7 +8,7 @@
 
 ## GitHub Pages
 
-仓库的 Settings → Pages 使用 GitHub Actions 作为发布源。每次推送到 `main` 时，工作流使用 Node.js 24 安装依赖、运行测试，并按 Pages 子路径构建和发布网站。也可以从 Actions 手动运行 **Deploy MANIFOLD to GitHub Pages**。
+仓库的 Settings → Pages 使用 GitHub Actions 作为发布源。每次推送到 `main` 时，工作流检出 `pages.yml` 中固定的应用提交，使用 Node.js 24 运行测试，并将构建发布到原有的 `/manifold/` 路径。升级线上版本时更新该提交号。也可以从 Actions 手动运行 **Deploy MANIFOLD to GitHub Pages**。
 
 [访问 MANIFOLD](https://popjoy-geek.github.io/manifold/#/)
 

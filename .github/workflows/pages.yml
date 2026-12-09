@@ -18,37 +18,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out the verified site source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: b39e213e0a679982ce2c51f63c247faac66860a9
+          path: site-source
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci
-      - run: npm test
+          cache-dependency-path: site-source/package-lock.json
       - id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
-      - name: Build for the GitHub Pages base path
-        env:
-          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-        run: npm run build -- --base="${PAGES_BASE_PATH%/}/"
-      - name: Check out the scientific preview
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: b39e213e0a679982ce2c51f63c247faac66860a9
-          path: scientific-preview
-          persist-credentials: false
-      - name: Test and build the v2.1 preview
-        working-directory: scientific-preview
+      - name: Test and build the public site
+        working-directory: site-source
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: |
           npm ci
           npm test
-          npm run build -- --base="${PAGES_BASE_PATH%/}/v2.1/"
+          npm run build -- --base="${PAGES_BASE_PATH%/}/"
           cp ../public/LICENSE.txt ../public/NOTICE.txt dist/
-          mv dist ../dist/v2.1
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
-          path: dist
+          path: site-source/dist
 
   deploy:
     runs-on: ubuntu-latest
