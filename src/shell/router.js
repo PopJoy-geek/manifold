@@ -12,6 +12,7 @@ export function resolveRoute(hash) {
   if (hash === '#/spacetime/wormhole') return { lab: 'wormhole', model: 'morris-thorne' };
   if (hash === '#/spacetime/white-hole') return { lab: 'whitehole', model: 'schwarzschild-extension' };
   if (hash === '#/spacetime/kerr') return { lab: 'kerr', model: 'kerr' };
+  if (hash === '#/spacetime/schwarzschild/science') return { lab: 'schwarzschildScience', model: 'schwarzschild' };
   if (hash === '#/spacetime/schwarzschild/appearance') return { lab: 'appearance', model: 'schwarzschild' };
   if (hash === '#/spacetime/schwarzschild') return { lab: 'schwarzschild', model: 'schwarzschild' };
   if (hash === '#/spacetime/navigator') return { lab: 'navigator', model: 'minkowski' };

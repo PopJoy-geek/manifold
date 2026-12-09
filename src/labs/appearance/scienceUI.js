@@ -7,6 +7,7 @@ import { experiments, orbitalDefaults, circularParticleLaunch, motionObjects, mo
   removeMotion, seekMotion, tickMotion, reading, emitMotion } from './motion.js';
 import { scienceLayer } from './scienceLayer.js';
 
+import {blackHoleMass} from '../schwarzschild/massState.js';
 const copy = {
   editCoordinates:['切至坐标视图编辑','Edit in coordinate view'],restore:['恢复原始实验','Restore original run'],cancel:['取消编辑','Cancel edits'],confirm:['确认并重算','Confirm and solve'],
   working:['正在积分新轨迹…','Integrating the new trajectory…'],solved:['已更新轨迹','Trajectory updated'],restored:['已恢复原始初值并重新积分','Original launch restored and integrated'],drafting:['正在编辑初值 · 改动尚未提交','Editing initial conditions · draft'],
@@ -248,6 +249,7 @@ export function mountScience(root, state, language, options) {
     if(!form.reportValidity()) return;
     try{
       const next=runMotion(state,spec,{add,replace:update ? editing : null});
+      blackHoleMass.coordinateMass=state.mass;
       seekMotion(state,next.objects[0].times[0][0]);
       editing=next.id; setFields(next.spec); feedback(null); updateMenu();
       branch=0;find('[data-order]').value='0';

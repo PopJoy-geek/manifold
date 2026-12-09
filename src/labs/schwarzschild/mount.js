@@ -14,8 +14,14 @@ import { atTime, sampleRefs, stepTime } from '../spacetime/timeNavigation.js';
 import '../spacetime/spacetime.css';
 import '../navigator/navigator.css';
 
+import {blackHoleMass} from './massState.js';
 export { createSession };
 export function mount(root, { session: s, language, current }) {
+  if(s.spec.m!==blackHoleMass.coordinateMass || s.runtime.lengthUnitMeters!==blackHoleMass.lengthUnitMeters){
+    const ratio=blackHoleMass.coordinateMass/s.spec.m;
+    const spec={...s.spec,m:blackHoleMass.coordinateMass,r:s.spec.r*ratio,rB:s.spec.rB*ratio,duration:s.spec.duration*ratio,t:s.spec.t*ratio,uphi:s.spec.uphi/ratio};
+    Object.assign(s,compute(spec));s.savedExperiments.clear();
+  }
   layout(root);
   const $ = q => root.querySelector(q), form = $('form'), plot = $('.nv-plot');
   const field = k => $('[name="' + k + '"]'), t = (zh, en) => language.get() === 'en' ? en : zh;
@@ -185,6 +191,7 @@ export function mount(root, { session: s, language, current }) {
         else if (['photon','bending'].includes(spec.experiment)) next.viewMode='slice';
       }
       if(spec.m!==s.spec.m) s.savedExperiments.clear();
+      blackHoleMass.coordinateMass=next.spec.m;
       Object.assign(s, next); error(''); candidates = []; $('[data-candidates]').replaceChildren();
       for (const [k,v] of Object.entries(s.spec)) field(k).value=v;
       guide(); linesMenu(); render();

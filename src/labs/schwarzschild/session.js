@@ -6,6 +6,8 @@ import { blackHoleExperiment, integrateEF } from '../spacetime/experiments/black
 import { switchChart } from './history.js';
 import { sampleRefs } from '../spacetime/timeNavigation.js';
 
+import {blackHoleMass} from './massState.js';
+
 export const defaults = { experiment: 'clocks', m: 1, r: 6, rB: 10, t: 0, theta: Math.PI / 2, phi: 0,
   duration: 3, impact: 6, perturb: 0, direction: -1, ur: -.15, uphi: .055 };
 export const advanced = id => ['horizon','radial-ef','photon','bending'].includes(id);
@@ -16,7 +18,7 @@ export function preset(id,m) {
 }
 let runRevision=0;
 export function compute(spec, previousRuntime, { nativeChart = false, maxSteps } = {}) {
-  const start = performance.now(), model = previousRuntime?.parameters.m === spec.m ? previousRuntime : unwrap(schwarzschildRuntime(spec.m));
+  const start = performance.now(), model = previousRuntime?.parameters.m === spec.m && previousRuntime.lengthUnitMeters===blackHoleMass.lengthUnitMeters ? previousRuntime : unwrap(schwarzschildRuntime(spec.m,blackHoleMass.lengthUnitMeters));
   const rt = model.inChart(advanced(spec.experiment) ? 'ingoing-ef' : 'static');
   const initial = [spec.t, spec.r, spec.experiment === 'particle' ? Math.PI / 2 : spec.theta, spec.phi];
   const lines = advanced(spec.experiment) ? [blackHoleExperiment(rt,spec)] : spec.experiment === 'clocks' ?

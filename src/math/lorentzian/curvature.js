@@ -34,7 +34,14 @@ export function curvatureAt(rt, event, options = {}) {
       return { riemann, lowered, steps: d.steps, methods: d.methods };
     }
     const coarse = measure(relativeStep), fine = measure(relativeStep / 2);
-    const { riemann, lowered } = fine;
+    // Richardson extrapolation requires two centred stencils in every direction.
+    // Preserve one-sided results near chart boundaries.
+    const extrapolated = derivativePolicy.extrapolate === true &&
+      [...coarse.methods,...fine.methods].every(method=>method==='central') &&
+      fine.steps.every((h, axis)=>coarse.steps[axis]===2*h);
+    const corrected=(fine,coarse)=>Array.isArray(fine)?fine.map((v,i)=>corrected(v,coarse[i])):fine+(fine-coarse)/3;
+    const riemann=extrapolated?corrected(fine.riemann,coarse.riemann):fine.riemann;
+    const lowered=extrapolated?corrected(fine.lowered,coarse.lowered):fine.lowered;
     const ricci = four(s => four(n => finite(sum4(r => riemann[r][s][r][n]), 'Ricci')));
     const scalar = finite(sum4(s => sum4(n => inverse[s][n] * ricci[s][n])), 'Ricci scalar');
     const einstein = four(i => four(j => finite(ricci[i][j] - 0.5 * scalar * g[i][j], 'Einstein')));
@@ -55,7 +62,7 @@ export function curvatureAt(rt, event, options = {}) {
       }
     }
     const diagnostics = {
-      ...residuals, inverseResidual, innerSteps, compatibilitySteps: metricCheck.steps, outerSteps: [coarse.steps, fine.steps],
+      ...residuals, extrapolated, inverseResidual, innerSteps, compatibilitySteps: metricCheck.steps, outerSteps: [coarse.steps, fine.steps],
       outerMethods: [coarse.methods, fine.methods]
     };
     const scale = Math.max(1, largest(lowered.flat(3)));

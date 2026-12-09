@@ -41,7 +41,7 @@ export function inspector(root, s, scene, t, cache) {
     sample.interpolation ? t('区间内插值','Interpolated event') : t('已计算样本','Computed sample'),
     t('全局可达性未确定','Global reachability undetermined')].join('\n'));
   put('frame', (ef?t('局部未来类时标架 U = (1, −m/r, 0, 0)','Local future timelike frame U = (1, −m/r, 0, 0)'):t('当地静止观察者','Local static observer')) + '\n' + (scene.observer ? frameReadout(scene.observer, t) : scene.observerError));
-  put('units', 'M ≈ ' + format(m * rt.lengthUnitMeters * SPEED_OF_LIGHT ** 2 / 6.67430e-11) + ' kg\nrₛ = 2m = ' + radius(2 * m));
+  put('units', 'L₀ = '+format(rt.lengthUnitMeters)+' m\nM ≈ ' + format(m * rt.lengthUnitMeters * SPEED_OF_LIGHT ** 2 / 6.67430e-11) + ' kg\nrₛ = 2m = ' + radius(2 * m));
   const lines = Object.values(s.worldlinesById);
   const data = [t('已运行实验','Computed experiment') + ' · m = ' + format(m)];
   if (line.role === 'observer') {
