@@ -2,9 +2,11 @@
 
 [中文](README.md) · **English**
 
-MANIFOLD is an interactive laboratory for geometry and general relativity. The current release candidate is **2.0.0-rc.1**. The home page groups the experiments into Geometry and Spacetime. Its preview cards show scenes rendered by the app.
+[Open the MANIFOLD v2.1 online laboratory](https://popjoy-geek.github.io/manifold/v2.1/#/)
 
-[Open MANIFOLD online](https://popjoy-geek.github.io/manifold/#/)
+Open any laboratory and select **Precision & workings** in the lower-right corner to inspect the current experiment’s formulas, numerical substitutions and error checks. You can also go straight to the [Schwarzschild collapse and horizon-crossing experiment](https://popjoy-geek.github.io/manifold/v2.1/#/spacetime/schwarzschild/science).
+
+MANIFOLD is an interactive laboratory for geometry and general relativity. Its home page groups experiments into Geometry and Spacetime and shows previews rendered by the app. [Open the v2.0 release candidate](https://popjoy-geek.github.io/manifold/#/)
 
 ![MANIFOLD laboratory home page](readme-home.png)
 

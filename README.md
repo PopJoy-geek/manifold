@@ -2,9 +2,11 @@
 
 **中文** · [English](README.en.md)
 
-交互式几何与广义相对论实验平台。当前开发候选为 **2.0.0-rc.1**。首页分为几何和时空两个实验区，所有图卡取自本项目实际渲染。打开 [本地预览首页](http://127.0.0.1:4175/#/)；若尚未启动服务，请按下方命令运行。
+[打开 MANIFOLD v2.1 在线实验室](https://popjoy-geek.github.io/manifold/v2.1/#/)
 
-[打开 MANIFOLD 在线实验室](https://popjoy-geek.github.io/manifold/#/)
+进入任一实验室，点击右下角的 **精度与过程** 查看当前实验的公式、数值代入与误差对照。也可以直接进入[史瓦西坍缩与视界穿越实验](https://popjoy-geek.github.io/manifold/v2.1/#/spacetime/schwarzschild/science)。
+
+MANIFOLD 是交互式几何与广义相对论实验平台。首页分为几何和时空两个实验区，图卡取自项目实际渲染。[打开 v2.0 候选版](https://popjoy-geek.github.io/manifold/#/)
 
 ![MANIFOLD 实验室首页](readme-home.png)
 

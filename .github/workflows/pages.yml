@@ -30,6 +30,22 @@ jobs:
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: npm run build -- --base="${PAGES_BASE_PATH%/}/"
+      - name: Check out the scientific preview
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: b39e213e0a679982ce2c51f63c247faac66860a9
+          path: scientific-preview
+          persist-credentials: false
+      - name: Test and build the v2.1 preview
+        working-directory: scientific-preview
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          npm ci
+          npm test
+          npm run build -- --base="${PAGES_BASE_PATH%/}/v2.1/"
+          cp ../public/LICENSE.txt ../public/NOTICE.txt dist/
+          mv dist ../dist/v2.1
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: dist
