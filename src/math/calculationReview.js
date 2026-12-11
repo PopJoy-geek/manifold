@@ -17,12 +17,12 @@ export function binary64Spacing(value){
 }
 
 export function lorentzField(rt,q,u){
-  return {q:[...q],u:u&&[...u],chart:rt.chartId,axes:rt.chart.axes.map(v=>v.id),periods:rt.chart.axes.map(v=>v.period),units:rt.chart.axes.map(v=>v.unit),lengthUnitMeters:rt.lengthUnitMeters,
+  return {analyticDerivatives:!!rt.chart.metricDerivativeAt,model:rt.id,parameters:rt.parameters,q:[...q],u:u&&[...u],chart:rt.chartId,axes:rt.chart.axes.map(v=>v.id),periods:rt.chart.axes.map(v=>v.period),units:rt.chart.axes.map(v=>v.unit),lengthUnitMeters:rt.lengthUnitMeters,
     metric:p=>unwrap(rt.at(p)),connection:p=>unwrap(rt.connectionAt(p)).gamma,
     derivatives:p=>unwrap(rt.connectionAt(p)).dg};
 }
 export function surfaceField(rt,q,u,axes){
-  return {q:[...q],u:u&&[...u],chart:rt.definition.defaultChartId??'graph',axes,periods:rt.definition.periodicPeriods,
+  return {analyticDerivatives:!!(rt.derivativeAt||rt.definition.metricDerivatives),model:rt.definition.id,parameters:rt.parameters,q:[...q],u:u&&[...u],chart:rt.definition.defaultChartId??'graph',axes,periods:rt.definition.periodicPeriods,
     derivatives:rt.derivativeAt??(rt.definition.metricDerivatives?(p=>rt.definition.metricDerivatives(p,rt.parameters)):undefined),
     metric(p){rt.validateCoordinates?.(p);const d=rt.metric.at(p);return {g:d.components,inverse:d.inverse};},
     connection(p){rt.validateCoordinates?.(p);return rt.christoffel.at(p);}};

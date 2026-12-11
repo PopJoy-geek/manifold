@@ -25,7 +25,7 @@ const host = createLabHost({
     return {...mod,mount(el,ctx){
       const mounted=mod.mount(el,ctx);
       nav.update(lab);
-      if(lab==='home')return mounted;
+      if(['home','tensorCalculator','hydrodynamics'].includes(lab))return mounted;
       const closePanel=bindSciencePanel(lab,ctx,mounted);
       return {...mounted,dispose(){closePanel();mounted.dispose();}};
     }};

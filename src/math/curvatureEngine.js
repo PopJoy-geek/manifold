@@ -90,7 +90,7 @@ function evaluateCurvature(christoffel, g, coordinates, options) {
   const gaussianCurvature = dimension === 2
     ? assertFinite(lowered[0][1][0][1] / determinant(g), 'Gaussian curvature')
     : null;
-  return { riemann, lowered, gaussianCurvature };
+  return { riemann, lowered, gaussianCurvature, dGamma: derivatives };
 }
 
 export function computeRiemannCurvature({
@@ -138,5 +138,5 @@ export function computeRiemannCurvature({
   const warnings = [];
   if (stepDifference > tolerance) warnings.push('Limited curvature precision: tensor changes when the step is halved.');
   if (symmetryResidual > tolerance) warnings.push('Limited curvature precision: Riemann tensor symmetries disagree.');
-  return { ...result, warnings };
+  return { ...result, warnings, symmetryResidual, stepDifference };
 }

@@ -32,12 +32,13 @@ export function bindSciencePanel(lab,ctx,mounted){
   const ctl=new AbortController(),opt={signal:ctl.signal};
   const display=()=>trigger.textContent=t('精度与过程','Precision & workings');
   function view(){
-    panel.innerHTML='<header><h2 id="calc-title"></h2><button data-close></button></header><div class="calc-content"><p data-help></p><pre data-input></pre><label><span data-quantity></span><select data-topic></select></label><div data-indices></div><label data-method><span></span><select><option value="high"></option><option value="standard"></option></select></label><h3 data-formula-label></h3><p class="calc-equation"></p><pre data-steps></pre><h3 data-results-label></h3><pre data-results aria-live="polite"></pre><p data-note></p><details data-study><summary></summary><pre data-grid></pre></details></div><footer><button data-refresh></button><button data-copy></button><output></output></footer>';
+    panel.innerHTML='<header><h2 id="calc-title"></h2><button data-close></button></header><div class="calc-content"><p data-help></p><nav><a data-tensor-link href="#/geometry/tensor-calculator"></a> · <a data-hydro-link href="#/hydrodynamics"></a></nav><pre data-input></pre><label><span data-quantity></span><select data-topic></select></label><div data-indices></div><label data-method><span></span><select><option value="high"></option><option value="standard"></option></select></label><h3 data-formula-label></h3><p class="calc-equation"></p><pre data-steps></pre><h3 data-results-label></h3><pre data-results aria-live="polite"></pre><p data-note></p><details data-study><summary></summary><pre data-grid></pre></details></div><footer><button data-refresh></button><button data-copy></button><output></output></footer>';
     $('#calc-title').textContent=t('计算精度与过程','Precision and calculation');
     $('[data-study] summary').textContent=t('多步长核验（展开可见核验量）','Step refinement study (shows quantity tested)');
     $('[data-study]').addEventListener('toggle',()=>{if(report&&$('[data-study]').open)study();});
     $('[data-close]').textContent=t('关闭','Close');
     $('[data-help]').textContent=t('这里保存打开时的实验读数。点击「读取当前事件」可跟随最新选点或播放时刻。','This is a snapshot of the experiment. Read the current event again to follow a new selection or playback time.');
+    $('[data-tensor-link]').textContent=t('度规与爱因斯坦张量','Metric & Einstein tensor');$('[data-hydro-link]').textContent=t('相对论流体动力学','Relativistic hydrodynamics');
     $('[data-refresh]').textContent=t('读取当前事件','Read current event');$('[data-copy]').textContent=t('复制推导','Copy calculation');
     $('[data-method] span').textContent=t('差分复算方式','Difference scheme');
     $('[value=high]').textContent=t('半步与 Richardson 外推','Half step + Richardson extrapolation');
@@ -145,6 +146,10 @@ export function bindSciencePanel(lab,ctx,mounted){
     render();
   },opt);
   panel.addEventListener('click',async e=>{
+    if(e.target.closest('[data-tensor-link]')&&report?.field){
+      const f=report.field,id=({schwarzschild:f.chart,minkowski:f.chart,'morris-thorne':'ellis'})[f.model]??f.model;
+      if(id)try{sessionStorage.setItem('manifold.tensor.event',JSON.stringify({id,q:f.q,params:f.parameters??{},scale:f.lengthUnitMeters??1}));}catch{}
+    }
     if(e.target===panel||e.target.closest('[data-close]'))panel.close();
     if(e.target.closest('[data-refresh]'))await read();
     if(e.target.closest('[data-copy]')){

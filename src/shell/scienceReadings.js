@@ -53,7 +53,7 @@ function geometryRead(s,live){
   const model=live.model,items=[];
   if(sphere&&s.coordinates.chart==='stereographic'){
     const comp=live.comparison,R=params.radius;
-    field={chart:'stereographic',axes:['u','v'],q:comp.uv,u:comp.vector,
+    field={model:'stereo',parameters:params,chart:'stereographic',axes:['u','v'],q:comp.uv,u:comp.vector,
       metric:p=>({g:stereo.stereographicMetric(R,...p),inverse:stereo.stereographicInverseMetric(R,...p)}),
       connection:p=>stereo.stereographicChristoffel(R,...p)};
     items.push(measure(pair('坐标变换与弧长','Chart transformation and length'),'V′ = JV;  L = ∫√g(V,V) dλ',

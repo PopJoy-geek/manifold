@@ -2,6 +2,9 @@ const manifolds = new Set(['sphere', 'plane', 'cylinder', 'saddle', 'torus']);
 
 export function resolveRoute(hash) {
   if (hash === '' || hash === '#' || hash === '#/') return { lab: 'home', model: null };
+  if (hash === '#/geometry/tensor-calculator') return {lab:'tensorCalculator',model:null};
+  const hydro=/^#\/hydrodynamics(?:\/(foundations|geometries|methods|experiments|benchmarks|simulation))?$/.exec(hash);
+  if(hydro)return {lab:'hydrodynamics',model:hydro[1]??'experiments'};
   if (hash === '#/geometry') return { lab: 'geometry', model: null };
   if (hash === '#/geometry/sculptor') return { lab: 'sculptor', model: 'graph' };
   const match = /^#\/geometry\/([^/]+)$/.exec(hash);

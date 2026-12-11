@@ -1,4 +1,4 @@
-import {catalog,guideFor} from './catalog.js';
+import {collections,guideFor} from './catalog.js';
 import {getQuality,setQuality} from './renderQuality.js';
 import './product.css';
 
@@ -14,8 +14,8 @@ export function productNavigation(root,language){
   }
   function draw(){
     const idx=language.get()==='en'?1:0,g=guideFor(current);
-    const groups=[catalog.slice(0,2),catalog.slice(2)];
-    const library=groups.map((labs,i)=>'<section><h3>'+t(i?'时空':'几何',i?'Spacetime':'Geometry')+'</h3>'+labs.map(l=>'<a href="'+l.path+'">'+l.name[idx]+' ↗</a>').join('')+'</section>').join('');
+    const groups=collections.map(c=>c.labs);
+    const library=groups.map((labs,i)=>'<section><h3>'+[t('几何','Geometry'),t('时空','Spacetime'),t('流体动力学','Hydrodynamics')][i]+'</h3>'+labs.map(l=>'<a href="'+l.path+'">'+l.name[idx]+' ↗</a>').join('')+'</section>').join('');
     const guide=g?'<h3>'+g.name[idx]+'</h3>'+[g.description,g.action,g.lesson].map((v,i)=>'<h4>'+[t('观察什么','What you see'),t('怎样操作','What to change'),t('可以学到什么','What to learn')][i]+'</h4><p>'+v[idx]+'</p>').join('')+'<details><summary>'+t('进阶 · 数学与边界','Advanced · mathematics and limits')+'</summary><p>'+g.math[idx]+'</p></details>':'<p>'+t('从一个实验进入指南，可查看观察对象、操作顺序、公式和适用条件。','Open the guide inside a laboratory for its controls, governing mathematics and limits.')+'</p>';
     dialog.innerHTML='<header><h2 id="product-title">'+t('实验室导航','Laboratory menu')+'</h2><button data-close aria-label="'+t('关闭','Close')+'">×</button></header><nav>'+
       ['labs','guide','settings'].map((k,i)=>'<button data-page="'+k+'" aria-pressed="'+(tab===k)+'">'+[t('实验室','Laboratories'),t('科学指南','Guide'),t('设置','Settings')][i]+'</button>').join('')+'</nav>'+
@@ -60,7 +60,7 @@ export function productNavigation(root,language){
     const brand=header.querySelector(':scope > a,:scope > .brand,:scope > b');
     if(brand?.tagName==='A'&&(/MANIFOLD/i.test(brand.textContent)))brand.href='#/';
     if(brand?.tagName==='B'&&brand.textContent==='MANIFOLD'){const link=document.createElement('a');link.href='#/';link.textContent='MANIFOLD';brand.replaceChildren(link);}
-    if(lab==='home')return;
+    if(lab==='home'||header.querySelector('[data-directory]'))return;
     entryButton=document.createElement('button');entryButton.type='button';entryButton.className='product-menu-toggle';entryButton.dataset.directory='';entryButton.setAttribute('aria-haspopup','dialog');
     entryButton.textContent=t('目录 ☰','Labs ☰');(brand??header.firstElementChild)?.after(entryButton);
   },localize(){translateLinks();document.documentElement.lang=language.get()==='en'?'en':'zh-CN';if(entryButton)entryButton.textContent=t('目录 ☰','Labs ☰');if(dialog.open)draw();}};

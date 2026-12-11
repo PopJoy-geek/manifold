@@ -1,8 +1,8 @@
 # MANIFOLD
 
-[打开 MANIFOLD v2.1 在线实验室](https://popjoy-geek.github.io/manifold/#/)
+[打开 MANIFOLD 在线实验室](https://popjoy-geek.github.io/manifold/#/)
 
-交互式几何与广义相对论实验平台。首页分为几何和时空两个实验区，图卡取自项目实际渲染。进入任一实验室，点击 **精度与过程** 查看当前计算。也可以直接进入[史瓦西坍缩与视界穿越实验](https://popjoy-geek.github.io/manifold/#/spacetime/schwarzschild/science)。
+交互式几何与广义相对论实验平台。本分支首页包含几何、时空和相对论流体动力学三个实验区，图卡取自项目实际渲染。进入任一实验室，点击 **精度与过程** 查看当前计算。也可以直接进入[史瓦西坍缩与视界穿越实验](https://popjoy-geek.github.io/manifold/#/spacetime/schwarzschild/science)。
 
 ![MANIFOLD 实验室首页](docs/release-screenshots/home.png)
 
@@ -11,6 +11,18 @@
 首次使用可从[操作指南](docs/user-guide.md)入手。张掌观察、捏合选择或雕刻，鼠标和触屏均有等效操作。详细步骤见[手势指南](docs/gesture-guide.md)。数学约定和科学近似见[模型说明](docs/scientific-models.md)，版本差异见[变更记录](CHANGELOG.md)。
 
 三维场景需要 WebGL 2，手部跟踪需要可用摄像头及 localhost 或 HTTPS。光学像受发射、遮挡和数值收敛条件限制；白洞发光模型、可穿越虫洞与线性引力波各有独立适用域。跨平台性能和真人手势验收范围见[候选验证](docs/v2.0-stage12-final-validation.md)。软件、字体与本地模型的版权声明见[部署与归属](docs/deployment.md)。项目整体源码授权由所有者决定。
+
+## v2.2 本地研究实验室
+
+启动 `npm run dev` 后，在终端显示的本地地址打开以下路径。
+
+| 实验室 | 路径 | 可以验证什么 |
+|---|---|---|
+| 度规与爱因斯坦张量 | `#/geometry/tensor-calculator` | 从矩阵单元追溯到度规导数，比较曲率与解析结果 |
+| 相对论流体动力学 | `#/hydrodynamics` | 运行论文 13 个算例、检查流场、导出当前帧 |
+| 收敛基准 | `#/hydrodynamics/benchmarks` | 查看原论文表 2、表 3，按阻尼强度对比误差 |
+
+周期行波的独立 Q2 DGSEM 复算覆盖四种网格、四种 OE 强度。其他算例的浏览器演化采用教学有限体积法。各项证据和限制见[验收报告](docs/v2.2-validation.md)与[论文覆盖矩阵](docs/hydrodynamics-paper-mapping.md)。
 
 ## 在每个实验室查看计算
 

@@ -9,7 +9,7 @@ const base=process.env.MANIFOLD_PREVIEW_URL||'http://127.0.0.1:4175/';
 const dir=process.env.RELEASE_SCREENSHOTS;
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--use-gl=angle','--use-angle=metal']});
 const errors=[],remote=new Set(),sizes=[[1440,900],[1920,1080],[1280,720],[1024,768],[390,844],[360,800]],layout={};
-const views={geometry:'#viewport canvas',sculptor:'.sc-view canvas',spacetime:'[data-diagram] svg',navigator:'.nv-plot svg',schwarzschild:'.nv-plot svg',
+const views={tensorCalculator:'[data-chain]',hydrodynamics:'figure canvas',geometry:'#viewport canvas',sculptor:'.sc-view canvas',spacetime:'[data-diagram] svg',navigator:'.nv-plot svg',schwarzschild:'.nv-plot svg',
   appearance:'.bh-field canvas[data-ready=true]',kerr:'[data-optical]',whitehole:'.wh-stage svg',wormhole:'.wm-stage canvas:visible',cosmology:'[data-space]',waves:'[data-world]'};
 try{
   if(dir)await mkdir(dir,{recursive:true});
@@ -25,7 +25,7 @@ try{
   const menu=()=>$('[data-directory]').first().click(),home=async()=>{await menu();await $('.product-home').click();await $('.atlas').waitFor();};
   const at=performance.now();await page.goto(base);await $('.atlas-hero img').evaluate(img=>img.decode());const homeMs=performance.now()-at;
   assert.equal(await page.evaluate(()=>releaseContexts.size),0);assert.ok(!(await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name))).some(u=>/vision_bundle|landmarker.task|\/three-[^/]+\.js/i.test(u)));
-  assert.equal(await $('.exhibit').count(),10);await shot('home');
+  assert.equal(await $('.exhibit').count(),catalog.length);await shot('home');
   await menu();await $('[data-page=settings]').click();await $('[data-interface-language]').selectOption('en');
   assert.match(await $('h1 + p').innerText(),/Explore geometry/);
   await $('[data-quality]').selectOption('economy');await $('[data-full]').click();assert.equal(await page.evaluate(()=>!!document.fullscreenElement),true);
