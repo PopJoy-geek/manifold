@@ -8,10 +8,17 @@ import { createDeviceLease } from './shell/deviceLease.js';
 const modules = import.meta.glob('./labs/*/mount.js');
 let preference = 'zh';
 try { if (localStorage.getItem('manifold.helpLanguage') === 'en') preference = 'en'; } catch { /* Private browsing. */ }
+const linkedLanguage = new URLSearchParams(location.search).get('lang');
+if (linkedLanguage === 'en' || linkedLanguage === 'zh') preference = linkedLanguage;
 const language = {
   get: () => preference,
   set(value) {
     preference = value === 'en' ? 'en' : 'zh';
+    const url = new URL(location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.set('lang', preference);
+      history.replaceState(history.state, '', url);
+    }
     nav.localize();window.dispatchEvent(new Event('manifold-language'));
     try { localStorage.setItem('manifold.helpLanguage', preference); } catch { /* Session preference is still available. */ }
   },

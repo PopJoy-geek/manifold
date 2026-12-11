@@ -1,142 +1,144 @@
-# MANIFOLD 网站使用手册
+![MANIFOLD home page with the Schwarzschild optical observation and the Geometry Laboratory](readme-home.png)
 
-**[进入 MANIFOLD 在线实验室](https://popjoy-geek.github.io/manifold/#/)**
+**English** · [简体中文](README.zh-CN.md)
 
-MANIFOLD 是可以在浏览器中操作的几何与广义相对论实验平台。你可以在曲面上放置一个点、沿世界线选择一个事件、在流场中点选一个网格单元，再查看这个位置对应的图像、数值和计算过程。打开网站即可使用，摄像头只在你主动开启手势时使用。
+# MANIFOLD User Guide
 
-[进入和切换实验](#start) · [曲面与雕塑](#geometry) · [时空实验](#spacetime) · [黑洞双视图](#blackhole) · [计算与精度](#math) · [流体动力学](#fluids) · [手势](#hands) · [课堂投影与分享](#classroom) · [操作问题](#help)
+**[Open the online laboratory](https://popjoy-geek.github.io/manifold/?lang=en#/)**
+
+MANIFOLD is a browser-based laboratory for geometry and general relativity. Select a point on a surface, an event on a worldline, or a cell in a fluid simulation to inspect its coordinates and measurements and see how they were calculated. A mouse or touchscreen is enough to get started. You can enable the camera for hand control in supported labs.
+
+[Find a lab](#start) · [Surfaces and sculpting](#geometry) · [Spacetime labs](#spacetime) · [Black hole comparison views](#blackhole) · [Calculations and precision](#math) · [Fluid dynamics](#fluids) · [Hand controls](#hands) · [Teaching and sharing](#classroom) · [Troubleshooting](#help)
 
 <a id="start"></a>
 
-## 1. 从首页进入实验
+## 1. Find a laboratory
 
-1. 打开首页，点击 **浏览实验室**，或直接向下滚动到实验卡片。点击卡片进入相应页面。
-2. 已经进入某个实验时，点顶部 **目录 ☰ → 实验室**。目录分为 **几何、时空、流体动力学** 三组。点击实验名称即可切换；点击 **返回 MANIFOLD 首页** 可回到入口。
-3. 第一次打开陌生页面，点 **目录 → 科学指南**。在提供指南的页面，**观察什么** 对应当前图像，**怎样操作** 介绍本页控件，**进阶 · 数学与边界** 说明公式和适用条件。点右上角 **×** 回到实验。
-4. 需要英文界面时，点 **目录 → 设置 → 语言 → English**。切回中文的路径是 **Labs → Settings → Language → 中文**。
+1. On the home page, click **Explore the laboratories** or scroll down to the lab cards. Click a card to enter.
+2. Inside a lab, open **Labs ☰ → Laboratories**. Choose a lab under **Geometry**, **Spacetime**, or **Hydrodynamics**. Select **MANIFOLD home** to return to the landing page.
+3. To identify what you are looking at, open **Labs → Guide**. Where available, **What you see** identifies the objects in the diagram, **What to change** explains the controls, and **Advanced · mathematics and limits** gives the equations and their range of validity. Close the dialog with **×**.
+4. To change the interface language, open **Labs → Settings → Language**. From Chinese, use **目录 → 设置 → 语言 → English**.
 
-| 你要做的事 | 进入哪里 |
+| What you want to do | Where to go |
 | --- | --- |
-| 选点、画测地线、沿路径移动向量 | **几何 → 曲面探索器**。[打开曲面探索器](https://popjoy-geek.github.io/manifold/#/geometry/sphere) |
-| 自己塑造曲面、保存形状 | **几何 → 几何雕塑台**。[打开雕塑台](https://popjoy-geek.github.io/manifold/#/geometry/sculptor) |
-| 操作运动钟、切换观察者、比较两个事件 | **时空 → 闵可夫斯基时空** 或 **时空导航**。[打开运动钟](https://popjoy-geek.github.io/manifold/#/spacetime/minkowski) · [打开事件导航](https://popjoy-geek.github.io/manifold/#/spacetime/navigator) |
-| 查看黑洞轨道、相机成像、视界穿越 | **时空 → 史瓦西黑洞** 或 **克尔黑洞**。史瓦西光学和穿越各有专门页面。[史瓦西光学观测](https://popjoy-geek.github.io/manifold/#/spacetime/schwarzschild/appearance) · [视界穿越与坍缩](https://popjoy-geek.github.io/manifold/#/spacetime/schwarzschild/science) |
-| 阅读因果图、追踪星光或操作探测器 | **时空 → 白洞与因果延拓／虫洞／宇宙学／引力波** |
-| 查看喷流、激波、黑洞吸积或论文原图 | **流体动力学 → 相对论流体动力学**。[打开流体实验](https://popjoy-geek.github.io/manifold/#/hydrodynamics) |
-| 查看某一点的度规、曲率或爱因斯坦张量 | 先进入对应实验并选点，再打开本页的 **精度与过程**；流体页从 **流场点检查器** 进入 |
+| Place a point, trace a geodesic, or transport a vector | Geometry → [Geometry Explorer](https://popjoy-geek.github.io/manifold/?lang=en#/geometry/sphere) |
+| Sculpt a surface and save its shape | Geometry → [Geometry Sculptor](https://popjoy-geek.github.io/manifold/?lang=en#/geometry/sculptor) |
+| Run clocks, switch observers, or compare two events | Spacetime → [Minkowski Explorer](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/minkowski) or [Spacetime Navigator](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/navigator) |
+| Follow black hole orbits, see a camera image, or cross a horizon | Spacetime → Schwarzschild Black Hole or Kerr Black Hole. Schwarzschild has separate pages for [optical observation](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/schwarzschild/appearance) and [horizon crossing and collapse](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/schwarzschild/science). |
+| Read a causal diagram, follow starlight, or operate a detector | Spacetime → White Hole Explorer, Wormhole Explorer, Cosmology Explorer, or Gravitational Waves |
+| Inspect jets, shocks, accretion, or published reference figures | Hydrodynamics → [Relativistic Hydrodynamics](https://popjoy-geek.github.io/manifold/?lang=en#/hydrodynamics) |
+| Inspect a metric, curvature, or the Einstein tensor at a point | Select the point or event in its lab and open **Precision & workings**. In a fluid simulation, start with the cell inspector. |
 
 <a id="geometry"></a>
 
-## 2. 操作曲面探索器与几何雕塑台
+## 2. Explore or sculpt a surface
 
-### 曲面探索器
+### Geometry Explorer
 
-| 操作 | 在页面上怎样做 |
+| Task | Controls |
 | --- | --- |
-| 选择曲面 | 在 **流形** 中选择球面、欧氏平面、圆柱面、鞍面或环面，再调整该曲面的形状参数。切换流形后重新选点和设置向量。 |
-| 移动视角 | 在图上选 **旋转**，按住拖动可从另一侧观察，滚轮缩放。点 **重置视图** 可找回初始视角并保留实验；**重置实验** 会清除本次实验。要改变球的实际大小，请改 **半径**。 |
-| 放置或移动点 P | 选 **移动 P**，在曲面上点选位置。需要精确定位时，在 **点** 栏输入当前坐标并点击相应的 **应用** 按钮。右侧检查器随选点更新。 |
-| 画出测地线 | 先放置 P，在 **切向量** 栏设定非零的起始方向和大小，也可选 **编辑 v** 在图上调整。用 **仿射时长** 调节沿轨迹计算的区间，在 **显示** 中打开 **测地线轨迹**。更改点或向量后轨迹会重新计算。 |
-| 切换球面坐标、看二维图 | 用 **坐标系** 选择输入和读数所用的球坐标或立体投影坐标，用 **视图** 选择三维球面、二维坐标图或双视图。双视图中两边标出的 P 是球面上的同一点；二维图始终显示立体投影平面，横纵轴是投影坐标 u、v。沿着图中的轨迹移动，就是按顺序读取球面路径上各点的投影坐标。点 **适应坐标图** 可将图形重新放入视野。 |
-| 沿路径平行移动向量 | 在 **平行移动 → 路径** 选择当前测地线或本页提供的预设。自己画时，选 **画路径**，在曲面上拖动，然后选 **完成路径** 或 **闭合路径**。检查器显示输运结果；路径完整闭合时可以读取向量回到起点后的转角。 |
-| 简化图像 | 在 **显示** 中逐项开关坐标网格、坐标轴、切平面、向量和轨迹。查看一个符号时，可同时保留对应图层和右侧数学读数。 |
+| Choose a surface | Under **Manifold**, select the sphere, Euclidean plane, cylinder, saddle, or torus. Set its shape parameters, then choose a point and vector. Switching surfaces starts a new selection. |
+| Move the camera | Select **Orbit**, drag to rotate, and scroll to zoom. **Reset view** restores the camera while preserving the experiment. **Reset lab** clears the experiment. To change the physical size of the sphere, edit **Radius**. |
+| Place or move P | Select **Move P** and click the surface. To place P precisely, enter the coordinates in the **Point** panel and apply them. The inspector updates at P. |
+| Draw a geodesic | Place P and give the **Tangent Vector** a nonzero initial direction and magnitude. You can also drag it using **Edit v**. Set **Affine duration** to control how far the integration runs, and enable **Geodesic path** under **Display**. Editing P or the vector recalculates the path. |
+| Compare sphere coordinates | **Coordinate system** selects the coordinates for inputs and readings. Under **Visualization**, choose **3D Sphere**, **2D Coordinate Chart**, or **Split View**. Both panes mark the same P. The 2D pane always plots stereographic coordinates u and v. Follow the curve there to read the projected positions along the surface path. Use **Fit chart** to bring it back into view. |
+| Transport a vector | Under **Parallel Transport → Path**, select the current geodesic or a preset. For a custom path select **Draw Path**, drag on the surface, then choose **Finish path** or **Close path**. For completed closed paths, the inspector reports the angle through which the vector has turned on returning to its starting point. |
+| Simplify the diagram | Under **Display**, toggle the coordinate grid, axes, tangent plane, vectors, and paths. Keep the layer you are discussing visible alongside its mathematical reading. |
 
-### 几何雕塑台
+### Geometry Sculptor
 
-1. 在 **起始曲面** 选一个预设。点图上的 **雕刻**，在 **笔触** 中选 **提拉、下压** 或 **局部平滑**。调整 **画笔半径** 和 **笔触强度** 后，在网格上按住并上下拖动。松开结束一笔，**撤销／重做** 按笔触操作。
-2. 想绕到曲面背面时选 **环绕**。想测量某个位置时选 **选点 P**，点击网格，展开 **P 点的几何** 或 **联络与曲率张量**。
-3. 在 **几何实验 → 观察内容** 选择要显示的实验。出现轨迹控件后，设置起始切向角或输运路径，点 **运行**。用 **播放 / 暂停** 或 **实验进度** 查看轨迹上的位置。
-4. 在 **我的曲面** 输入名称，点 **另存** 保留在本机。跨设备或发给学生时，点 **导出 JSON**；接收者进入同一页，点 **导入 JSON** 打开文件。
+1. Choose a **Starting surface** and click **Sculpt**. Under **Brush**, select **Raise**, **Lower**, or **Smooth**. Adjust **Brush radius** and **Intensity**, then hold and drag vertically on the grid. Release to finish a stroke. **Undo** and **Redo** work one stroke at a time.
+2. Use **Orbit** to see another side of the surface. Use **Pick P** to select a grid location, then expand **Geometry at P** or **Connection & curvature tensors**.
+3. Under **Geometry experiments → Investigate**, select an experiment. For trajectories, set the initial tangent angle or transport path, then click **Launch**. Use **Play / pause** or the **Trajectory** slider to inspect a sample.
+4. Under **My surfaces**, enter a name and click **Save new** to store the shape on this device. Use **Export JSON** to send it to a student or another computer. The recipient opens the Sculptor and chooses **Import JSON**.
 
 <a id="spacetime"></a>
 
-## 3. 操作时空实验
+## 3. Use the spacetime labs
 
-时空图上的一个点称为**事件**，包含时间和空间位置。一连串事件构成一条**世界线**。要查看某一瞬间，先选世界线，再拖动该页的时间轴或轨迹取样条。读数时先看轴名，确认画面显示的是时间与位置、空间截面，还是相机接收到的光。
+An **event** is a time and a place. A **worldline** traces the sequence of events along an object's motion. Select a worldline, then use the timeline or trajectory slider to inspect one event. Read the axis labels first. A spacetime diagram, a spatial slice, and an observer's sky each show a different aspect of the scene.
 
-| 页面 | 操作顺序 | 结果在哪里 |
+| Lab | What to operate | Where to read the result |
 | --- | --- | --- |
-| [闵可夫斯基时空](https://popjoy-geek.github.io/manifold/#/spacetime/minkowski) | 在 **比较实验** 选项目。在 **实验设置** 输入 **时钟速度** 和 **实验室时差**，点 **运行时钟实验**。用 **播放／暂停** 或 **实验进度** 选时刻。要换观察者，在 **实验室系 S** 和 **运动系 S′** 之间切换。 | 图上方框和圆点标记静止钟与运动钟。**实验室已过时间** 是当前实验室时间；两项 **固有时** 分别是各自携带的钟积累的时间。**数值诊断** 可展开查看误差。 |
-| [时空导航](https://popjoy-geek.github.io/manifold/#/spacetime/navigator) | 选择观察者、粒子或光线。点轨迹或时间轴指定事件，将其固定为 A，再选另一个事件 B。通过 **投影** 或 **固定坐标截面** 改变显示方式。点到重合轨迹时，从候选事件中选择。 | 在事件检查器读 A、B 的四个坐标、时空间隔及因果关系。二维投影省略了空间方向，两条线在屏幕上交叉时可用完整坐标核对。 |
-| [史瓦西黑洞](https://popjoy-geek.github.io/manifold/#/spacetime/schwarzschild) | 选择实验，设置起始半径、方向等条件，点 **运行实验**。在空间图与半径–时间图之间切换，沿时间轴选择事件。 | 空间截面呈现空间几何；半径–时间图追踪运动。选中事件后可读坐标、时钟或光线信息。 |
-| [史瓦西视界穿越与坍缩](https://popjoy-geek.github.io/manifold/#/spacetime/schwarzschild/science) | 在 **观察者穿越** 拖动固有时滑块，或点 **跳到视界**。用 **固定 / 取消对照** 保留当前天空画面。在 **引力坍缩** 选择 **初始、视界形成、表面穿越** 定位关键时刻。 | 在 **当前事件** 读半径和时刻。**数值精度与收敛** 查看步长检验，**展开计算过程** 选择坐标、物理量和分量。 |
-| [白洞与因果延拓](https://popjoy-geek.github.io/manifold/#/spacetime/white-hole) | 选 **黑洞落入** 或 **白洞逸出**，切换 **克鲁斯卡尔图、彭罗斯图、双图对照**。自定起点时选区域与方向，再点 **从此事件发射**。 | 拖动 **轨迹时间轴**，在 **科学检查器** 看选中事件、所在区域和终止条件。**宇宙视图** 是该模型的理论可视化。 |
-| [虫洞](https://popjoy-geek.github.io/manifold/#/spacetime/wormhole) | 先选模型与实验，再设喉部半径、初始位置和发射条件，点 **应用并发射**。切换 **空间嵌入、时空图、光学观测** 或 **双图对照**。 | 通过 **世界线取样** 定位同一条轨迹上的事件。点曲面可读探针位置的几何；点 **返回世界线** 继续检查运动对象。 |
-| [宇宙学](https://popjoy-geek.github.io/manifold/#/spacetime/cosmology) | 先选宇宙学模型，再选择目标星系和时刻。切换星系巡天、观察者天空或时空图，拖动时间控件追踪发射与接收。 | 巡天图用于查看空间分布；观察者天空按到达观察者的光显示天体。读数区给出发射与接收时刻、红移和距离。查看当前事件的张量前先暂停。 |
-| [引力波](https://popjoy-geek.github.io/manifold/#/spacetime/gravitational-waves) | 选择波形与偏振，调整探测臂方向，分别打开粒子阵列、传播或探测器视图。需要看清微小形变时调高显示倍率。 | 粒子图显示相对位移，探测器图显示两臂响应；波形图上分别读取发射和到达窗口。物理应变请读取数值栏，显示倍率仅用于放大图上形变。 |
+| [Minkowski Explorer](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/minkowski) | Select a **Comparison experiment**. Enter the clock speed and lab duration, then click **Run clock experiment**. Play, pause, or drag **Experiment progress**. Switch between lab frame S and moving frame S′ to change observer. | The square marks the stationary clock and the dot marks the moving one. Read elapsed lab time and the **proper time** accumulated by each clock. Expand the numerical diagnostics for errors. |
+| [Spacetime Navigator](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/navigator) | Select an observer, particle, or light ray. Click a trajectory or use the timeline to choose an event. Pin it as A and select a second event B. Switch between **Projection** and a **Fixed-coordinate section**. Select from the candidates when tracks overlap. | The inspector gives all four coordinates, the interval, and the causal relation. When two tracks cross on screen, check their hidden coordinates to see whether they meet at the same event. |
+| [Schwarzschild Black Hole](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/schwarzschild) | Choose an experiment, set the initial radius and direction, and run it. Switch between the spatial view and the radius–time diagram. Scrub the timeline to select an event. | Use the spatial slice to inspect geometry and the radius–time plot to follow motion. Read coordinates and clock or ray measurements for the selected event. |
+| [Horizon crossing and collapse](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/schwarzschild/science) | In the crossing experiment, drag the proper-time slider or click **Jump to horizon**. Use **Pin / unpin comparison** to keep a sky image for comparison. In collapse mode select **Initial**, **Horizon formation**, or **Surface crossing**. | Read radius and time under **Selected event**. Expand **Numerical diagnostics and convergence** to compare step sizes, or **Show calculation** to choose a chart, quantity, and component. |
+| [White Hole Explorer](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/white-hole) | Select black hole capture or white hole escape. Switch between the Kruskal and Penrose diagrams or display both. To launch from a chosen event, select its region and radial direction before launching. | Drag the worldline timeline and inspect the event, region, and stopping condition. The cinematic view shows a visualization of the theoretical model. |
+| [Wormhole Explorer](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/wormhole) | Choose the model and experiment, set the throat radius and initial position, and apply the launch conditions. Switch between the embedding, spacetime diagram, optical view, and comparison. | Use the worldline sample slider to inspect an event. Click the surface to probe its local geometry, then return to the worldline to resume inspecting the moving object. |
+| [Cosmology Explorer](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/cosmology) | Select a cosmological model, target galaxy, and time. Switch among the galaxy survey, observer sky, and spacetime diagram. Use the time control to follow emission and reception. | The survey shows the spatial distribution. The observer sky shows the light arriving at the observer. Read the emission and reception times, redshift, and distances. Pause to inspect tensors at the current event. |
+| [Gravitational Waves](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/gravitational-waves) | Select a waveform and polarization. Rotate the detector arms, switch between the particle array, propagation, and detector views, and increase the display gain to see small deformations. | The array shows relative displacement. The detector shows the arm responses. Read the emission and arrival windows on the waveform and the physical strain in the numerical readout. |
 
 <a id="blackhole"></a>
 
-## 4. 在黑洞页面同步查看轨道与光学像
+## 4. Compare black hole trajectories and optical images
 
-**史瓦西黑洞。** 打开下方的光学观测入口，点 **科学实验**。选择运动类型后，页面先显示说明和初始条件。接下来选择运行方式，再点 **双视图对照**。[打开史瓦西光学观测](https://popjoy-geek.github.io/manifold/#/spacetime/schwarzschild/appearance)
+**Schwarzschild.** Open the optical observation page and choose **Science experiments**. Selecting a motion previews its description and initial conditions. Choose how to run it, then select **Compare views**. [Open Schwarzschild optical observation](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/schwarzschild/appearance)
 
-| 按钮或视图 | 什么时候用 |
+| Control | What it does |
 | --- | --- |
-| **单独运行** | 只看这一次运动。当前实验替换画面中已有的运动对象。 |
-| **叠加运行** | 保留已经运行的对象，再加入按当前条件计算的一条轨迹。 |
-| **更新选中实验** | 在已有对象中选中要改的那个，调整参数，再按此按钮应用。 |
-| **双视图对照** | 坐标图追踪物体或测试光线的位置；光学图显示光抵达相机时的像。选中同一发光对象，配对查看发射和接收时刻。 |
+| **Run alone** | Replaces the objects in the scene with the selected experiment. |
+| **Overlay run** | Adds a trajectory using the current inputs and keeps the existing objects visible. |
+| **Update selected run** | Applies edited parameters to the existing run you selected. |
+| **Compare views** | The coordinate pane tracks the object's position. The optical pane shows the image when its light reaches the camera. Select the same emitter to compare the emission and reception times. |
 
-径向光线、视界与内部光线、光子球、引力光偏折使用测试光线。要跟踪它的运动，请看**坐标图中的菱形**。要在光学图跟踪移动亮点，选择发光粒子，运行后查看该时刻是否已有到达相机的光路。
+Radial light rays, horizon and interior rays, the photon sphere, and gravitational deflection use test rays. Follow the **diamond in the coordinate pane** to see a test ray move. To follow a bright moving image in the optical pane, run an emitting particle and check the light-path status at the selected sample.
 
-**克尔黑洞。** 点 **坐标结构与轨迹** 或 **光学观测** 看单图，点 **双视图对照** 并排查看。设置 **自旋 χ** 与 **相机倾角**，选择轨道或光子实验，打开 **显示实验轨迹**，用 **播放轨迹** 或 **沿轨迹取样** 定位。点击光学图中的光线可在坐标图追踪路径；点 **对照 χ = 0** 可与零自旋情形比较，点 **恢复自旋** 返回。[打开克尔黑洞](https://popjoy-geek.github.io/manifold/#/spacetime/kerr)
+**Kerr.** Select the coordinate or optical view, or use **Compare views** to put both on screen. Set spin χ and camera inclination, select an orbit or a photon experiment, and click **Show experiment trajectory**. Use **Play trajectory** or **Trajectory sample** to choose an event. Click a ray in the optical pane to trace its path in the coordinate diagram. Use the zero-spin comparison and restore the spin when finished. [Open Kerr Black Hole](https://popjoy-geek.github.io/manifold/?lang=en#/spacetime/kerr)
 
 <a id="math"></a>
 
-## 5. 查看一个读数的定义、计算过程与精度
+## 5. Inspect a calculation and its precision
 
-1. **先确定读数属于哪里。** 曲面上先选 P，时空图上先选事件，流场中先点一个单元。有动画时，可先暂停，方便对照图像与读数。
-2. **打开精度与过程。** 在提供此入口的实验中，选择想核对的量，先看当前模型、坐标、输入值和单位，再读公式与数值代入。要了解实验的物理含义，也可打开 **目录 → 科学指南**。
-3. **查看张量分量。** 展开 **几何推导 · 度规到爱因斯坦张量**。度规说明如何由坐标差求距离或时空间隔，联络描述向量沿路径如何变化，曲率描述几何在该点的弯曲。勾选 **研究视图 · 逐项追溯**，点矩阵中的分量，再点其依赖项，可从爱因斯坦张量逐层查到 Ricci 曲率、Riemann 曲率、联络和度规导数。具体可查项依当前模型而定。
-4. **检查数字的精度。** 有解析参考值时，查看计算值与参考值的差。出现 **多步长核验** 时，展开后先读它实际检验的量，再比较各步长的结果。遇到“未解析”或“部分完成”，查看最后有效样本和终止原因，再使用对应区间内的读数。
-
-![球面选点及其几何推导面板，展示如何在同一页追溯 Ricci 分量](docs/integration-screenshots/sphere-trace.png)
+1. **Identify what you are measuring.** Select P on a surface, an event in a spacetime diagram, or a cell in a fluid grid. Pause playback to compare the image and reading at the same instant.
+2. **Open Precision & workings** where available. Select a quantity, check its model, coordinates, inputs, and units, then read the equation and numerical substitution. For the physical interpretation, open **Labs → Guide**.
+3. **Inspect a tensor component.** Expand **Geometry derivation · metric to Einstein tensor**. The metric converts coordinate differences into lengths or spacetime intervals. The connection governs how vectors are transported. Curvature describes the local bending of the geometry. Enable **Research view · trace components**, select a matrix entry, and follow its dependencies through Ricci and Riemann curvature, the connection, and metric derivatives. Available quantities depend on the model.
+4. **Check the precision.** Compare the computed value with its analytical reference where available. In **Step refinement study**, check which quantity is being tested, then compare the values for different step sizes. For a partial or unresolved result, read the last valid sample and stopping condition before interpreting the output.
 
 <a id="fluids"></a>
 
-## 6. 操作相对论流体实验
+## 6. Run a relativistic fluid simulation
 
-流体页顶部的 **理论基础、几何背景、数值方法** 用于查阅说明，**论文算例、基准比较、交互演化** 用于选择数据和操作图像。[进入流体实验](https://popjoy-geek.github.io/manifold/#/hydrodynamics)
+Use the theory, geometry, and numerical methods tabs for background. Use **Experiments**, **Benchmarks**, and the interactive evolution tab to operate the plots. [Open Relativistic Hydrodynamics](https://popjoy-geek.github.io/manifold/?lang=en#/hydrodynamics)
 
-1. 在 **论文算例** 选择行波、二维黎曼问题、激波与气泡、喷流、Michel 吸积或黑洞风吸积。先看 **论文配置** 与 **初始参数**，再选结果来源。
-2. 想在浏览器中运行并逐点读数，选 **教学有限体积**，设置 **教学网格基准大小** 和 **显示物理量**，点 **单步** 前进一帧，或点 **播放** 连续演化。暂停后可浏览已计算帧。**解析解** 用于查看有已知解的算例，**论文参考** 用于阅读发表的图和表，行波的 **科研 DGSEM** 提供独立运行记录。
-3. 点击场图上的色块，在 **流场点检查器** 读取该单元的位置、密度、压力、速度及背景几何。展开 **这些量是什么意思？** 查看解释。手机上可在 **实验设置** 和 **点检查器** 之间切换，图像保留在上方。
-4. 展开 **科学绘图设置** 调整色标、网格和流线。比较两幅图时，先核对图上的时刻、显示量和色标范围。提供 **并排显示解析解** 的算例可以在同一页对照。要查论文误差表，打开 **基准比较**。[进入基准比较](https://popjoy-geek.github.io/manifold/#/hydrodynamics/benchmarks)
-5. 要保存当前网格数值，点 **导出数据**。论文图片只提供图中已发表的信息；需要查询单元值时，切回有网格数据的来源。
+1. Select a paper case from the traveling wave, 2D Riemann problems, shock–bubble interactions, jet, Michel accretion, or black hole wind accretion. Read the configuration and initial parameters before choosing a data source.
+2. For a live grid, choose **Educational finite volume**, select the grid size and field, then click **Step** or **Play**. Pause to browse computed frames. The analytical mode evaluates a known solution where available. Paper references show published figures and tables. The traveling-wave research DGSEM option lists independent solver runs.
+3. Click a colored grid cell. The inspector gives its position, density, pressure, velocity, and background geometry. Expand the explanation beneath the readings for definitions. On a phone, switch between the settings and point inspector below the plot.
+4. Open **Scientific plot settings** to change color limits, grid lines, and streamlines. Before comparing plots, match the time, field, and color scale. Use **Compare analytical field** where available, or open **Benchmarks** for the published error tables. [Open Benchmarks](https://popjoy-geek.github.io/manifold/?lang=en#/hydrodynamics/benchmarks)
+5. Choose **Export data** to save the current numerical grid. To measure an individual cell after viewing a paper figure, switch back to a source that provides grid data.
 
 <a id="hands"></a>
 
-## 7. 用手势代替鼠标
+## 7. Use hand controls
 
-在提供此功能的页面点击 **开启摄像头** 或 **启用手势**，允许浏览器使用摄像头。让整只手进入画面，手掌正对镜头、五指张开，稍停后再操作。
+In a supported lab, click the camera or hand-control button and allow camera access. Start with your whole hand in view, palm facing the camera and fingers spread. Hold steady briefly before making a gesture.
 
-| 想做什么 | 具体手势 |
+| Action | Gesture |
 | --- | --- |
-| 转动视角 | 选择旋转或观察模式，单手张掌，缓慢向左、右、上、下移动。在二维图中，相同动作可用于平移图表，具体看本页提示。 |
-| 选中并拖动物体 | 先切到移动点、编辑向量或雕刻等工具。伸食指对准目标，再让拇指与食指指尖相碰。保持捏合并移动，分开指尖即松手。 |
-| 双手缩放 | 在支持双掌缩放的场景，把两只手掌同时朝向镜头，五指张开并稍停。两掌拉开放大、靠拢缩小。 |
-| 用手雕刻 | 在雕塑台将食指对准网格并捏住，向镜头靠近抬高，远离镜头压低。也可将 **手势深度输入** 改为 **上下移动替代深度**。 |
+| Rotate the view | Select the orbit or observation tool. Move one open palm slowly left, right, up, or down. In a 2D chart, follow the page hint for panning. |
+| Pick up and drag | Select the point, vector, or sculpting tool. Aim with your index finger and touch your thumb and index fingertips together. Keep them pinched to drag. Separate them to release. |
+| Zoom with two hands | In a view with two-hand zoom, hold both open palms toward the camera. Pause, then spread them apart to zoom in or bring them together to zoom out. |
+| Sculpt | Aim at the grid and pinch. Move toward the camera to lift the surface or away to lower it. Under **Hand depth input**, you can also select **Vertical drag fallback**. |
 
-手势失去跟踪时，先松开指尖，让整只手重新入镜并张掌，再对准目标捏合。结束时点 **停止** 或 **关闭摄像头**。视频和手部关键点在本机浏览器内处理。[分场景手势说明](docs/gesture-guide.md)
+If tracking drops, release the pinch, bring the whole hand back into view, open the palm, and aim again. Click **Stop** or **Stop camera** when finished. Camera frames and hand landmarks are processed in your browser. [Hand controls by laboratory](docs/gesture-guide.en.md)
 
 <a id="classroom"></a>
 
-## 8. 教师怎样投影、保留读数和分享实验
+## 8. Project, copy, and share an experiment
 
-- **投影。** 打开准备展示的页面，从 **目录 → 设置 → 切换全屏** 进入投影。讲解时暂停轨迹，用时间轴停在目标事件，再展开计算栏。滚动时将指针放在文字面板内；放在图上滚动通常会缩放视图。
-- **中英文授课。** 用 **目录 → 设置 → 语言** 切换。投影电脑运行光学图或三维图较慢时，在同一处把 **光学与三维显示分辨率** 改为 **节能**。这个选项调节绘图像素，求解精度可在计算面板中单独查看。
-- **复制读数。** 先选点并展开希望保留的数值，再到 **目录 → 科学指南 → 复制当前读数**。若浏览器限制剪贴板权限，可选中弹窗中给出的文字手动复制。
-- **发给学生。** 复制浏览器地址栏的完整链接，保留井号及后面的实验路径。链接定位到实验页面；要让学生看到同一状态，请随链接附上模型、坐标系、输入参数和所选时刻或位置。自定义曲面可同时附上从雕塑台导出的 JSON，流体结果可附上导出数据。
+- **Project a view.** Open the lab, select **Labs → Settings → Toggle fullscreen**, then pause and scrub to the event you want to discuss. Scroll inside the text panel to read calculations while keeping the plot visible. Scrolling over a plot generally zooms the camera.
+- **Change the classroom display.** Switch language under **Labs → Settings → Language**. On a slower projector computer, set **Optical and 3D render resolution** to **Economy**. This adjusts drawing resolution. Check numerical precision in the calculation panel.
+- **Copy readings.** Select the object and expand the measurements you want, then open **Labs → Guide → Copy current readings**. If clipboard access is restricted, select and copy the text from the dialog.
+- **Share with students.** Copy the complete address, including the language parameter and the lab path after the hash. To reproduce the same measurement, send the model, chart, parameters, selected time or coordinates along with the link. Send a Sculptor JSON file or exported fluid data when sharing a custom surface or simulation state.
 
 <a id="help"></a>
 
-## 9. 常见操作问题
+## 9. Troubleshooting
 
-| 遇到的情况 | 下一步 |
+| What you see | What to do |
 | --- | --- |
-| 换了实验或输入参数，图里仍是原来的轨迹 | 查看设置区的运行按钮。时钟页点 **运行时钟实验**，史瓦西光学页点 **单独运行** 或 **更新选中实验**，虫洞页点 **应用并发射**。检查输入框附近的提示，再拖时间轴。 |
-| 图转走了，或者球面二维图跑出视野 | 曲面探索器点 **重置视图**；球面二维图点 **适应坐标图**。这样可以回到正在研究的对象。 |
-| 检查器没有读数 | 先选 P、世界线上的有效事件或流体单元。如果提示坐标越界，换有效位置或该页提供的另一张坐标图。 |
-| 黑洞双视图里只有一边有轨迹 | 先确认选的是发光物体还是测试光线。对发光物体查看当前取样的光路状态，对测试光线在坐标图跟踪菱形。 |
-| 捏合没有反应 | 确认已授权摄像头、选对工具、指针已落在可选目标上。松手后重新对准再捏，也可直接用鼠标或数值输入继续操作。 |
+| The old trajectory remains after editing inputs. | Apply the experiment's inputs. Use **Run clock experiment** for clocks, **Run alone** or **Update selected run** in Schwarzschild optics, or the launch button in the wormhole lab. Check messages next to the inputs before scrubbing the timeline. |
+| The surface or 2D sphere plot has moved out of view. | Click **Reset view**, or **Fit chart** for the stereographic plane. |
+| The inspector is empty. | Select P, a valid event on the worldline, or a fluid cell. If coordinates are outside the chart domain, select another point or switch charts where available. |
+| Only one black hole pane shows the motion. | For a test ray, follow the diamond in the coordinate view. For an emitting object, check whether a light path to the camera has been resolved for the current sample. |
+| Pinching does nothing. | Check camera permission and the active tool. Aim at a selectable target, release, and pinch again. You can also use the mouse or numeric inputs. |
