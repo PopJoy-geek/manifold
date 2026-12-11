@@ -12,7 +12,7 @@ const list=a=>a.map(v=>Array.isArray(v)?'['+list(v)+']':num(v)).join(', ');
 const field=(name,val)=>'<label>'+name+'<input data-val="'+name+'" type="number" step="any" value="'+Number(val)+'"></label>';
 const read=(el,name)=>el.querySelector('[data-val="'+name+'"]').valueAsNumber;
 const plot='<canvas class="hydro-field" width="660" height="215"></canvas>';
-export function theory(el,side,mode,c,t,event){
+export function theory(el,side,mode,c,t,event,onGeometry){
  const fbox=html=>{side.innerHTML=html;};
  if(mode==='benchmarks'){
   const table=c.id==='michel'?3:2;fbox('<h2>'+t('论文基准','Paper benchmarks')+'</h2><label>'+t('表格','Table')+'<select data-tab><option value="2">2 · '+t('行波','Wave')+'</option><option value="3">3 · Michel</option></select></label><label>sOE<select data-oe>'+[0,.01,.02,.05].map(v=>'<option>'+v+'</option>').join('')+'</select></label>');side.querySelector('[data-tab]').value=table;
@@ -56,6 +56,7 @@ export function theory(el,side,mode,c,t,event){
   const source=geometricSource(p,g,gamma,dg,divA,divC),rhs=f.U[0]*(dot(p.slice(1,3),divA)-divC);
   const F=[0,1].map(axis=>f.U.map((v,k)=>g.w*(g.A[axis].reduce((s,a,b)=>s+a*flux(p,gamma,b)[k],0)-g.C[axis]*v)));
   el.insertAdjacentHTML('beforeend','<h3>'+t('加权通量和几何源项','Weighted fluxes and geometric source')+'</h3><pre>F¹, F² = '+list(F)+'\nS = '+list(source)+'\nV·S = '+num(dot(f.V,source))+'\nD(v·div Aweighted − div Cweighted) = '+num(rhs)+'\nΔ = '+num(dot(f.V,source)-rhs)+'\nh = '+list(h)+'</pre><small>'+t('此处检查教学方程的点态收缩。论文的熵稳定定理还要求 DG 节点之间的配对离散源项。','This checks the pointwise educational source contraction. The paper’s entropy theorem also requires matched source discretization between DG nodes.')+'</small>');
+  onGeometry?.({id,x,y,time:read(side,'t'),m,a:spin});
   el.querySelector('[data-event]').onclick=()=>event(id,x,y,read(side,'t'),m,spin);
- }catch(e){el.textContent=e.message;}}side.oninput=draw;draw();
+ }catch(e){onGeometry?.(null);el.textContent=e.message;}}side.oninput=draw;draw();
 }

@@ -1,3 +1,4 @@
+import {colorSurface} from './surfaceColor.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createSphereView } from './sphereView.js';
@@ -115,6 +116,8 @@ export function createScene(container, store, getModel) {
       object.visible = state.display[key];
       object.scale.setScalar(state.geometry.radius);
     }
+    const range=colorSurface(objects.surface,state);
+    if(range){const key=container.closest?.('#app')?.querySelector('[data-surface-scale]');if(key)key.textContent=state.surfaceField+'  '+range.map(v=>Number(v.toPrecision(5))).join(' → ');}
     objects.grid.visible = state.display.grid && state.coordinates.chart === 'spherical';
     stereoGrid.visible = state.display.grid && state.coordinates.chart === 'stereographic';
     stereoGrid.scale.setScalar(state.geometry.radius);

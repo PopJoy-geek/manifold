@@ -1,3 +1,4 @@
+import {intrinsicGaussian} from '../math/curvature.js';
 import {componentReview,lorentzField,surfaceField} from '../math/calculationReview.js';
 export {componentReview,components,binary64Spacing} from '../math/calculationReview.js';
 import {unwrap} from '../math/lorentzian/results.js';
@@ -103,10 +104,7 @@ function geometryRead(s,live){
     items.push(measure(pair('闭路输运角','Closed-loop holonomy'),'Δα = atan2(n·(V₀×V₁), V₀·V₁)',
       ['V₀ = '+vec(tr.initialVector),'V₁ = '+vec(tr.finalVector)],tr.holonomyAngle,undefined,'rad'));
   }
-  if(sphere)field.scalarReference=2/params.radius**2;
-  if(s.manifoldId==='torus')field.scalarReference=2*Math.cos(q[1])/(params.r*(params.R+params.r*Math.cos(q[1])));
-  if(s.manifoldId==='saddle')field.scalarReference=-2/(params.a**2*(1+(q[0]**2+q[1]**2)/params.a**2)**2);
-  if(['plane','cylinder'].includes(s.manifoldId))field.scalarReference=0;
+  field.scalarReference=2*intrinsicGaussian(s.manifoldId,q,params);
   field.kretschmannReference=field.scalarReference**2;
   return {field,params:{model:s.manifoldId,...params},items,study};
 }
@@ -212,7 +210,7 @@ export function experimentReadings(lab,session,live={}){
     return {field,params:{a:s.a,alpha:s.alpha,model:s.model},items};
   }
   if(lab==='kerr'){
-    const {sample,path}=live,q=sample?.slice(0,4)??[0,s.radius*s.m,s.latitude*Math.PI/180,0];
+    const {sample,path}=live,q=live.probe??sample?.slice(0,4)??[0,s.radius*s.m,s.latitude*Math.PI/180,0];
     const field=lorentzField(unwrap(kerrRuntime(s.m,s.chi)),q,sample?.slice(5)),a=s.chi*s.m;
     const horizon=boundaries(s.m,s.chi,q[2]).plus;field.scalarReference=0;
     const items=[measure(pair('外视界方程','Outer horizon equation'),'Δ(r₊) = r₊²−2Mr₊+a²',

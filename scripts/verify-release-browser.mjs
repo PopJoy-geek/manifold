@@ -25,7 +25,7 @@ try{
   const menu=()=>$('[data-directory]').first().click(),home=async()=>{await menu();await $('.product-home').click();await $('.atlas').waitFor();};
   const at=performance.now();await page.goto(base);await $('.atlas-hero img').evaluate(img=>img.decode());const homeMs=performance.now()-at;
   assert.equal(await page.evaluate(()=>releaseContexts.size),0);assert.ok(!(await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name))).some(u=>/vision_bundle|landmarker.task|\/three-[^/]+\.js/i.test(u)));
-  assert.equal(await $('.exhibit').count(),catalog.length);await shot('home');
+  assert.equal(await $('.exhibit').count(),catalog.filter(l=>l.id!=='tensorCalculator').length);await shot('home');
   await menu();await $('[data-page=settings]').click();await $('[data-interface-language]').selectOption('en');
   assert.match(await $('h1 + p').innerText(),/Explore geometry/);
   await $('[data-quality]').selectOption('economy');await $('[data-full]').click();assert.equal(await page.evaluate(()=>!!document.fullscreenElement),true);

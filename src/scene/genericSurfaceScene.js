@@ -1,3 +1,4 @@
+import {colorSurface} from './surfaceColor.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createManifoldRuntime } from '../math/manifolds/index.js';
@@ -600,6 +601,8 @@ export function createGenericSurfaceScene(container, store, getModel,
       grid = createGrid(runtime, state);
       scene.add(surface, grid);
     }
+    const range=colorSurface(surface,state,runtime);
+    if(range){const key=container.closest?.('#app')?.querySelector('[data-surface-scale]');if(key)key.textContent=state.surfaceField+'  '+range.map(v=>Number(v.toPrecision(5))).join(' → ');}
     surface.visible = state.display.surface;
     grid.visible = state.display.grid;
     axes.visible = state.display.axes;

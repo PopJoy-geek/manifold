@@ -1,3 +1,20 @@
 .calc-trigger{position:fixed;bottom:max(.65rem,env(safe-area-inset-bottom));right:.8rem;z-index:65;border:1px solid #629592;border-radius:6px;background:#102b34;color:#e0faf6;padding:.43rem .7rem;font:600 13px/1.4 system-ui;cursor:pointer}
 .calc-panel{width:min(630px,94vw);max-height:85dvh;padding:0;border:1px solid #496571;border-radius:9px;background:#12222d;color:#e7eff1;color-scheme:dark;font:15px/1.5 system-ui;box-shadow:0 10px 45px #0008}
 .calc-panel[open]{display:flex;flex-direction:column}.calc-panel::backdrop{background:#08101ab0}.calc-panel header,.calc-panel footer{display:flex;align-items:center;gap:10px;padding:.8rem 1rem}.calc-panel header{justify-content:space-between;border-bottom:1px solid #37515e}.calc-panel h2{font-size:19px;margin:0}.calc-panel h3{font-size:15px;margin:14px 0 4px}.calc-panel .calc-content{overflow:auto;padding:0 1rem 1rem}.calc-panel footer{border-top:1px solid #37515e}.calc-panel pre{font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#c4dce2;margin:.4rem 0}.calc-panel button,.calc-panel select{cursor:pointer;color:inherit;background:#203740;padding:.3em .65em;border:1px solid #56707c;border-radius:4px;font:inherit}.calc-panel label{display:inline-flex;align-items:center;gap:.5em;margin:4px 8px 4px 0}.calc-panel p{margin:.6rem 0}.calc-panel [hidden]{display:none}.calc-equation{color:#9de3d4}.calc-panel [data-note],.calc-panel [data-help]{font-size:13px;color:#b4c7ce}
+.with-calculations{--calc-width:clamp(300px,29vw,500px)}
+.with-calculations #app{width:calc(100% - var(--calc-width));position:relative;contain:layout}
+.with-calculations .calc-trigger{display:none}
+.calc-panel[open]{position:fixed;inset:0 0 0 auto;margin:0;width:var(--calc-width);height:100dvh;max-height:100dvh;box-sizing:border-box;z-index:80}
+.calc-panel .calc-content{flex:1;min-height:0}
+[data-geometry]{border-block:1px solid #45606b;padding:.7em 0;margin:.5em 0;color:#d7e8e9}
+[data-geometry] summary{cursor:pointer;color:#9fe3d3}
+[data-geometry] details{margin:.5em 0}
+[data-geometry] canvas{width:100%;display:block;cursor:crosshair}
+[data-geometry] pre,[data-geometry] .katex-display{overflow:auto;max-width:100%}
+[data-geometry] .tensor-grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px}
+[data-geometry] .tensor-grid button{overflow:hidden;text-overflow:ellipsis;font-size:11px}
+[data-geometry] .tensor-terms{margin:.4rem 0}
+[data-geometry] [hidden]{display:none}
+@media(max-width:760px){.with-calculations #app{width:100%;height:52dvh;overflow:auto}.calc-panel[open]{inset:auto 0 0;width:100%;height:48dvh}.with-calculations #app>main{max-height:52dvh}}
+[data-local][aria-busy=true] :is([data-inspector],[data-chain],[data-controls]){visibility:hidden;pointer-events:none}
+[data-colorbar]{height:6px;background:linear-gradient(to right,hsl(245 65% 27%),hsl(196 65% 35%),hsl(148 65% 43%),hsl(99 65% 52%),hsl(50 65% 60%))}

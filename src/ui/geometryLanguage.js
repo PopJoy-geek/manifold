@@ -1,5 +1,6 @@
 // Localize persistent controls in the original geometry workbench without replacing inputs or formula DOM.
 const vocabulary = {
+  'Surface curvature colors':'曲面曲率着色',Off:'关闭',
   'RIEMANNIAN GEOMETRY LABORATORY':'黎曼几何实验室',EXPLORER:'探索器',Manifold:'流形',ACTIVE:'当前',
   'Select manifold':'选择流形',Sphere:'球面',Cylinder:'圆柱面','Euclidean Plane':'欧氏平面',Saddle:'鞍面',Torus:'环面',
   Radius:'半径',unit:'单位','Shape parameter':'形状参数','Major radius':'主半径','Display height':'显示高度',

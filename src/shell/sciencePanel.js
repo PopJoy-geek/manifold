@@ -4,6 +4,9 @@ import './sciencePanel.css';
 // needs the trigger. A single user action loads the adapters and math code.
 const loadReview=import.meta.glob('./scienceReadings.js')['./scienceReadings.js'];
 
+const loadDerivation=import.meta.glob('../labs/tensorCalculator/embedded.js')['../labs/tensorCalculator/embedded.js'];
+const loadCapabilities=import.meta.glob('./geometryCapabilities.js')['./geometryCapabilities.js'];
+
 const names={
   metric:['度规分量','Metric component','gᵢⱼ(q)'],
   inverseComponent:['逆度规分量','Inverse metric component','gⁱʲ = Cⱼᵢ / det(g)'],
@@ -31,14 +34,36 @@ export function bindSciencePanel(lab,ctx,mounted){
   let report,compute,spacing,ranks,dead=false,request=0,indices=[],topic='0';
   const ctl=new AbortController(),opt={signal:ctl.signal};
   const display=()=>trigger.textContent=t('精度与过程','Precision & workings');
+  let geometryPanel,interval,generation=0;
+  function endGeometry(){generation++;clearInterval(interval);geometryPanel?.dispose();geometryPanel=null;}
+  async function beginGeometry(){
+    endGeometry();const id=generation;
+    const [{embedGeometry},{geometryCapabilities}]=await Promise.all([loadDerivation(),loadCapabilities()]);
+    if(dead||id!==generation||!panel.open)return;
+    geometryPanel=embedGeometry($('[data-geometry-slot]'),language,lab==='geometry'?{onPick(c,[a,b]){
+      ctx.session.dispatch(c.id==='sphere'?{type:'point/set',theta:a,phi:b}:c.id==='stereo'?{type:'point/stereographic',u:a,v:b}:{type:'point/coordinates',coordinates:[a,b]});sync();
+    }}:{flatCharts:['spacetime','navigator'].includes(lab)});
+    let stamp;
+    function follow(next){
+      if(stamp!==undefined&&stamp!==next)read();
+      stamp=next;
+    }
+    function sync(){
+      try{const c=geometryCapabilities[lab]?.(ctx.session.getState?.()??ctx.session,mounted.scienceState?.()??{});
+        follow(JSON.stringify(c));
+        if($('[data-geometry]').open)geometryPanel.update(c,c?'':lab==='waves'?t('此事件尚未接收到波形。','No waveform has arrived at this event.'):t('请在场景中选择一个有效点。','Select a valid point in the scene.'));
+      }catch(e){follow(e.message);geometryPanel.update(null,e.message);}
+    }
+    sync();$('[data-geometry]').addEventListener('toggle',sync);interval=setInterval(sync,250);
+  }
   function view(){
-    panel.innerHTML='<header><h2 id="calc-title"></h2><button data-close></button></header><div class="calc-content"><p data-help></p><nav><a data-tensor-link href="#/geometry/tensor-calculator"></a> · <a data-hydro-link href="#/hydrodynamics"></a></nav><pre data-input></pre><label><span data-quantity></span><select data-topic></select></label><div data-indices></div><label data-method><span></span><select><option value="high"></option><option value="standard"></option></select></label><h3 data-formula-label></h3><p class="calc-equation"></p><pre data-steps></pre><h3 data-results-label></h3><pre data-results aria-live="polite"></pre><p data-note></p><details data-study><summary></summary><pre data-grid></pre></details></div><footer><button data-refresh></button><button data-copy></button><output></output></footer>';
+    panel.innerHTML='<header><h2 id="calc-title"></h2><button data-close></button></header><div class="calc-content"><div data-geometry-slot></div><p data-help></p><nav><a data-tensor-link href="#/geometry/tensor-calculator"></a> · <a data-hydro-link href="#/hydrodynamics"></a></nav><pre data-input></pre><label><span data-quantity></span><select data-topic></select></label><div data-indices></div><label data-method><span></span><select><option value="high"></option><option value="standard"></option></select></label><h3 data-formula-label></h3><p class="calc-equation"></p><pre data-steps></pre><h3 data-results-label></h3><pre data-results aria-live="polite"></pre><p data-note></p><details data-study><summary></summary><pre data-grid></pre></details></div><footer><button data-refresh></button><button data-copy></button><output></output></footer>';
     $('#calc-title').textContent=t('计算精度与过程','Precision and calculation');
     $('[data-study] summary').textContent=t('多步长核验（展开可见核验量）','Step refinement study (shows quantity tested)');
     $('[data-study]').addEventListener('toggle',()=>{if(report&&$('[data-study]').open)study();});
     $('[data-close]').textContent=t('关闭','Close');
-    $('[data-help]').textContent=t('这里保存打开时的实验读数。点击「读取当前事件」可跟随最新选点或播放时刻。','This is a snapshot of the experiment. Read the current event again to follow a new selection or playback time.');
-    $('[data-tensor-link]').textContent=t('度规与爱因斯坦张量','Metric & Einstein tensor');$('[data-hydro-link]').textContent=t('相对论流体动力学','Relativistic hydrodynamics');
+    $('[data-help]').textContent=t('读数跟随当前场景事件。选择计算量可查看公式、数值代入和精度。','Readings follow the current scene event. Select a quantity to inspect its formula, substitution and precision.');
+    $('[data-tensor-link]').textContent=t('自定义度规工作台','Custom metric workbench');$('[data-hydro-link]').textContent=t('相对论流体动力学','Relativistic hydrodynamics');
     $('[data-refresh]').textContent=t('读取当前事件','Read current event');$('[data-copy]').textContent=t('复制推导','Copy calculation');
     $('[data-method] span').textContent=t('差分复算方式','Difference scheme');
     $('[value=high]').textContent=t('半步与 Richardson 外推','Half step + Richardson extrapolation');
@@ -134,13 +159,14 @@ export function bindSciencePanel(lab,ctx,mounted){
       menu.value=topic;makeIndices();render();
     }catch(e){
       if(dead||id!==request)return;
-      report=null;view();$('[data-method]').hidden=true;$('[data-study]').hidden=true;$('[data-results]').textContent=e.message;
+      report=null;$('[data-topic]').replaceChildren();$('[data-input]').textContent='';$('[data-steps]').textContent='';$('.calc-equation').textContent='';$('[data-method]').hidden=true;$('[data-study]').hidden=true;$('[data-results]').textContent=e.message;
     }
   }
-  display();window.addEventListener('manifold-language',()=>{display();if(panel.open){view();read();}},opt);
-  trigger.addEventListener('click',()=>{view();panel.showModal();read();},opt);
-  panel.addEventListener('close',()=>{request++;report=null;trigger.focus();},opt);
+  display();window.addEventListener('manifold-language',()=>{display();if(panel.open){view();beginGeometry();read();}},opt);
+  trigger.addEventListener('click',()=>{view();panel.show();document.body.classList.add('with-calculations');beginGeometry();read();},opt);
+  panel.addEventListener('close',()=>{endGeometry();document.body.classList.remove('with-calculations');request++;report=null;trigger.focus();},opt);
   panel.addEventListener('change',e=>{
+    if(e.target.closest('[data-geometry-slot]'))return;
     if(e.target.matches('[data-topic]')){topic=e.target.value;indices=[];makeIndices();}
     if(e.target.hasAttribute('data-index'))indices[Number(e.target.dataset.index)]=Number(e.target.value);
     render();
@@ -154,8 +180,8 @@ export function bindSciencePanel(lab,ctx,mounted){
     if(e.target.closest('[data-refresh]'))await read();
     if(e.target.closest('[data-copy]')){
       const text=[$('[data-input]'),$('.calc-equation'),$('[data-steps]'),$('[data-results]')].map(el=>el.textContent).join('\n\n');
-      try{await navigator.clipboard.writeText(text);if(!dead)$('output').textContent=t('已复制','Copied');}catch{if(!dead)$('output').textContent=t('可选中面板文字复制','Select the panel text to copy');}
+      try{await navigator.clipboard.writeText(text);if(!dead)$('footer output').textContent=t('已复制','Copied');}catch{if(!dead)$('footer output').textContent=t('可选中面板文字复制','Select the panel text to copy');}
     }
   },opt);
-  return ()=>{dead=true;ctl.abort();panel.remove();trigger.remove();};
+  return ()=>{dead=true;endGeometry();document.body.classList.remove('with-calculations');ctl.abort();panel.remove();trigger.remove();};
 }

@@ -10,6 +10,7 @@ import {flrwRuntime} from '../../math/lorentzian/spacetimes/flrw.js';
 import {wormholeRuntime} from '../../math/lorentzian/spacetimes/wormhole.js';
 import {stereographicMetric,stereographicChristoffel} from '../../math/stereographic.js';
 import {kruskalRuntime} from '../../math/lorentzian/spacetimes/kruskal.js';
+import {surfaceRuntime} from '../sculptor/model.js';
 import {expression} from './expression.js';
 const model=(title,axes,q,params,line)=>({title,axes,q,params,line});
 const polar=['t','r','θ','φ'],p=[0,6,1.2,0];
@@ -42,6 +43,7 @@ export function fieldFor(c){
  const {id,params,q,axes}=c;
  if(!q.every(Number.isFinite)||q.length!==axes.length||!Object.values(params).every(Number.isFinite))throw Error('坐标或参数无效 / Invalid coordinates or parameters');
  if(['plane','sphere','torus','saddle','cylinder'].includes(id))return surfaceField(createManifoldRuntime(id,params),q,null,axes);
+ if(id==='sculpted')return surfaceField(surfaceRuntime(c.shape),q,null,axes);
  if(id==='custom'){
    const vars=[...axes,...Object.keys(params)],n=axes.length;
    if(n<2||n>4||vars.length>12||new Set(vars).size!==vars.length||vars.some(v=>!(/^[a-zA-Z]\w{0,15}$/.test(v))||v==='pi'))throw Error('变量名称或维数无效 / Invalid variable names or dimension');

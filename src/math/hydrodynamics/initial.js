@@ -1,5 +1,5 @@
 import {geometry} from './geometry.js';
-export function wave(x,y,t=0){const v=.99/Math.SQRT2;return [1+.2*Math.sin(2*Math.PI*(x+y-2*v*t)),v,v,1];}
+export function wave(x,y,t=0,speed=.99){const v=speed/Math.SQRT2;return [1+.2*Math.sin(2*Math.PI*(x+y-2*v*t)),v,v,1];}
 function root(f,l,r){
  const sign=Math.sign(f(l));if(!sign)return l;if(sign===Math.sign(f(r)))throw RangeError('Unbracketed physical root');
  for(let i=0;i<80;i++){const m=(l+r)/2;if(Math.sign(f(m))===sign)l=m;else r=m;}
@@ -22,7 +22,7 @@ export function michel(r,{M=1,rc=8,mdot=1}={},g=4/3){
 }
 export function initialState(c,x,y,t=0){
  const p=c.parameters;
- if(c.id==='wave')return wave(x,y,t);
+ if(c.id==='wave')return wave(x,y,t,p.speed);
  if(p.quadrants)return p.quadrants[y>=.5?(x>=.5?0:1):(x>=.5?3:2)];
  if(p.bubble)return x>=p.shock?p.post:Math.hypot(x-p.bubble[0],y)<=p.bubble[2]?[p.rho,0,0,p.ambient[3]]:p.ambient;
  if(c.id==='jet')return p.ambient;

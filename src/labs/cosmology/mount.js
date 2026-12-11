@@ -58,7 +58,7 @@ export function mount(root,{session:s,language,devices}){
   function pairs(){
     rows=catalogue(bg,s.observer,s.spacing);transverse=rows.map(g=>S(bg.K,g.chi));signals();
   }
-  function signals(){const chi=rows[s.target].chi;sig=signal(bg,s.ae,chi);otherSig=signal(bg,s.second,chi);}
+  function signals(){clearTensor();const chi=rows[s.target].chi;sig=signal(bg,s.ae,chi);otherSig=signal(bg,s.second,chi);}
   function labels(){
     for(const el of root.querySelectorAll('[data-word]'))el.textContent=t(el.dataset.word);
     document.title=t('title')+' · MANIFOLD';$('[data-act=lang]').textContent=en()?'中文':'English';
@@ -103,7 +103,10 @@ out('hand',handStatus==='off'?loc('摄像头关闭','Camera off'):handStatus);
     w.onmessage=({data})=>{w.terminate();if(!disposed)done(data);};w.onerror=e=>{w.terminate();if(!disposed)done({error:e.message});};
     w.postMessage(task);return w;
   }
-  function regularQ(at){return [at.t,Math.min(.56,bg.K>0?.7/Math.sqrt(bg.K):1),1.12,.24];}
+  function regularQ(at){
+    const {chi,bearing:[x,y,z]}=rows[s.target];
+    return [at.t,chi,Math.atan2(Math.hypot(x,y),z),Math.atan2(y,x)];
+  }
   function inspectTensor(at){
     if(!$('[data-tensors]').open||playing||tensorAt===at.a)return;
     clearTensor();tensorAt=at.a;out('tensor',t('pending'));

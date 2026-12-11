@@ -14,7 +14,9 @@ export const catalog=[
  entry('tensorCalculator','geometry/tensor-calculator','度规与爱因斯坦张量','Metric & Einstein Tensor Laboratory',['从一个度规追溯曲率与物质。','Trace curvature and matter from a metric.'],['选择度规与分量。','Select a metric and component.'],['G = Ric − Rg/2','G = Ric − Rg/2'],['比较不同坐标中的平直时空。','Compare flat spacetime in two charts.']),
  entry('hydrodynamics','hydrodynamics','相对论流体动力学','Relativistic Hydrodynamics',['检查激波、喷流与黑洞吸积的数值实验。','Inspect numerical experiments in shocks, jets and accretion.'],['选择算例和结果来源。','Choose an experiment and data source.'],['∇μTᵘᵛ = 0','∇μTᵘᵛ = 0'],['比较解析解、论文参考与独立演化。','Compare analytic, published and independently evolved data.'])
 ];
-export const collections=['geometry','spacetime','hydrodynamics'].map(id=>({id,labs:catalog.filter(x=>x.path.split('/')[1]===id)}));
+export const collections=['geometry','spacetime','hydrodynamics'].map(id=>({
+  id, labs:catalog.filter(lab=>lab.id!=='tensorCalculator' && lab.path.split('/')[1]===id)
+}));
 export const guideFor=id=>id==='appearance'?{
   name:['史瓦西光学观测','Schwarzschild optical observation'],
   description:['来自盘或信标的光沿零测地线到达相机。','Light from a disk or beacon follows null geodesics to the camera.'],

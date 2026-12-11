@@ -142,6 +142,7 @@ export function mount(root, { session, language, current }) {
       ? `${title} At v/c = ${speed}, the lab clock records ${rest} s and the travelling clock records ${moving} s. Difference: ${difference} s.`
       : `${title}速度 v/c = ${speed} 时，实验室静止钟走过 ${rest} 秒，运动钟走过 ${moving} 秒，两钟相差 ${difference} 秒。`;
   }
+  function selectClock(value){stopPlayback();fraction=value;paint();}
   function render(state) {
     if (!current()) return;
     const en = language.get() === 'en';
@@ -160,7 +161,7 @@ export function mount(root, { session, language, current }) {
     [en ? 'Endpoint residual (ls)' : '终点残差（光秒）', d.endpointResidual],
     [en ? 'Interval difference S / S′ (ls²)' : '两参考系的间隔差（光秒²）', Math.abs(state.frames.interval - state.frames.boostedInterval)]];
     query('[data-diagnostics]').innerHTML = diag.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + format(v) + '</dd></div>').join('');
-    drawClocks = renderDiagram(query('[data-diagram]'), state, en);
+    drawClocks = renderDiagram(query('[data-diagram]'), state, en,selectClock);
     readInspector = renderInspector(query('[data-inspector]'), state, en);
     paint();
     showFeedback(state);
@@ -246,7 +247,7 @@ export function mount(root, { session, language, current }) {
   const unsubscribe = session.subscribe(render);
   const resize = new ResizeObserver(() => {
     if (!current() || controls.signal.aborted) return;
-    drawClocks = renderDiagram(query('[data-diagram]'), session.getState(), language.get() === 'en');
+    drawClocks = renderDiagram(query('[data-diagram]'), session.getState(), language.get() === 'en',selectClock);
     paint();
   });
   resize.observe(query('[data-diagram]'));

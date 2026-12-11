@@ -269,6 +269,7 @@ function reduce(state, command) {
       }) };
     case 'interaction/message':
       return { ...state, interaction: interaction(state, { message: String(command.message) }) };
+    case 'surface/field':return ['off','K','R'].includes(command.value)?{...state,surfaceField:command.value}:state;
     case 'display/set':
       if (!Object.hasOwn(state.display, command.key) || typeof command.value !== 'boolean') return state;
       return { ...state, display: Object.freeze({ ...state.display, [command.key]: command.value }) };
@@ -280,7 +281,7 @@ function reduce(state, command) {
       return { ...state, camera: Object.freeze({ ...state.camera, status: command.status }) };
     case 'view/reset': {
       const initial = createInitialState();
-      return { ...state, display: initial.display, camera: Object.freeze({ ...initial.camera, status: state.camera.status }) };
+      return { ...state, display: initial.display, surfaceField:'off', camera: Object.freeze({ ...initial.camera, status: state.camera.status }) };
     }
     case 'lab/reset': {
       const initial = createInitialState();

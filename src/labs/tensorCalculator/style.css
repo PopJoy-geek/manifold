@@ -9,3 +9,4 @@
  .flow-workspace>aside{grid-row:3;grid-column:1;min-height:0;overflow:auto;margin:0}
  .flow-workspace[data-mobile-panel=left]>[data-right],.flow-workspace[data-mobile-panel=right]>[data-left]{display:none}
 }
+@media(min-width:861px){.hydro-triple{grid-template-columns:repeat(3,minmax(0,1fr))}}
