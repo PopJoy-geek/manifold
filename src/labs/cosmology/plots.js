@@ -119,7 +119,9 @@ function paint(canvas,state,cursors=null){
     [loc('粒子视界','Particle'),loc('事件视界','Event'),'Hubble'].forEach((v,i)=>text(14+i*w/3,h-8,v,colors[i]));return;
   }
   const fields=[['a','a(t)',e=>e.a],['H','H(t) · km/s/Mpc',e=>70*e.H],['acc','ä(t)',e=>e.acc],
-    ['density','Ωr / Ωm / ΩΛ / Ωk',e=>e.rhoM],['redshift','z(t)',e=>received(bg,e.a,g.chi).z],['horizon','c/H · Gpc',e=>e.horizons.hubble*lengthGpc]];
+    ['density','Ωr / Ωm / ΩΛ / Ωk',e=>e.rhoM],['redshift','z(t)',e=>received(bg,e.a,g.chi).z],['horizon','c/H · Gpc',e=>e.horizons.hubble*lengthGpc],
+    ['ricci','R / H₇₀²',e=>6*(e.acc/e.a+e.H**2+bg.K/e.a**2)],
+    ['einstein','G₀₀ / H₇₀²',e=>3*(e.H**2+bg.K/e.a**2)]];
   fields.forEach(([id,title,fn],i)=>{
     const bh=h/Math.ceil(fields.length/columns),bw=w/columns;
     const curves=id==='density'?['r','m','L','k'].map((key,j)=>({color:colors[j],points:hist.map(e=>[e.t*timeGyr,bg.h**2*bg.p[key]/(e.H**2*e.a**({r:4,m:3,k:2,L:0}[key]))])})):

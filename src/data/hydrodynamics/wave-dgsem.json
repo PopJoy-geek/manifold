@@ -1,0 +1,434 @@
+[
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 16,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0,
+    "time": 0.1,
+    "steps": 11,
+    "rejections": 0,
+    "massChange": -2.220446049250313e-14,
+    "error": [
+      0.00021978229419125671,
+      0.0002808948340532228,
+      0.001000303521189815
+    ],
+    "order": null,
+    "paperErrors": [
+      0.0002198,
+      0.0002809,
+      0.001
+    ],
+    "seconds": 0.19269574999999997
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 32,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0,
+    "time": 0.1,
+    "steps": 20,
+    "rejections": 0,
+    "massChange": 1.4654943925052066e-13,
+    "error": [
+      2.7820782565474114e-05,
+      3.583520774307573e-05,
+      0.00012642618876330516
+    ],
+    "order": [
+      2.981840259633665,
+      2.9705804688408834,
+      2.984070573024228
+    ],
+    "paperErrors": [
+      2.782e-05,
+      3.584e-05,
+      0.0001264
+    ],
+    "seconds": 1.013074875
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 64,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0,
+    "time": 0.1,
+    "steps": 40,
+    "rejections": 0,
+    "massChange": -3.6859404417555197e-13,
+    "error": [
+      3.50268645129597e-06,
+      4.5264924125560845e-06,
+      1.5987691003922387e-05
+    ],
+    "order": [
+      2.989629247916485,
+      2.9849122768772047,
+      2.983261843829772
+    ],
+    "paperErrors": [
+      3.503e-06,
+      4.526e-06,
+      1.599e-05
+    ],
+    "seconds": 7.6044504580000005
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 128,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0,
+    "time": 0.1,
+    "steps": 80,
+    "rejections": 0,
+    "massChange": 3.3164582191602676e-12,
+    "error": [
+      4.3850640599893413e-07,
+      5.67297843241548e-07,
+      1.999421048933061e-06
+    ],
+    "order": [
+      2.997792024910733,
+      2.9962152518297924,
+      2.9993073752570205
+    ],
+    "paperErrors": [
+      4.385e-07,
+      5.673e-07,
+      1.999e-06
+    ],
+    "seconds": 63.517542542
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 16,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0.01,
+    "time": 0.1,
+    "steps": 11,
+    "rejections": 0,
+    "massChange": -2.042810365310288e-14,
+    "error": [
+      0.0002759938560654047,
+      0.0003544760441980847,
+      0.001186789228986649
+    ],
+    "order": null,
+    "paperErrors": [
+      0.000276,
+      0.0003545,
+      0.001187
+    ],
+    "seconds": 0.51988275
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 32,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0.01,
+    "time": 0.1,
+    "steps": 20,
+    "rejections": 0,
+    "massChange": 1.8030021919912542e-13,
+    "error": [
+      3.124394764074639e-05,
+      4.064451939179986e-05,
+      0.00014119974239016792
+    ],
+    "order": [
+      3.1429874981935457,
+      3.1245553982271477,
+      3.071254376817351
+    ],
+    "paperErrors": [
+      3.124e-05,
+      4.064e-05,
+      0.0001412
+    ],
+    "seconds": 3.002496416
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 64,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0.01,
+    "time": 0.1,
+    "steps": 40,
+    "rejections": 0,
+    "massChange": -3.019806626980426e-13,
+    "error": [
+      3.686185549528653e-06,
+      4.8077248825636555e-06,
+      1.691625073069644e-05
+    ],
+    "order": [
+      3.083376149966392,
+      3.0796345821369515,
+      3.061255702299162
+    ],
+    "paperErrors": [
+      3.686e-06,
+      4.808e-06,
+      1.692e-05
+    ],
+    "seconds": 23.491407666
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 128,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0.01,
+    "time": 0.1,
+    "steps": 80,
+    "rejections": 0,
+    "massChange": 2.886579864025407e-12,
+    "error": [
+      4.4939008217302904e-07,
+      5.841100485701266e-07,
+      2.0572636982318715e-06
+    ],
+    "order": [
+      3.0360885025732323,
+      3.041042232476875,
+      3.039611214899653
+    ],
+    "paperErrors": [
+      4.494e-07,
+      5.841e-07,
+      2.057e-06
+    ],
+    "seconds": 181.667101292
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 16,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0.02,
+    "time": 0.1,
+    "steps": 11,
+    "rejections": 0,
+    "massChange": -5.062616992290714e-14,
+    "error": [
+      0.0003727717117629784,
+      0.00047748261290524456,
+      0.0014532554863219528
+    ],
+    "order": null,
+    "paperErrors": [
+      0.0003728,
+      0.0004775,
+      0.001453
+    ],
+    "seconds": 0.47821908399999996
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 32,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0.02,
+    "time": 0.1,
+    "steps": 20,
+    "rejections": 0,
+    "massChange": 1.0125233984581428e-13,
+    "error": [
+      3.683834049985242e-05,
+      4.7946102095080516e-05,
+      0.0001625280701140584
+    ],
+    "order": [
+      3.3390124062476776,
+      3.3159627622558814,
+      3.160527543367791
+    ],
+    "paperErrors": [
+      3.684e-05,
+      4.795e-05,
+      0.0001625
+    ],
+    "seconds": 2.9900368750000004
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 64,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0.02,
+    "time": 0.1,
+    "steps": 40,
+    "rejections": 0,
+    "massChange": 2.1316282072803006e-14,
+    "error": [
+      3.93901411393657e-06,
+      5.157428896697537e-06,
+      1.8028413832967434e-05
+    ],
+    "order": [
+      3.2253015806943472,
+      3.216689600777617,
+      3.1723445295725545
+    ],
+    "paperErrors": [
+      3.939e-06,
+      5.157e-06,
+      1.803e-05
+    ],
+    "seconds": 22.440729167
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 128,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0.02,
+    "time": 0.1,
+    "steps": 80,
+    "rejections": 0,
+    "massChange": 2.164490808809205e-12,
+    "error": [
+      4.612489719506239e-07,
+      6.028705967992105e-07,
+      2.1213533808658142e-06
+    ],
+    "order": [
+      3.0942169855467108,
+      3.096731753328207,
+      3.0872155977703533
+    ],
+    "paperErrors": [
+      4.612e-07,
+      6.029e-07,
+      2.121e-06
+    ],
+    "seconds": 210.873104875
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 16,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0.05,
+    "time": 0.1,
+    "steps": 11,
+    "rejections": 0,
+    "massChange": 0,
+    "error": [
+      0.00108458553475315,
+      0.001411308165418557,
+      0.004226325202715124
+    ],
+    "order": null,
+    "paperErrors": [
+      0.001085,
+      0.001411,
+      0.004226
+    ],
+    "seconds": 0.477280708
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 32,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0.05,
+    "time": 0.1,
+    "steps": 20,
+    "rejections": 0,
+    "massChange": 1.4477308241112041e-13,
+    "error": [
+      7.809040037186266e-05,
+      0.00010580744345496485,
+      0.0003273147133102043
+    ],
+    "order": [
+      3.795854814749093,
+      3.7375200128302954,
+      3.6906534221267524
+    ],
+    "paperErrors": [
+      7.809e-05,
+      0.0001058,
+      0.0003273
+    ],
+    "seconds": 3.0216032079999997
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 64,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0.05,
+    "time": 0.1,
+    "steps": 40,
+    "rejections": 0,
+    "massChange": -3.668176873361517e-13,
+    "error": [
+      5.196574801139735e-06,
+      6.864413874785718e-06,
+      2.3301650981185996e-05
+    ],
+    "order": [
+      3.909512285779141,
+      3.946160773452867,
+      3.8121743730238347
+    ],
+    "paperErrors": [
+      5.197e-06,
+      6.864e-06,
+      2.33e-05
+    ],
+    "seconds": 23.813383709
+  },
+  {
+    "geometry": "planar",
+    "method": "EC split DGSEM / classical LLF / SSPRK(3,3) / weighted PCP",
+    "mesh": 128,
+    "degree": 2,
+    "cfl": 0.8,
+    "sOE": 0.05,
+    "time": 0.1,
+    "steps": 80,
+    "rejections": 0,
+    "massChange": 3.709033080667723e-12,
+    "error": [
+      5.132064727912786e-07,
+      6.737677595348053e-07,
+      2.355486296814165e-06
+    ],
+    "order": [
+      3.339949746756912,
+      3.3488132387798046,
+      3.306335332934662
+    ],
+    "paperErrors": [
+      5.132e-07,
+      6.738e-07,
+      2.355e-06
+    ],
+    "seconds": 212.123169708
+  }
+]

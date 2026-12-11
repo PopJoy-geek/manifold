@@ -20,6 +20,10 @@ The current scope is v1.4.0 final integration and acceptance for Sphere, Euclide
 - Transport uses the Christoffel equation. Retain segment tangents at corners, integrate path length with the metric, and publish holonomy only for completed transport on a complete closed path. Preserve orientation, winding and closure diagnostics. Signed spherical polygon area is a sphere-specific comparison.
 - Reject invalid edits with a visible reason. Distinguish zero, partial and failed results. Preserve raw numerical data and drift diagnostics. Round only for display.
 
+## Calculation precision and workings
+
+Every scientific laboratory and experiment must expose the calculation behind its readings in both interface languages. Bind inputs, coordinate chart and intermediate values to the selected event. Identify the arithmetic used and report a meaningful check such as an analytical reference, conserved quantity or step-refinement comparison. Surface unavailable or unresolved measurements explicitly. Keep GPU and CPU precision identified separately and generate expensive traces on demand.
+
 ## Verification
 
 Run npm test and npm run build. For release candidates check Node 22 and 24, analytical reference curves and invariants, switching among all five manifolds, one active WebGL context, parameter validation, capture release, local assets and clean Git status. Preserve prior tests. Report synthetic input, browser rendering and user-confirmed real-device acceptance separately. Keep README, package metadata and the UI version synchronized.

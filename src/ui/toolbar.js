@@ -104,6 +104,7 @@ export function bindToolbar(root, store, getModel, getCoordinates, language) {
     store.dispatch({ type: 'geometry/parameter', key: 'height', value: input.valueAsNumber });
     input.value = Number(store.getState().geometry.parameters.height.toPrecision(5));
   });
+  on('[data-surface-field]','change',input=>store.dispatch({type:'surface/field',value:input.value}));
   on('[data-display]', 'change', (input) => store.dispatch({ type: 'display/set', key: input.dataset.display, value: input.checked }));
   on('[data-reset]', 'click', () => store.dispatch({ type: 'view/reset' }));
   on('[data-lab-reset]', 'click', () => store.dispatch({ type: 'lab/reset' }));
@@ -278,6 +279,7 @@ export function bindToolbar(root, store, getModel, getCoordinates, language) {
       stereoForm.elements.u.value = Number(comparison.uv[0].toPrecision(7));
       stereoForm.elements.v.value = Number(comparison.uv[1].toPrecision(7));
     }
+    root.querySelector('[data-surface-field]').value=state.surfaceField;root.querySelector('[data-surface-scale]').hidden=state.surfaceField==='off';
     root.querySelectorAll('[data-display]').forEach((input) => { input.checked = state.display[input.dataset.display]; });
     root.querySelectorAll('[data-mode]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.mode === state.interaction.mode));

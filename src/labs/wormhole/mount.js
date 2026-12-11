@@ -351,5 +351,5 @@ export function mount(root,{session:s,language,devices,current}){
   input('fraction').addEventListener('input',()=>{stop();s.fraction=+input('fraction').value;probe=null;render();},opts);
   $('[data-tensor]').addEventListener('toggle',()=>{if(run&&$('[data-tensor]').open){inspectKey='';field(probe??sampleAt().q);}},opts);
   calculate();
-  return {dispose(){disposed=true;stop();clearTimeout(inspectTimer);hands.stop();controller.abort();for(const w of jobs.values())w.terminate();clearViews();}};
+  return {scienceState:()=>({rt,probe,sample:run&&sampleAt(),ray}),dispose(){disposed=true;stop();clearTimeout(inspectTimer);hands.stop();controller.abort();for(const w of jobs.values())w.terminate();clearViews();}};
 }

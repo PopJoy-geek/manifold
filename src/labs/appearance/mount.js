@@ -5,6 +5,7 @@ import { motionSession } from './motion.js';
 import { bindAppearanceHands } from './handInput.js';
 import { startRenderer } from './renderer.js';
 
+import {blackHoleMass} from '../schwarzschild/massState.js';
 const cameraDefaults={inclination:79,azimuth:.24,distance:42,field:32};
 export const createSession=()=>({...cameraDefaults,inner:6,outer:19,mode:0,orbit:false,paused:false,time:0,overlay:false,motion:motionSession()});
 const words={
@@ -15,12 +16,13 @@ const ranges=[['inclination',2,86,1,'°'],['distance',34,80,1,' M'],['field',17,
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
 export function mount(root,{session:s,language,devices,current}) {
+  if(s.motion.mass!==blackHoleMass.coordinateMass) {s.motion=motionSession();s.motion.mass=blackHoleMass.coordinateMass;}
   let lang=language.get(),status='busy', observerRadius=s.distance;
   const abort=new AbortController(), options={signal:abort.signal};
   const label=key=>'<span data-text="'+key+'"></span>';
   const button=key=>'<button type="button" data-action="'+key+'"></button>';
   const range=([key,min,max,step,unit])=>`<label class="bh-range">${label(key)}<output for="bh-${key}"></output><input id="bh-${key}" data-field="${key}" type="range" min="${min}" max="${max}" step="${step}" data-unit="${unit}"></label>`;
-  root.innerHTML=`<main class="bh-lab"><header class="bh-header"><b>MANIFOLD</b><span class="bh-divider">/</span><span class="bh-section">Schwarzschild</span><nav><a href="#/spacetime/schwarzschild">← ${label('back')}</a><a href="#/spacetime/white-hole">白洞 · White Hole</a> <a href="#/spacetime/kerr">Kerr · 克尔黑洞</a>${button('lang')}</nav></header>
+  root.innerHTML=`<main class="bh-lab"><header class="bh-header"><b>MANIFOLD</b><span class="bh-divider">/</span><span class="bh-section">Schwarzschild</span><nav><a href="#/spacetime/schwarzschild/science">坍缩与视界穿越 · Collapse &amp; horizon crossing</a><a href="#/spacetime/schwarzschild">← ${label('back')}</a><a href="#/spacetime/white-hole">白洞 · White Hole</a> <a href="#/spacetime/kerr">Kerr · 克尔黑洞</a>${button('lang')}</nav></header>
   <div class="bh-observation"><div class="bh-frame-pane"><div class="bh-viewbar"><div class="bh-view-name"></div><div class="bh-view-actions">${button('compare')} ${button('science')} ${button('overlay')}</div></div><section class="bh-field"><canvas tabindex="0"></canvas><div class="bh-title"><h1>${label('title')}</h1><span>G = c = 1 &nbsp; · &nbsp; a = 0</span></div><div class="bh-pane-opt"></div><div class="bh-pane-coord"></div><div class="bh-source-target" hidden><span></span></div>
   <aside class="bh-overlay" hidden><dl></dl><p>${label('note')}</p></aside><div class="bh-status" role="status"></div>
   <div class="bh-science-caption" hidden></div><footer class="bh-caption"><span>${label('hint')}</span><span class="bh-order" hidden>${label('order')}</span></footer></section><div class="bh-timeline" hidden></div></div>
@@ -42,7 +44,7 @@ export function mount(root,{session:s,language,devices,current}) {
     find('.bh-overlay').hidden=!s.overlay;
     if(s.overlay){
       const shadow=shadowAngle(observerRadius)*180/Math.PI;
-      const entries=[[w.mass,'m = '+s.motion.mass],[w.horizon,'r = 2M'],[w.photon,'r = 3M'],[w.isco,'r = 6M'],[w.shadow,shadow.toFixed(2)+'°'],[w.distance,observerRadius+' M'],[w.inclination,s.inclination.toFixed(0)+'°'],[w.mode,w.modes[s.mode]]];
+      const entries=[[w.mass,blackHoleMass.metres.toPrecision(6)+' m'],[w.horizon,'r = 2M'],[w.photon,'r = 3M'],[w.isco,'r = 6M'],[w.shadow,shadow.toFixed(2)+'°'],[w.distance,observerRadius+' M'],[w.inclination,s.inclination.toFixed(0)+'°'],[w.mode,w.modes[s.mode]]];
       find('dl').innerHTML=entries.map(([key,v])=>'<dt>'+key+'</dt><dd>'+v+'</dd>').join('');
     }
     find('.bh-order').hidden=s.mode!==2;
@@ -122,5 +124,5 @@ export function mount(root,{session:s,language,devices,current}) {
   let cleanup;
   try {cleanup=startRenderer(canvas,s,(next,radius)=>{status=next;if(radius)observerRadius=radius;values();},science.frame);}
   catch(error){console.error(error); status='error';values();}
-  return {dispose(){abort.abort();hands.dispose();science.dispose();cleanup?.();}};
+  return {scienceState:()=>({observerRadius}),dispose(){abort.abort();hands.dispose();science.dispose();cleanup?.();}};
 }

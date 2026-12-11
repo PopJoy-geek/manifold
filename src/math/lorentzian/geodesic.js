@@ -5,6 +5,8 @@ import { checkEvent, components } from './registry.js';
 import { changeChart } from './charts.js';
 import { errorSettings, integrationRange, nextEnd, pairedStep } from './rk4StepDoubling.js';
 
+import { stepFactor } from './precision.js';
+
 export function solveSpacetimeGeodesic(runtime, options = {}) {
   return operation('geodesic', progress => {
     const { event, tangent, expectedClass, parameterKind = 'affine', lambdaRange,
@@ -46,7 +48,8 @@ export function solveSpacetimeGeodesic(runtime, options = {}) {
     const value = progress.value = { samples, lastAccepted: first, coveredRange, diagnostics };
     const mark = () => { progress.position = { lambda, chartId: rt.chartId, lastAcceptedIndex: samples.length - 1 }; };
     mark();
-    let lastError;
+    let lastError, nextSize = stepSize;
+    diagnostics.adaptive = options.adaptive === true;
     const rhs = (_, y) => {
       const result = rt.connectionAt(y.slice(0, 4), options.derivativePolicy);
       const { gamma } = unwrap(result);
@@ -57,7 +60,7 @@ export function solveSpacetimeGeodesic(runtime, options = {}) {
       while (lambda !== lambdaRange[1]) {
         checkCancel(signal);
         if (diagnostics.acceptedSteps >= maxSteps) fault('step-limit', 'geodesic', 'Step budget exhausted.', { maxSteps }, 'budget-exceeded');
-        let end = nextEnd(lambda, changes[0]?.lambda ?? lambdaRange[1], stepSize);
+        let end = nextEnd(lambda, changes[0]?.lambda ?? lambdaRange[1], nextSize);
         let trial, next, high;
         // Boundary bracketing is separate from the fixed-grid error estimator.
         for (; ;) {
@@ -65,6 +68,15 @@ export function solveSpacetimeGeodesic(runtime, options = {}) {
             trial = pairedStep(lambda, end, state, rhs, policy, signal);
             diagnostics.stepDoublingCount++;
             trial.error.chartId = rt.chartId;
+            if (diagnostics.adaptive && trial.error.normalizedError > 1) {
+              diagnostics.rejectedSteps++;
+              if (diagnostics.rejectedSteps > maxSteps) fault('step-limit','geodesic','Adaptive retry budget exhausted.',{},'budget-exceeded');
+              nextSize = Math.abs(end - lambda) * stepFactor(trial.error.normalizedError);
+              end = nextEnd(lambda, end, nextSize);
+              continue;
+            }
+            // Richardson correction cancels the leading RK4 truncation term on smooth steps.
+            if (diagnostics.adaptive) trial.fine = trial.fine.map((x,i)=>finite(x+trial.error.localErrorEstimate[i],'corrected RK4 phase'));
             if (rt.chart.stepDomain) {
               const span = rt.chart.stepDomain({
                 start: state.slice(0, 4), end: trial.fine.slice(0, 4),
@@ -99,6 +111,7 @@ export function solveSpacetimeGeodesic(runtime, options = {}) {
         }
         checkCancel(signal);
         const h = Math.abs(end - lambda);
+        if (diagnostics.adaptive) nextSize = Math.min(stepSize, h * stepFactor(error.normalizedError));
         lambda = end; state = trial.fine;
         samples.push(next); value.lastAccepted = next; coveredRange[1] = end;
         diagnostics.acceptedSteps++;

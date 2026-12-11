@@ -11,7 +11,7 @@ function tickSpacing(span, ticks) {
 }
 
 // Project accepted four-dimensional samples. Both screen axes share a length scale.
-export function renderDiagram(element, state, en) {
+export function renderDiagram(element, state, en, selectFraction) {
   const frame = state.frames[state.chartId];
   const all = [...frame.moving, ...frame.stationary];
   const xs = all.map(q => q[1]), ts = all.map(q => q[0]);
@@ -48,6 +48,14 @@ export function renderDiagram(element, state, en) {
     <circle class="st-bead-moving" data-bead="moving" r="5"/>
     <text class="st-event-label"></text>
   </svg>`;
+  if(selectFraction){
+    const svg=element.querySelector('svg'),a=frame.moving[0],b=frame.moving.at(-1);
+    svg.onclick=e=>{
+      const pos=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse()),dx=X(b[1])-X(a[1]),dy=Y(b[0])-Y(a[0]);
+      const t=Math.max(0,Math.min(1,((pos.x-X(a[1]))*dx+(pos.y-Y(a[0]))*dy)/(dx*dx+dy*dy)));
+      if(Math.hypot(pos.x-X(a[1])-t*dx,pos.y-Y(a[0])-t*dy)<16)selectFraction(t);
+    };
+  }
   const tracks = ['stationary', 'moving'].map(role => ({
     role, trace: element.querySelector('[data-trace="'+role+'"]'), bead: element.querySelector('[data-bead="'+role+'"]'),
   }));

@@ -128,8 +128,9 @@ export function mount(root,{session:s,language,devices,current}){
     get('[data-sample]').textContent=path?rows({'(t, r, θ, φ)':path.samples[idx()].slice(0,4),'τ / λaff':path.samples[idx()][4],'pᵘ':path.samples[idx()].slice(5)}):'—';
     get('[data-action=play]').textContent=translate(play?'pause':'play');
   }
+  function radii(){return {outerH:boundaries(s.m,s.chi,0).plus,innerH:boundaries(s.m,s.chi,0).minus,staticLimit:2*s.m,ring:0,probe:s.radius*s.m};}
   function details(){
-    const surfaceR={outerH:boundaries(s.m,s.chi,0).plus,innerH:boundaries(s.m,s.chi,0).minus,staticLimit:2*s.m,ring:0,probe:s.radius*s.m};
+    const surfaceR=radii();
     const picked=get('[data-picked]');
     if(pickedSurface && !map.hidden)picked.textContent=translate(pickedSurface)+' · r = '+number(surfaceR[pickedSurface]);
     else picked.textContent=path?translate(path.reason)+(path.shift?' · g = '+number(path.shift):''):'';
@@ -256,5 +257,5 @@ export function mount(root,{session:s,language,devices,current}){
   catch(err){get('[data-error]').textContent=err.message;}
   const resize=new ResizeObserver(()=>{renderer?.update();schedule();});resize.observe(canvas.parentElement);resize.observe(map.parentElement);
   request(s.subject);sync();
-  return {dispose(){abort.abort();hands.stop();stopPlay();cancelAnimationFrame(paint);clearTimeout(timer);resize.disconnect();images.dispose();worker.terminate();renderer?.dispose();}};
+  return {scienceState:()=>({path,sample:pickedSurface?null:path?.samples[idx()],probe:pickedSurface?[0,radii()[pickedSurface],pickedSurface==='probe'?s.latitude*Math.PI/180:Math.PI/2,s.azimuth+({outerH:Math.PI/2,innerH:-Math.PI/2,staticLimit:.96}[pickedSurface]??0)]:null}),dispose(){abort.abort();hands.stop();stopPlay();cancelAnimationFrame(paint);clearTimeout(timer);resize.disconnect();images.dispose();worker.terminate();renderer?.dispose();}};
 }

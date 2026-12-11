@@ -145,5 +145,9 @@ export function mount(root,{session:s,language,devices}){
   f('timeline').addEventListener('input',()=>{stop();s.fraction=+f('timeline').value;draw(true);},opts);
   $('[data-geom]').addEventListener('toggle',()=>draw(true),opts);
   const resize=new ResizeObserver(request);resize.observe($('.gw-field'));resize.observe($('.gw-plot'));
-  build(s.p);setView(s.view);return {dispose(){disposed=true;cancelAnimationFrame(frameId);resize.disconnect();hands.stop();ctl.abort();scene?.dispose();}};
+  build(s.p);setView(s.view);return {scienceState(){
+    const start=model.bin?-.06*model.duration:0;
+    const time=start+s.fraction*(model.duration-start);
+    return {event:model.event(time,s.epoch),model};
+  },dispose(){disposed=true;cancelAnimationFrame(frameId);resize.disconnect();hands.stop();ctl.abort();scene?.dispose();}};
 }

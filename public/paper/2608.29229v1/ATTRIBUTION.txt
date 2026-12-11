@@ -1,0 +1,11 @@
+Guosheng Fu and Jian-Guo Liu
+Entropy-Stable and Physical-Constraint-Preserving DGSEM for Symmetry-Reduced
+General-Relativistic Hydrodynamics on Stationary Spacetimes
+arXiv:2608.29229v1, 29 August 2026
+https://arxiv.org/abs/2608.29229v1
+
+The paper and the original plots are licensed under CC BY-NC-ND 4.0.
+https://creativecommons.org/licenses/by-nc-nd/4.0/
+
+The WebP files reproduce Figures 2–8 or individual rows and columns from
+Figures 3 and 5. The figures are rasterized excerpts of the supplied PDF.
